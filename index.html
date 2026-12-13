@@ -2,507 +2,1729 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RSTStream // Couple Movies Vault & AI Recommendations</title>
-
-  <!-- Tailwind CSS CDN -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RSTStream // Couple TV Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Firebase v10 Compat SDKs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['Orbitron', 'sans-serif'],
-          },
-          colors: {
-            obsidian: '#070710',
-            cybercard: '#0d0e1c',
-            neoncyan: '#00f5ff',
-            neonmagenta: '#ff007f',
-            neonlime: '#39ff14',
-            neonyellow: '#ffe600',
-            neonpurple: '#b829ff',
-          }
-        }
-      }
-    }
-  </script>
-
   <style>
+    :root {
+      --neon-cyan: #00f5ff;
+      --neon-pink: #ff007f;
+      --neon-lime: #39ff14;
+      --neon-purple: #bf00ff;
+      --neon-yellow: #ffe600;
+      --bg-dark: #07070f;
+      --card-bg: #0f1120;
+    }
     body {
-      background-color: #070710;
-      background-image:
-        radial-gradient(circle at 12% 15%, rgba(255, 0, 127, 0.11) 0%, transparent 38%),
-        radial-gradient(circle at 88% 12%, rgba(0, 245, 255, 0.1) 0%, transparent 38%),
-        radial-gradient(circle at 50% 92%, rgba(184, 41, 255, 0.1) 0%, transparent 45%);
+      background-color: var(--bg-dark);
       color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(0, 245, 255, 0.08) 0%, transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(255, 0, 127, 0.08) 0%, transparent 40%);
       min-height: 100vh;
     }
+    .neon-border-cyan { border: 1px solid rgba(0, 245, 255, 0.45); box-shadow: 0 0 15px rgba(0, 245, 255, 0.14); }
+    .neon-border-pink { border: 1px solid rgba(255, 0, 127, 0.45); box-shadow: 0 0 15px rgba(255, 0, 127, 0.14); }
+    .neon-border-lime { border: 1px solid rgba(57, 255, 20, 0.45); box-shadow: 0 0 15px rgba(57, 255, 20, 0.14); }
+    .neon-text-cyan { color: var(--neon-cyan); text-shadow: 0 0 10px rgba(0, 245, 255, 0.55); }
+    .neon-text-pink { color: var(--neon-pink); text-shadow: 0 0 10px rgba(255, 0, 127, 0.55); }
+    .neon-text-lime { color: var(--neon-lime); text-shadow: 0 0 10px rgba(57, 255, 20, 0.55); }
+    .btn-neon-cyan {
+      background: linear-gradient(135deg, #00f5ff 0%, #0099ff 100%);
+      color: #040711; font-weight: 800;
+      box-shadow: 0 0 16px rgba(0, 245, 255, 0.4);
+      transition: all 0.2s ease;
+    }
+    .btn-neon-cyan:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(0, 245, 255, 0.65); }
+    .btn-neon-pink {
+      background: linear-gradient(135deg, #ff007f 0%, #bf00ff 100%);
+      color: #ffffff; font-weight: 800;
+      box-shadow: 0 0 16px rgba(255, 0, 127, 0.4);
+      transition: all 0.2s ease;
+    }
+    .btn-neon-pink:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(255, 0, 127, 0.65); }
+    .btn-neon-lime {
+      background: linear-gradient(135deg, #39ff14 0%, #00d26a 100%);
+      color: #040711; font-weight: 800;
+      box-shadow: 0 0 14px rgba(57, 255, 20, 0.35);
+      transition: all 0.2s ease;
+    }
+    .btn-neon-lime:hover { transform: translateY(-1px); box-shadow: 0 0 22px rgba(57, 255, 20, 0.6); }
     .glass-panel {
-      background: rgba(13, 14, 28, 0.84);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(15, 17, 32, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
     }
-    .btn-neon-gradient {
-      background: linear-gradient(135deg, #ff007f 0%, #b829ff 50%, #00f5ff 100%);
-      background-size: 200% 200%;
-      transition: all 0.3s ease;
-      box-shadow: 0 0 20px rgba(255, 0, 127, 0.35);
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(255, 230, 0, 0.35); }
+      50% { box-shadow: 0 0 20px rgba(255, 230, 0, 0.75); }
     }
-    .btn-neon-gradient:hover {
-      background-position: 100% 0%;
-      box-shadow: 0 0 28px rgba(0, 245, 255, 0.65);
-      transform: translateY(-1px);
-    }
+    .finish-reminder-glow { animation: pulseGlow 2.4s infinite; }
   </style>
 </head>
-<body class="antialiased selection:bg-neonmagenta selection:text-white">
+<body class="pb-20">
 
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-40 glass-panel border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonmagenta via-neonpurple to-neoncyan flex items-center justify-center shadow-lg shadow-neonmagenta/30">
-          <i data-lucide="film" class="w-5 h-5 text-obsidian stroke-[2.5]"></i>
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-cyan-500/30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand + Quick Sync -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-fuchsia-500 to-lime-400 p-[2px] shadow-lg">
+          <div class="w-full h-full bg-[#07070f] rounded-[10px] flex items-center justify-center text-lg">📺</div>
         </div>
         <div>
-          <h1 class="font-display text-lg sm:text-xl font-black tracking-wider bg-gradient-to-r from-neonmagenta via-white to-neoncyan bg-clip-text text-transparent">
-            RSTStream // MOVIES
-          </h1>
-          <div class="flex items-center gap-2 text-[11px]">
-            <span id="sync-dot" class="w-2 h-2 rounded-full bg-neonyellow animate-pulse"></span>
-            <span id="sync-label" class="text-slate-400">Connecting to Couple Sync...</span>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-black tracking-wider bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-lime-300 bg-clip-text text-transparent">
+              RSTSTREAM
+            </h1>
+            <button onclick="manualSyncNow()" id="syncNowBtn" class="px-2.5 py-1 rounded-lg btn-neon-lime text-[11px] flex items-center gap-1 cursor-pointer" title="Force immediate two-way Firebase merge sync">
+              <span>🔄 Sync Now</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="syncStatusText">Local Mode (Configure Sync)</span>
           </div>
         </div>
       </div>
 
+      <!-- Right Actions: Movies Switcher, Radar, Setup -->
       <div class="flex items-center gap-2">
-        <button onclick="initFirebaseMoviesSync()" class="px-2.5 py-2 rounded-xl bg-neonlime/15 hover:bg-neonlime/25 border border-neonlime/60 text-neonlime text-xs font-extrabold cursor-pointer">
-          🔄 Sync Now
-        </button>
-        <a href="index.html" class="px-3.5 py-2 rounded-xl bg-neoncyan/15 border border-neoncyan/50 text-neoncyan text-xs sm:text-sm font-bold hover:bg-neoncyan/25 transition flex items-center gap-1.5">
-          <span>📺 TV Shows Vault</span>
+        <a href="movies.html" class="px-3 py-1.5 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/60 text-fuchsia-200 hover:bg-fuchsia-500/30 text-xs font-extrabold flex items-center gap-1.5 transition">
+          <span>🎬 Movies Vault</span>
         </a>
+        <button onclick="runDailySeasonRadar(true)" id="radarBtn" class="px-3 py-1.5 rounded-xl bg-amber-400/15 border border-amber-400/50 text-amber-300 hover:bg-amber-400/25 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+          <span>📡 AI Radar:</span>
+          <span id="radarCountdown">Ready</span>
+        </button>
+        <button onclick="openSetupModal()" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/50 text-cyan-200 hover:bg-cyan-500/25 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+          <span>⚙️ Setup & Sync</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ACTIVE PROFILE SWITCHER BAR -->
+    <div class="bg-[#0a0c18] border-t border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2">
+        <span class="text-[11px] font-extrabold tracking-widest text-slate-400 uppercase hidden sm:inline">Logging As:</span>
+        <div class="grid grid-cols-3 gap-2 w-full sm:w-auto sm:min-w-[420px]">
+          <button onclick="setActiveProfile('me')" id="profBtn-me" class="py-1.5 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>👤</span> <span id="profName-me">Rashid</span>
+          </button>
+          <button onclick="setActiveProfile('wife')" id="profBtn-wife" class="py-1.5 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>💖</span> <span id="profName-wife">Farah</span>
+          </button>
+          <button onclick="setActiveProfile('together')" id="profBtn-together" class="py-1.5 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>👩‍❤️‍👨</span> <span>Together</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 space-y-6">
 
-    <!-- Movie Search & AI Import -->
-    <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-neonmagenta/35 relative overflow-hidden">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div class="space-y-1.5 max-w-xl">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neonmagenta/20 border border-neonmagenta/50 text-neonmagenta text-xs font-bold">
-            🎬 Dedicated Couple Movie Tracker • Synced with Your TV Room
-          </div>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-            Search & Add Any Movie
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-300">
-            Fetches movie poster, release year, streaming platform, Rotten Tomatoes score, and tracks <span class="me-name font-bold text-neoncyan">Me</span> & <span class="wife-name font-bold text-neonmagenta">Wife</span> ratings separately from TV shows.
-          </p>
+    <!-- SEARCH & ADD SHOW BAR -->
+    <section class="glass-panel rounded-2xl p-4 neon-border-cyan">
+      <div class="flex flex-col md:flex-row gap-3">
+        <div class="relative flex-1">
+          <input
+            type="text"
+            id="showSearchInput"
+            onkeydown="if(event.key==='Enter') searchNewShow()"
+            placeholder="Search TV show name (e.g., The Great, Severance, Slow Horses, Panchayat)..."
+            class="w-full bg-[#070812] border border-cyan-500/40 focus:border-cyan-300 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none"
+          />
         </div>
-
-        <form onsubmit="handleMovieSearch(event)" class="flex-1 max-w-2xl flex flex-col sm:flex-row gap-2.5">
-          <div class="relative flex-1">
-            <i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-neonmagenta"></i>
-            <input
-              id="movie-search-input"
-              type="text"
-              placeholder="Search movie title (e.g. Dune: Part Two, Oppenheimer, Past Lives)..."
-              class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-obsidian/95 border border-white/15 focus:border-neonmagenta focus:outline-none text-white placeholder-slate-500 text-sm transition"
-              required
-            />
-          </div>
-          <button type="submit" id="movie-search-btn" class="btn-neon-gradient px-6 py-3.5 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer">
-            <span>✨ Search & Add Movie</span>
+        <div class="flex gap-2">
+          <button onclick="searchNewShow()" id="searchShowBtn" class="flex-1 md:flex-none px-5 py-3 rounded-xl btn-neon-cyan text-sm flex items-center justify-center gap-2 cursor-pointer">
+            <span>✨ AI Fetch Show</span>
           </button>
-        </form>
+          <button onclick="openBulkModal()" class="px-4 py-3 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/50 text-fuchsia-200 hover:bg-fuchsia-500/30 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>⚡ Bulk Quick-Add</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Search Results Drawer -->
-      <div id="movie-results-drawer" class="hidden mt-6 pt-5 border-t border-white/10">
+      <!-- LIVE SEARCH RESULTS DRAWER -->
+      <div id="searchResultsBox" class="hidden mt-4 pt-4 border-t border-slate-800">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-bold text-neonmagenta">Select matching movie to add:</h3>
-          <button onclick="document.getElementById('movie-results-drawer').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-white/5 cursor-pointer">Close ✕</button>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">Select Matching Show</span>
+          <button onclick="document.getElementById('searchResultsBox').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white">✕ Close</button>
         </div>
-        <div id="movie-results-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+        <div id="searchResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
     </section>
 
-    <!-- Filter Tabs -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2 overflow-x-auto">
-        <button onclick="setMovieFilter('all')" id="mfilter-all" class="mfilter-btn px-4 py-2 rounded-2xl text-xs font-bold border border-neoncyan bg-neoncyan/20 text-neoncyan cursor-pointer">🎬 All Movies (<span id="mcount-all">0</span>)</button>
-        <button onclick="setMovieFilter('watchlist')" id="mfilter-watchlist" class="mfilter-btn px-4 py-2 rounded-2xl text-xs font-bold border border-white/10 bg-cybercard text-slate-300 cursor-pointer">🔮 Movie Night Queue (<span id="mcount-watchlist">0</span>)</button>
-        <button onclick="setMovieFilter('watched')" id="mfilter-watched" class="mfilter-btn px-4 py-2 rounded-2xl text-xs font-bold border border-white/10 bg-cybercard text-slate-300 cursor-pointer">✓ Watched (<span id="mcount-watched">0</span>)</button>
+    <!-- NAVIGATION TABS -->
+    <nav class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <button onclick="setMainTab('all')" id="tab-all" class="px-4 py-2 rounded-full text-xs font-extrabold border whitespace-nowrap transition cursor-pointer">
+        📺 All Vault <span id="count-all" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-800 text-cyan-300">0</span>
+      </button>
+      <button onclick="setMainTab('together')" id="tab-together" class="px-4 py-2 rounded-full text-xs font-extrabold border whitespace-nowrap transition cursor-pointer">
+        👩‍❤️‍👨 Watched Together <span id="count-together" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-800 text-lime-300">0</span>
+      </button>
+      <button onclick="setMainTab('me')" id="tab-me" class="px-4 py-2 rounded-full text-xs font-extrabold border whitespace-nowrap transition cursor-pointer">
+        👤 <span id="tabName-me">Rashid</span> <span id="count-me" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-800 text-cyan-300">0</span>
+      </button>
+      <button onclick="setMainTab('wife')" id="tab-wife" class="px-4 py-2 rounded-full text-xs font-extrabold border whitespace-nowrap transition cursor-pointer">
+        💖 <span id="tabName-wife">Farah</span> <span id="count-wife" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-800 text-pink-300">0</span>
+      </button>
+      <button onclick="setMainTab('watchlist')" id="tab-watchlist" class="px-4 py-2 rounded-full text-xs font-extrabold border whitespace-nowrap transition cursor-pointer">
+        🔮 Watchlist <span id="count-watchlist" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-800 text-purple-300">0</span>
+      </button>
+      <button onclick="setMainTab('ai')" id="tab-ai" class="px-4 py-2 rounded-full text-xs font-extrabold border whitespace-nowrap transition cursor-pointer">
+        🧠 AI Taste & Watchlist
+      </button>
+      <button onclick="setMainTab('stats')" id="tab-stats" class="px-4 py-2 rounded-full text-xs font-extrabold border whitespace-nowrap transition cursor-pointer">
+        📊 Couple Stats
+      </button>
+    </nav>
+
+    <!-- VIEW 1: SHOWS VAULT -->
+    <section id="view-vault" class="space-y-4">
+      <!-- Filter & Sort Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0d1021] p-3 rounded-2xl border border-slate-800">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="statusFilter" onchange="renderVault()" class="bg-[#070812] border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200 outline-none">
+            <option value="all">Status: All</option>
+            <option value="Watching">Watching Only</option>
+            <option value="Watchlist">Watchlist Only</option>
+            <option value="Completed">Completed Only</option>
+            <option value="Dropped">Dropped</option>
+          </select>
+          <select id="networkFilter" onchange="renderVault()" class="bg-[#070812] border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200 outline-none">
+            <option value="all">All Networks</option>
+          </select>
+          <input type="text" id="vaultFilterSearch" oninput="renderVault()" placeholder="Filter vault..." class="bg-[#070812] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none w-36 sm:w-48" />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select id="sortOrder" onchange="renderVault()" class="bg-[#070812] border border-cyan-500/40 rounded-xl px-3 py-1.5 text-xs font-bold text-cyan-300 outline-none">
+            <option value="smart">Sort: Smart Priority (Finish First)</option>
+            <option value="recent">Sort: Recently Updated</option>
+            <option value="rating">Sort: Highest Rated</option>
+            <option value="alpha">Sort: A → Z</option>
+          </select>
+        </div>
       </div>
 
-      <input id="movie-filter-input" type="text" oninput="renderMoviesGrid()" placeholder="Filter movies..." class="px-4 py-2 rounded-xl bg-cybercard border border-white/10 text-xs text-white focus:border-neonmagenta focus:outline-none" />
-    </div>
+      <!-- Cards Grid -->
+      <div id="showsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+      <div id="emptyVaultMsg" class="hidden glass-panel rounded-2xl p-10 text-center border border-dashed border-cyan-500/40">
+        <div class="text-4xl mb-2">📺</div>
+        <h3 class="text-lg font-extrabold text-white">No shows in this view yet</h3>
+        <p class="text-xs text-slate-400 mt-1">Search a TV show above or use <strong>⚡ Bulk Quick-Add</strong> to import multiple shows at once.</p>
+      </div>
+    </section>
 
-    <!-- Movies Grid -->
-    <div id="movies-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+    <!-- VIEW 2: AI TASTE & WATCHLIST -->
+    <section id="view-ai" class="hidden space-y-5">
+      <div class="glass-panel rounded-2xl p-5 neon-border-pink">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black neon-text-pink">🧠 Couple AI Taste DNA & Smart Watchlist</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Analyzes ratings from both of you and generates fresh recommendations—automatically hiding shows already in your vault.</p>
+          </div>
+          <button onclick="generateAiTasteAndWatchlist()" id="runAiTasteBtn" class="px-5 py-2.5 rounded-xl btn-neon-pink text-xs flex items-center justify-center gap-2 cursor-pointer">
+            <span>✨ Analyze Our Taste & Recommend</span>
+          </button>
+        </div>
+        <div id="aiTasteSummary" class="mt-4 p-4 rounded-xl bg-[#070812] border border-fuchsia-500/30 text-xs sm:text-sm text-slate-200 leading-relaxed">
+          Rate a few shows you and your wife have watched, then click <strong>Analyze Our Taste & Recommend</strong> to get tailored couple recommendations!
+        </div>
+      </div>
 
-    <div id="movies-empty" class="hidden glass-panel rounded-3xl p-10 text-center space-y-3 border border-dashed border-white/15">
-      <h3 class="text-lg font-bold text-white">No movies in this view yet!</h3>
-      <p class="text-sm text-slate-400">Search any movie above to build your shared couple movie night list.</p>
-    </div>
+      <div>
+        <h3 class="text-sm font-black uppercase tracking-wider text-cyan-300 mb-3">🎯 Recommended Next For You Two (Filtered Against Your Vault)</h3>
+        <div id="aiRecsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
 
+    <!-- VIEW 3: COUPLE STATS DASHBOARD -->
+    <section id="view-stats" class="hidden space-y-5">
+      <!-- Scope Selector -->
+      <div class="flex flex-wrap items-center justify-between gap-3 glass-panel p-4 rounded-2xl border border-slate-800">
+        <div>
+          <h2 class="text-lg font-black neon-text-lime">📊 Couple & Solo Streaming Analytics</h2>
+          <p class="text-xs text-slate-400">Inspect total episodes, binge hours, favorite networks, and top genres.</p>
+        </div>
+        <div class="flex gap-1.5 bg-[#070812] p-1 rounded-xl border border-slate-800">
+          <button onclick="setStatsScope('all')" id="statScope-all" class="px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer">All Combined</button>
+          <button onclick="setStatsScope('together')" id="statScope-together" class="px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer">Together</button>
+          <button onclick="setStatsScope('me')" id="statScope-me" class="px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer">Rashid</button>
+          <button onclick="setStatsScope('wife')" id="statScope-wife" class="px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer">Farah</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="glass-panel p-4 rounded-2xl neon-border-cyan">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Shows Tracked</div>
+          <div id="kpiShows" class="text-2xl sm:text-3xl font-black text-cyan-300 mt-1">0</div>
+        </div>
+        <div class="glass-panel p-4 rounded-2xl neon-border-lime">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Episodes Watched</div>
+          <div id="kpiEpisodes" class="text-2xl sm:text-3xl font-black text-lime-300 mt-1">0</div>
+        </div>
+        <div class="glass-panel p-4 rounded-2xl neon-border-pink">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Total Binge Hours</div>
+          <div id="kpiHours" class="text-2xl sm:text-3xl font-black text-pink-300 mt-1">0h</div>
+        </div>
+        <div class="glass-panel p-4 rounded-2xl border border-amber-400/40">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Average Rating</div>
+          <div id="kpiAvgRating" class="text-2xl sm:text-3xl font-black text-amber-300 mt-1">-</div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-panel p-4 rounded-2xl border border-slate-800">
+          <h3 class="text-sm font-black text-cyan-300 mb-1">📡 Most Watched Networks</h3>
+          <p class="text-[11px] text-slate-400 mb-3">Episodes watched by streaming service / TV network</p>
+          <div class="h-64"><canvas id="networkChart"></canvas></div>
+        </div>
+        <div class="glass-panel p-4 rounded-2xl border border-slate-800">
+          <h3 class="text-sm font-black text-pink-300 mb-1">🎭 Favorite Show Types & Genres</h3>
+          <p class="text-[11px] text-slate-400 mb-3">Distribution across your watched series</p>
+          <div class="h-64"><canvas id="genreChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- OPTION A: TOTAL EPISODES WATCHED COMPARISON CHART -->
+      <div class="glass-panel p-4 rounded-2xl border border-slate-800">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-black text-lime-300">👩‍❤️‍👨 Me vs. Wife vs. Watched Together</h3>
+            <p class="text-[11px] text-slate-400">Total episodes/shows watched by each person (including shared sessions) vs. Together — click any bar to filter vault</p>
+          </div>
+          <div class="flex gap-1.5 bg-[#070812] p-1 rounded-xl border border-slate-800 self-start">
+            <button onclick="setCompareMetric('episodes')" id="cmpMetric-episodes" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer">Episodes</button>
+            <button onclick="setCompareMetric('shows')" id="cmpMetric-shows" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer">Shows</button>
+            <button onclick="setCompareMetric('hours')" id="cmpMetric-hours" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer">Hours</button>
+          </div>
+        </div>
+        <div class="h-56"><canvas id="coupleCompareChart"></canvas></div>
+      </div>
+
+      <!-- Couple Rating Leaderboard -->
+      <div class="glass-panel p-4 rounded-2xl border border-slate-800">
+        <h3 class="text-sm font-black text-amber-300 mb-1">🏆 Couple Rating Highlights & Disagreements</h3>
+        <p class="text-[11px] text-slate-400 mb-3">Your highest consensus favorites & score splits</p>
+        <div id="ratingHighlightsList" class="space-y-2"></div>
+      </div>
+    </section>
   </main>
 
+  <!-- SHOW DETAIL & EPISODE TRACKER MODAL -->
+  <div id="showModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-4xl mx-auto glass-panel rounded-3xl neon-border-cyan overflow-hidden my-4">
+      <div id="showModalBody" class="p-4 sm:p-6 space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- BULK QUICK-ADD MODAL -->
+  <div id="bulkModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-xl mx-auto glass-panel rounded-3xl neon-border-pink p-5 sm:p-6 my-8 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-black neon-text-pink">⚡ Bulk Quick-Add Shows</h2>
+          <p class="text-xs text-slate-400">Paste one TV show name per line to fetch posters, networks, cast & all episodes automatically.</p>
+        </div>
+        <button onclick="closeBulkModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Default Status</label>
+          <select id="bulkDefaultStatus" class="w-full bg-[#070812] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+            <option value="Watching">Watching</option>
+            <option value="Completed">Completed (Marks All Episodes Watched)</option>
+            <option value="Watchlist">Watchlist</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Who Watched?</label>
+          <select id="bulkDefaultWho" class="w-full bg-[#070812] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+            <option value="together">👩‍❤️‍👨 Together (Both)</option>
+            <option value="me">👤 Rashid Only</option>
+            <option value="wife">💖 Farah Only</option>
+          </select>
+        </div>
+      </div>
+
+      <textarea id="bulkShowsTextarea" rows="8" placeholder="The Great&#10;Severance&#10;Slow Horses&#10;Ted Lasso&#10;Panchayat" class="w-full bg-[#070812] border border-fuchsia-500/40 rounded-2xl p-3 text-xs sm:text-sm text-white placeholder-slate-600 outline-none"></textarea>
+
+      <div id="bulkProgressLog" class="hidden text-xs bg-[#070812] border border-slate-800 rounded-xl p-3 max-h-36 overflow-y-auto space-y-1 text-cyan-300"></div>
+
+      <div class="flex justify-end gap-2">
+        <button onclick="closeBulkModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-300 cursor-pointer">Cancel</button>
+        <button onclick="runBulkImport()" id="runBulkBtn" class="px-5 py-2.5 rounded-xl btn-neon-pink text-xs font-extrabold cursor-pointer">🚀 Import All Shows</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETUP & FIREBASE SYNC MODAL -->
+  <div id="setupModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-2xl mx-auto glass-panel rounded-3xl neon-border-cyan p-5 sm:p-6 my-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-black neon-text-cyan">⚙️ Couple Sync, GitHub & AI Setup</h2>
+          <p class="text-xs text-slate-400">Configure names, live Firebase Realtime Sync, and Gemini AI Web Search</p>
+        </div>
+        <button onclick="closeSetupModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <!-- 1. Couple Names -->
+      <div class="space-y-2">
+        <h3 class="text-xs font-black uppercase tracking-wider text-cyan-300">1. Husband & Wife Display Names</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Your Name (Me)</label>
+            <input type="text" id="cfgMeName" placeholder="Rashid" class="w-full bg-[#070812] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Wife's Name</label>
+            <input type="text" id="cfgWifeName" placeholder="Farah" class="w-full bg-[#070812] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Gemini API Key -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-black uppercase tracking-wider text-pink-300">2. Gemini AI API Key (Enables Live Web Search Radar)</h3>
+          <a href="https://aistudio.google.com/apikey" target="_blank" class="text-[11px] text-cyan-300 underline">Get Free Key ↗</a>
+        </div>
+        <input type="password" id="cfgGeminiKey" placeholder="AIzaSy... or AQ.Ab8..." class="w-full bg-[#070812] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+      </div>
+
+      <!-- 3. Firebase Realtime DB -->
+      <div class="space-y-2">
+        <h3 class="text-xs font-black uppercase tracking-wider text-lime-300">3. Firebase Realtime Database (Live Couple Sync)</h3>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Shared Couple Room ID (Your private shared key)</label>
+          <input type="text" id="cfgRoomId" placeholder="rashid-farah-tv-2026" class="w-full bg-[#070812] border border-lime-500/40 rounded-xl px-3 py-2 text-xs text-lime-300 font-bold outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Firebase Config JSON</label>
+          <textarea id="cfgFirebaseJson" rows="6" placeholder='{"apiKey": "AIza...", "authDomain": "...", "databaseURL": "https://...", "projectId": "..."}' class="w-full bg-[#070812] border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 outline-none"></textarea>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+        <div class="flex gap-2">
+          <button onclick="exportBackupJson()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">⬇ Export JSON</button>
+          <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">
+            ⬆ Import JSON
+            <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
+          </label>
+        </div>
+        <button onclick="saveSetupConfig()" class="px-5 py-2.5 rounded-xl btn-neon-cyan text-xs font-extrabold cursor-pointer">💾 Save & Connect</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    // ==========================================
+    // 1. STATE & STORAGE (WITH LEGACY MIGRATION)
+    // ==========================================
     const STORAGE_KEYS = {
-      MOVIES: 'rststream_v2_movies',
-      SETTINGS: 'rststream_v2_settings'
+      SHOWS: 'rststream_v2_shows',
+      CONFIG: 'rststream_v2_config',
+      RECS: 'rststream_v2_recs',
+      TASTE: 'rststream_v2_taste',
+      RADAR_LAST: 'rststream_v2_radar_last'
     };
 
-    let movieState = {
-      movies: {},
-      filter: 'all',
-      db: null,
-      connected: false,
-      settings: {
+    let state = {
+      shows: [],
+      config: {
         meName: 'Rashid',
         wifeName: 'Farah',
         geminiKey: '',
         roomId: 'rashid-farah-tv-2026',
         firebaseConfig: ''
-      }
+      },
+      activeProfile: 'together',
+      mainTab: 'all',
+      statsScope: 'all',
+      compareMetric: 'episodes',
+      aiRecs: [],
+      aiTasteSummary: ''
     };
 
-    window.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
-      try {
-        const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || localStorage.getItem('neonstream_v2_settings') || '{}');
-        movieState.settings = { ...movieState.settings, ...savedSettings };
-        movieState.movies = JSON.parse(localStorage.getItem(STORAGE_KEYS.MOVIES) || localStorage.getItem('neonstream_v2_movies') || '{}') || {};
-      } catch (e) {}
+    let fbDb = null;
+    let fbRef = null;
+    let isRemoteApplying = false;
+    let charts = { network: null, genre: null, compare: null };
 
-      document.querySelectorAll('.me-name').forEach(el => el.textContent = movieState.settings.meName || 'Rashid');
-      document.querySelectorAll('.wife-name').forEach(el => el.textContent = movieState.settings.wifeName || 'Farah');
-
-      renderMoviesGrid();
-      initFirebaseMoviesSync();
-    });
-
-    function sanitizeRoomKey(str) {
-      return (str || 'default-room').replace(/[^a-zA-Z0-9_-]/g, '_');
+    function migrateLegacyStorage() {
+      const legacyConfig = localStorage.getItem('neonstream_v1_config') || localStorage.getItem('neonstream_config');
+      const legacyShows = localStorage.getItem('neonstream_v1_shows') || localStorage.getItem('neonstream_shows');
+      if (!localStorage.getItem(STORAGE_KEYS.CONFIG) && legacyConfig) {
+        localStorage.setItem(STORAGE_KEYS.CONFIG, legacyConfig);
+      }
+      if (!localStorage.getItem(STORAGE_KEYS.SHOWS) && legacyShows) {
+        localStorage.setItem(STORAGE_KEYS.SHOWS, legacyShows);
+      }
     }
 
-    function initFirebaseMoviesSync() {
-      const dot = document.getElementById('sync-dot');
-      const label = document.getElementById('sync-label');
-      if (!movieState.settings.firebaseConfig || !movieState.settings.roomId) {
-        label.textContent = 'Configure Firebase in TV Shows Setup & Sync';
+    function loadLocalState() {
+      migrateLegacyStorage();
+      try {
+        const savedCfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.CONFIG) || '{}');
+        state.config = { ...state.config, ...savedCfg };
+        const savedShows = JSON.parse(localStorage.getItem(STORAGE_KEYS.SHOWS) || '[]');
+        if (Array.isArray(savedShows)) state.shows = savedShows;
+        const savedRecs = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECS) || '[]');
+        if (Array.isArray(savedRecs)) state.aiRecs = savedRecs;
+        state.aiTasteSummary = localStorage.getItem(STORAGE_KEYS.TASTE) || '';
+      } catch (e) {
+        console.error('Local load error:', e);
+      }
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEYS.SHOWS, JSON.stringify(state.shows));
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(state.config));
+      localStorage.setItem(STORAGE_KEYS.RECS, JSON.stringify(state.aiRecs));
+      localStorage.setItem(STORAGE_KEYS.TASTE, state.aiTasteSummary || '');
+    }
+
+    // ==========================================
+    // 2. SAFE TIMESTAMP-MERGING FIREBASE SYNC
+    // ==========================================
+    function mergeShowLists(localList, remoteList) {
+      const map = new Map();
+      (localList || []).forEach(s => {
+        if (s && s.id) map.set(String(s.id), s);
+      });
+      (remoteList || []).forEach(r => {
+        if (!r || !r.id) return;
+        const key = String(r.id);
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, r);
+        } else {
+          const localTime = existing.updatedAt || 0;
+          const remoteTime = r.updatedAt || 0;
+          if (remoteTime > localTime) {
+            map.set(key, r);
+          }
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    function pushToFirebase() {
+      saveLocalState();
+      if (!fbRef || isRemoteApplying) return;
+      const payload = {
+        shows: state.shows,
+        aiRecs: state.aiRecs,
+        aiTasteSummary: state.aiTasteSummary,
+        updatedAt: Date.now()
+      };
+      fbRef.set(payload).catch(err => {
+        console.error('Firebase write error:', err);
+        setSyncStatus('error', 'Sync Write Error: ' + err.message);
+      });
+    }
+
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncStatusText');
+      if (!dot || !label) return;
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        mode === 'connected' ? 'bg-lime-400 shadow-[0_0_8px_#39ff14]' :
+        mode === 'syncing' ? 'bg-cyan-400 animate-ping' :
+        mode === 'error' ? 'bg-rose-500' : 'bg-amber-400'
+      );
+    }
+
+    function initFirebaseSync() {
+      const rawCfg = (state.config.firebaseConfig || '').trim();
+      const roomId = (state.config.roomId || '').trim();
+      if (!rawCfg || !roomId) {
+        setSyncStatus('local', 'Local Mode (Configure Sync)');
         return;
       }
-
       try {
-        let raw = movieState.settings.firebaseConfig.trim();
-        const start = raw.indexOf('{');
-        const end = raw.lastIndexOf('}');
-        if (start !== -1 && end !== -1) raw = raw.slice(start, end + 1);
-        const jsonStr = raw.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"');
-        const config = JSON.parse(jsonStr);
+        const parsed = JSON.parse(rawCfg);
+        if (!parsed.databaseURL) {
+          setSyncStatus('error', 'Missing databaseURL in Config');
+          return;
+        }
+        if (!firebase.apps.length) {
+          firebase.initializeApp(parsed);
+        }
+        fbDb = firebase.database();
+        if (fbRef) fbRef.off();
+        fbRef = fbDb.ref('neonstream_rooms/' + roomId);
 
-        if (!firebase.apps.length) firebase.initializeApp(config);
-        movieState.db = firebase.database();
-        movieState.connected = true;
-
-        const roomKey = sanitizeRoomKey(movieState.settings.roomId);
-        const moviesRef = movieState.db.ref(`neonstream_rooms/${roomKey}/movies`);
-
-        moviesRef.on('value', snap => {
-          const val = snap.val();
-          if (val) {
-            movieState.movies = val;
-            localStorage.setItem(STORAGE_KEYS.MOVIES, JSON.stringify(movieState.movies));
-            renderMoviesGrid();
-          } else if (Object.keys(movieState.movies).length > 0) {
-            moviesRef.set(movieState.movies);
+        setSyncStatus('syncing', 'Connecting...');
+        fbRef.on('value', snapshot => {
+          const val = snapshot.val();
+          setSyncStatus('connected', 'Live Synced • Room: ' + roomId);
+          if (!val) {
+            if (state.shows.length > 0) pushToFirebase();
+            return;
           }
-          dot.className = 'w-2 h-2 rounded-full bg-neonlime';
-          label.className = 'text-neonlime font-semibold';
-          label.textContent = `Live Synced • Room: ${movieState.settings.roomId}`;
+          isRemoteApplying = true;
+          const remoteShows = Array.isArray(val.shows) ? val.shows : (val.shows ? Object.values(val.shows) : []);
+          const merged = mergeShowLists(state.shows, remoteShows);
+          const hadLocalExtras = merged.length > remoteShows.length;
+          state.shows = merged;
+          if (Array.isArray(val.aiRecs) && val.aiRecs.length) state.aiRecs = val.aiRecs;
+          if (val.aiTasteSummary) state.aiTasteSummary = val.aiTasteSummary;
+          saveLocalState();
+          refreshAllUI();
+          isRemoteApplying = false;
+          if (hadLocalExtras) pushToFirebase();
+        }, err => {
+          setSyncStatus('error', 'Firebase ' + err.message);
         });
-      } catch (err) {
-        label.textContent = 'Local Mode (Check Setup in TV Shows Vault)';
+      } catch (e) {
+        setSyncStatus('error', 'Invalid Firebase JSON');
       }
     }
 
-    function persistMovies(changedId = null) {
-      localStorage.setItem(STORAGE_KEYS.MOVIES, JSON.stringify(movieState.movies));
-      if (movieState.connected && movieState.db) {
-        const roomKey = sanitizeRoomKey(movieState.settings.roomId);
-        if (changedId && movieState.movies[changedId]) {
-          movieState.db.ref(`neonstream_rooms/${roomKey}/movies/${changedId}`).set(movieState.movies[changedId]);
-        } else {
-          movieState.db.ref(`neonstream_rooms/${roomKey}/movies`).set(movieState.movies);
+    async function manualSyncNow() {
+      const btn = document.getElementById('syncNowBtn');
+      if (btn) btn.innerHTML = '<span>⏳ Syncing...</span>';
+      if (!fbRef) {
+        initFirebaseSync();
+      } else {
+        try {
+          const snap = await fbRef.once('value');
+          const val = snap.val();
+          if (val && val.shows) {
+            const remoteShows = Array.isArray(val.shows) ? val.shows : Object.values(val.shows);
+            state.shows = mergeShowLists(state.shows, remoteShows);
+          }
+          pushToFirebase();
+          refreshAllUI();
+          setSyncStatus('connected', 'Live Synced • Room: ' + state.config.roomId);
+        } catch (err) {
+          setSyncStatus('error', 'Firebase ' + err.message);
         }
       }
-      renderMoviesGrid();
+      setTimeout(() => {
+        if (btn) btn.innerHTML = '<span>🔄 Sync Now</span>';
+      }, 700);
     }
 
-    window.handleMovieSearch = async function (e) {
-      e.preventDefault();
-      const query = document.getElementById('movie-search-input').value.trim();
-      if (!query) return;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && fbRef) {
+        manualSyncNow();
+      }
+    });
 
-      const btn = document.getElementById('movie-search-btn');
-      const orig = btn.innerHTML;
-      btn.disabled = true;
+    // ==========================================
+    // 3. NETWORK BADGE HELPER
+    // ==========================================
+    function getNetworkBadgeHtml(networkName) {
+      const name = networkName || 'Streaming / TV';
+      const lower = name.toLowerCase();
+      let bg = 'bg-slate-800 text-slate-200 border-slate-600';
+      let icon = '📡';
+      if (lower.includes('netflix')) { bg = 'bg-red-600/25 text-red-300 border-red-500/60'; icon = 'N'; }
+      else if (lower.includes('apple')) { bg = 'bg-slate-200/20 text-white border-slate-300/60'; icon = 'TV+'; }
+      else if (lower.includes('hbo') || lower.includes('max')) { bg = 'bg-indigo-600/25 text-indigo-300 border-indigo-400/60'; icon = 'MAX'; }
+      else if (lower.includes('hulu')) { bg = 'bg-emerald-500/25 text-emerald-300 border-emerald-400/60'; icon = 'hulu'; }
+      else if (lower.includes('prime') || lower.includes('amazon')) { bg = 'bg-sky-500/25 text-sky-300 border-sky-400/60'; icon = 'prime'; }
+      else if (lower.includes('disney')) { bg = 'bg-blue-600/25 text-blue-300 border-blue-400/60'; icon = 'D+'; }
+      else if (lower.includes('fx')) { bg = 'bg-amber-500/25 text-amber-300 border-amber-400/60'; icon = 'FX'; }
+      else if (lower.includes('peacock')) { bg = 'bg-yellow-500/25 text-yellow-200 border-yellow-400/60'; icon = '🦚'; }
+      else if (lower.includes('paramount')) { bg = 'bg-blue-500/25 text-blue-200 border-blue-400/60'; icon = '⛰️'; }
+      else if (lower.includes('bbc')) { bg = 'bg-rose-500/25 text-rose-200 border-rose-400/60'; icon = 'BBC'; }
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-black tracking-wide ${bg}"><span>${icon}</span><span>${escapeHtml(name)}</span></span>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // ==========================================
+    // 4. TVMAZE + GEMINI SHOW FETCHING
+    // ==========================================
+    async function searchNewShow() {
+      const q = document.getElementById('showSearchInput').value.trim();
+      if (!q) return;
+      const btn = document.getElementById('searchShowBtn');
       btn.innerHTML = '<span>⏳ Searching...</span>';
-
       try {
-        // iTunes Search API provides instant, CORS-friendly official movie posters, genres, directors & descriptions
-        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=movie&limit=8`);
+        const res = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`);
         const data = await res.json();
-        const drawer = document.getElementById('movie-results-drawer');
-        const grid = document.getElementById('movie-results-grid');
-        drawer.classList.remove('hidden');
-
-        if (!data.results || data.results.length === 0) {
-          grid.innerHTML = `
-            <div class="col-span-full p-4 rounded-2xl bg-obsidian border border-white/10 flex items-center justify-between">
-              <span class="text-sm text-slate-300">No direct match for "<strong>${escapeHtml(query)}</strong>".</span>
-              <button onclick="addMovieItem({ title: '${escapeHtml(query)}', year: '2026', genre: 'Movie', poster: '', summary: '' }, 'watchlist')" class="px-4 py-2 rounded-xl bg-neonmagenta text-white text-xs font-bold cursor-pointer">+ Add "${escapeHtml(query)}"</button>
-            </div>`;
+        const box = document.getElementById('searchResultsBox');
+        const grid = document.getElementById('searchResultsGrid');
+        box.classList.remove('hidden');
+        if (!data.length) {
+          grid.innerHTML = `<div class="text-xs text-slate-400 col-span-full">No shows found for "${escapeHtml(q)}".</div>`;
         } else {
-          grid.innerHTML = data.results.slice(0, 4).map(m => {
-            const poster = (m.artworkUrl100 || '').replace('100x100bb', '600x600bb');
-            const year = (m.releaseDate || '').slice(0, 4);
-            const payload = encodeURIComponent(JSON.stringify({
-              id: `itunes_${m.trackId}`,
-              title: m.trackName,
-              year,
-              genre: m.primaryGenreName || 'Movie',
-              director: m.artistName || '',
-              poster,
-              summary: m.longDescription || m.shortDescription || ''
-            }));
+          grid.innerHTML = data.slice(0, 6).map(item => {
+            const s = item.show;
+            const img = s.image?.medium || 'https://placehold.co/210x295/0f1120/00f5ff?text=No+Poster';
+            const net = s.webChannel?.name || s.network?.name || 'TV / Streaming';
+            const year = (s.premiered || '').slice(0, 4);
             return `
-              <div class="bg-obsidian/95 rounded-2xl p-3 border border-white/10 hover:border-neonmagenta transition flex gap-3 items-center">
-                <img src="${poster}" class="w-16 h-24 object-cover rounded-xl shrink-0 bg-slate-900" />
-                <div class="flex-1 min-w-0">
-                  <h4 class="text-sm font-bold text-white truncate">${escapeHtml(m.trackName)}</h4>
-                  <p class="text-[11px] text-neoncyan mt-0.5">${year} • ${escapeHtml(m.primaryGenreName || 'Movie')}</p>
-                  <div class="flex gap-1.5 mt-2.5">
-                    <button onclick="importDecodedMovie('${payload}', 'watchlist')" class="flex-1 py-1.5 px-2 rounded-lg bg-neonpurple/20 hover:bg-neonpurple text-neonpurple hover:text-white border border-neonpurple/50 text-[11px] font-bold transition cursor-pointer">🔮 Queue</button>
-                    <button onclick="importDecodedMovie('${payload}', 'watched')" class="flex-1 py-1.5 px-2 rounded-lg bg-neonlime/20 hover:bg-neonlime text-neonlime hover:text-obsidian border border-neonlime/50 text-[11px] font-bold transition cursor-pointer">✓ Watched</button>
+              <div class="flex gap-3 p-2.5 rounded-xl bg-[#070812] border border-slate-800 hover:border-cyan-400/60 transition">
+                <img src="${img}" class="w-14 h-20 object-cover rounded-lg flex-shrink-0" />
+                <div class="flex-1 min-w-0 flex flex-col justify-between">
+                  <div>
+                    <div class="text-xs font-black text-white truncate">${escapeHtml(s.name)}</div>
+                    <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                      ${getNetworkBadgeHtml(net)}
+                      ${year ? `<span class="text-[10px] text-slate-400">${year}</span>` : ''}
+                    </div>
                   </div>
+                  <button onclick="addShowByTvmazeId(${s.id})" class="mt-2 w-full py-1.5 rounded-lg btn-neon-cyan text-[11px] cursor-pointer">+ Add to Vault</button>
                 </div>
               </div>
             `;
           }).join('');
         }
-      } catch (err) {
-        showToast('Movie search failed. Check connection.', 'error');
+      } catch (e) {
+        alert('Search failed: ' + e.message);
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = orig;
+        btn.innerHTML = '<span>✨ AI Fetch Show</span>';
       }
-    };
+    }
 
-    window.importDecodedMovie = async function (encoded, status) {
-      const item = JSON.parse(decodeURIComponent(encoded));
-      await addMovieItem(item, status);
-      document.getElementById('movie-results-drawer').classList.add('hidden');
-      document.getElementById('movie-search-input').value = '';
-    };
+    async function fetchFullShowObject(tvmazeId, defaultStatus = 'Watching', defaultWho = null) {
+      const res = await fetch(`https://api.tvmaze.com/shows/${tvmazeId}?embed[]=episodes&embed[]=cast`);
+      const s = await res.json();
+      const rawEps = s._embedded?.episodes || [];
+      const rawCast = s._embedded?.cast || [];
+      const network = s.webChannel?.name || s.network?.name || 'Streaming / TV';
 
-    window.addMovieItem = async function (item, status) {
-      const id = item.id || `movie_${Date.now()}`;
-      let rtScore = 'N/A';
-      let streamingOn = 'Streaming';
+      const seasonsMap = {};
+      rawEps.forEach(ep => {
+        const sNum = ep.season || 1;
+        if (!seasonsMap[sNum]) seasonsMap[sNum] = [];
+        seasonsMap[sNum].push({
+          id: ep.id || `${sNum}-${ep.number}`,
+          number: ep.number || 1,
+          name: ep.name || `Episode ${ep.number || 1}`,
+          airdate: ep.airdate || '',
+          runtime: ep.runtime || s.averageRuntime || 45,
+          watchedMe: false,
+          watchedWife: false
+        });
+      });
 
-      // Optional Gemini enrichment for RT score & where to stream
-      if (movieState.settings.geminiKey) {
+      const seasons = Object.keys(seasonsMap).map(Number).sort((a, b) => a - b).map(num => ({
+        seasonNumber: num,
+        episodes: seasonsMap[num]
+      }));
+
+      const showObj = {
+        id: String(s.id),
+        title: s.name,
+        poster: s.image?.original || s.image?.medium || 'https://placehold.co/400x600/0f1120/00f5ff?text=' + encodeURIComponent(s.name),
+        network,
+        genres: s.genres?.length ? s.genres : [s.type || 'Drama'],
+        premiered: s.premiered || '',
+        seriesStatus: s.status || 'Running',
+        summary: (s.summary || '').replace(/<[^>]+>/g, ''),
+        cast: rawCast.slice(0, 6).map(c => ({
+          person: c.person?.name || '',
+          character: c.character?.name || ''
+        })),
+        rtScore: s.rating?.average ? Math.round(s.rating.average * 10) + '%' : 'N/A',
+        status: defaultStatus,
+        ratingMe: null,
+        ratingWife: null,
+        seasons,
+        radarNote: s.status === 'Ended' ? 'Series Ended' : 'Up to date',
+        updatedAt: Date.now()
+      };
+
+      const who = defaultWho || state.activeProfile;
+      if (defaultStatus === 'Completed') {
+        applyCascadeAllEpisodes(showObj, who, true);
+      }
+
+      if (state.config.geminiKey) {
+        enrichShowWithGemini(showObj).catch(() => {});
+      }
+      return showObj;
+    }
+
+    async function addShowByTvmazeId(tvmazeId, defaultStatus = 'Watching', defaultWho = null) {
+      const existing = state.shows.find(s => String(s.id) === String(tvmazeId));
+      if (existing) {
+        document.getElementById('searchResultsBox').classList.add('hidden');
+        openShowDetail(existing.id);
+        return existing;
+      }
+      const showObj = await fetchFullShowObject(tvmazeId, defaultStatus, defaultWho);
+      state.shows.unshift(showObj);
+      state.aiRecs = state.aiRecs.filter(r => r.title.toLowerCase() !== showObj.title.toLowerCase());
+      pushToFirebase();
+      document.getElementById('searchResultsBox').classList.add('hidden');
+      document.getElementById('showSearchInput').value = '';
+      refreshAllUI();
+      return showObj;
+    }
+
+    async function enrichShowWithGemini(showObj) {
+      if (!state.config.geminiKey) return;
+      const prompt = `For the TV show "${showObj.title}" (${showObj.premiered?.slice(0,4) || ''}), provide strictly a JSON object with keys: "rtScore" (e.g. "94%"), "radarNote" (short status like "Season 4 premieres Fall 2026" or "Canceled after Season 2" or "Ended"). Return ONLY valid JSON.`;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.config.geminiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          tools: [{ google_search: {} }]
+        })
+      });
+      const data = await res.json();
+      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const match = txt.match(/\{[\s\S]*\}/);
+      if (match) {
+        const parsed = JSON.parse(match[0]);
+        if (parsed.rtScore) showObj.rtScore = parsed.rtScore;
+        if (parsed.radarNote) showObj.radarNote = parsed.radarNote;
+        showObj.updatedAt = Date.now();
+        pushToFirebase();
+        refreshAllUI();
+      }
+    }
+
+    // ==========================================
+    // 5. BULK QUICK-ADD IMPORTER
+    // ==========================================
+    function openBulkModal() {
+      document.getElementById('bulkModal').classList.remove('hidden');
+      document.getElementById('bulkProgressLog').classList.add('hidden');
+      document.getElementById('bulkProgressLog').innerHTML = '';
+    }
+    function closeBulkModal() {
+      document.getElementById('bulkModal').classList.add('hidden');
+    }
+    async function runBulkImport() {
+      const raw = document.getElementById('bulkShowsTextarea').value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return;
+      const defaultStatus = document.getElementById('bulkDefaultStatus').value;
+      const defaultWho = document.getElementById('bulkDefaultWho').value;
+      const logBox = document.getElementById('bulkProgressLog');
+      const btn = document.getElementById('runBulkBtn');
+      logBox.classList.remove('hidden');
+      btn.disabled = true;
+      btn.textContent = '⏳ Importing...';
+
+      for (const title of lines) {
+        const already = state.shows.find(s => s.title.toLowerCase() === title.toLowerCase());
+        if (already) {
+          logBox.innerHTML += `<div>⚠️ Already in vault: <strong>${escapeHtml(title)}</strong></div>`;
+          continue;
+        }
         try {
-          const prompt = `Search for the movie "${item.title}" (${item.year || ''}) and return ONLY JSON: {"rt": "e.g. 92%", "platform": "e.g. Netflix, Max, Prime Video, Apple TV+, In Theaters"}`;
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(movieState.settings.geminiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }] })
+          const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(title)}`);
+          if (!res.ok) throw new Error('Not found');
+          const match = await res.json();
+          const showObj = await fetchFullShowObject(match.id, defaultStatus, defaultWho);
+          state.shows.unshift(showObj);
+          logBox.innerHTML += `<div>✅ Added: <strong>${escapeHtml(showObj.title)}</strong> (${showObj.network})</div>`;
+        } catch (e) {
+          logBox.innerHTML += `<div class="text-rose-400">❌ Could not match: ${escapeHtml(title)}</div>`;
+        }
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      pushToFirebase();
+      refreshAllUI();
+      btn.disabled = false;
+      btn.textContent = '🚀 Import All Shows';
+      document.getElementById('bulkShowsTextarea').value = '';
+    }
+
+    // ==========================================
+    // 6. CASCADING SEASON & EPISODE COMPLETION
+    // ==========================================
+    function applyCascadeAllEpisodes(show, who, watchedValue) {
+      (show.seasons || []).forEach(sec => {
+        (sec.episodes || []).forEach(ep => {
+          if (who === 'me' || who === 'together') ep.watchedMe = watchedValue;
+          if (who === 'wife' || who === 'together') ep.watchedWife = watchedValue;
+        });
+      });
+    }
+
+    function setShowStatus(showId, newStatus) {
+      const show = state.shows.find(s => String(s.id) === String(showId));
+      if (!show) return;
+      show.status = newStatus;
+      if (newStatus === 'Completed') {
+        applyCascadeAllEpisodes(show, state.activeProfile, true);
+      }
+      show.updatedAt = Date.now();
+      pushToFirebase();
+      refreshAllUI();
+      openShowDetail(showId);
+    }
+
+    function markSeasonCascade(showId, targetSeasonNum) {
+      const show = state.shows.find(s => String(s.id) === String(showId));
+      if (!show) return;
+      const who = state.activeProfile;
+      show.seasons.forEach(sec => {
+        if (sec.seasonNumber <= targetSeasonNum) {
+          sec.episodes.forEach(ep => {
+            if (who === 'me' || who === 'together') ep.watchedMe = true;
+            if (who === 'wife' || who === 'together') ep.watchedWife = true;
           });
-          const data = await res.json();
-          const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-          const s = txt.indexOf('{'), e = txt.lastIndexOf('}');
-          if (s !== -1 && e !== -1) {
-            const parsed = JSON.parse(txt.slice(s, e + 1));
-            if (parsed.rt) rtScore = parsed.rt;
-            if (parsed.platform) streamingOn = parsed.platform;
+        }
+      });
+      autoSyncShowCompletionStatus(show);
+      show.updatedAt = Date.now();
+      pushToFirebase();
+      refreshAllUI();
+      openShowDetail(showId);
+    }
+
+    function toggleEpisodeCascade(showId, seasonNum, epIndex) {
+      const show = state.shows.find(s => String(s.id) === String(showId));
+      if (!show) return;
+      const who = state.activeProfile;
+      const targetSeason = show.seasons.find(s => s.seasonNumber === seasonNum);
+      if (!targetSeason) return;
+      const targetEp = targetSeason.episodes[epIndex];
+      if (!targetEp) return;
+
+      const isCurrentlyWatched = who === 'me' ? targetEp.watchedMe :
+                                 who === 'wife' ? targetEp.watchedWife :
+                                 (targetEp.watchedMe && targetEp.watchedWife);
+
+      if (isCurrentlyWatched) {
+        if (who === 'me' || who === 'together') targetEp.watchedMe = false;
+        if (who === 'wife' || who === 'together') targetEp.watchedWife = false;
+      } else {
+        show.seasons.forEach(sec => {
+          if (sec.seasonNumber < seasonNum) {
+            sec.episodes.forEach(ep => {
+              if (who === 'me' || who === 'together') ep.watchedMe = true;
+              if (who === 'wife' || who === 'together') ep.watchedWife = true;
+            });
+          } else if (sec.seasonNumber === seasonNum) {
+            sec.episodes.forEach((ep, idx) => {
+              if (idx <= epIndex) {
+                if (who === 'me' || who === 'together') ep.watchedMe = true;
+                if (who === 'wife' || who === 'together') ep.watchedWife = true;
+              }
+            });
+          }
+        });
+      }
+
+      autoSyncShowCompletionStatus(show);
+      show.updatedAt = Date.now();
+      pushToFirebase();
+      refreshAllUI();
+      openShowDetail(showId);
+    }
+
+    function autoSyncShowCompletionStatus(show) {
+      let total = 0, watchedAny = 0;
+      (show.seasons || []).forEach(sec => {
+        (sec.episodes || []).forEach(ep => {
+          total++;
+          if (ep.watchedMe || ep.watchedWife) watchedAny++;
+        });
+      });
+      if (total > 0 && watchedAny === total) {
+        show.status = 'Completed';
+      } else if (watchedAny > 0 && show.status === 'Watchlist') {
+        show.status = 'Watching';
+      }
+    }
+
+    function setShowRating(showId, person, val) {
+      const show = state.shows.find(s => String(s.id) === String(showId));
+      if (!show) return;
+      const num = val === '' ? null : Number(val);
+      if (person === 'me') show.ratingMe = num;
+      if (person === 'wife') show.ratingWife = num;
+      show.updatedAt = Date.now();
+      pushToFirebase();
+      refreshAllUI();
+    }
+
+    function deleteShow(showId) {
+      if (!confirm('Remove this show from your vault?')) return;
+      state.shows = state.shows.filter(s => String(s.id) !== String(showId));
+      pushToFirebase();
+      closeShowModal();
+      refreshAllUI();
+    }
+
+    // ==========================================
+    // 7. SMART PRIORITY SORTING & VAULT RENDERING
+    // ==========================================
+    function getShowProgressStats(show) {
+      let total = 0, meCount = 0, wifeCount = 0, bothCount = 0, anyCount = 0, totalMins = 0;
+      (show.seasons || []).forEach(sec => {
+        (sec.episodes || []).forEach(ep => {
+          total++;
+          const mins = ep.runtime || 45;
+          if (ep.watchedMe) meCount++;
+          if (ep.watchedWife) wifeCount++;
+          if (ep.watchedMe && ep.watchedWife) bothCount++;
+          if (ep.watchedMe || ep.watchedWife) {
+            anyCount++;
+            totalMins += mins;
+          }
+        });
+      });
+      const pct = total > 0 ? Math.round((anyCount / total) * 100) : 0;
+      const remaining = Math.max(0, total - anyCount);
+      return { total, meCount, wifeCount, bothCount, anyCount, pct, remaining, totalMins };
+    }
+
+    function getSmartPriorityScore(show) {
+      const p = getShowProgressStats(show);
+      const isSeriesEnded = (show.seriesStatus || '').toLowerCase() === 'ended';
+
+      if (show.status === 'Watching' && isSeriesEnded) {
+        return 1000 + p.pct;
+      }
+      if (show.status === 'Watching') {
+        return 700 + p.pct;
+      }
+      if (show.status === 'Watchlist') {
+        return 400;
+      }
+      if (show.status === 'Completed') {
+        return 100;
+      }
+      return 10;
+    }
+
+    function renderVault() {
+      const grid = document.getElementById('showsGrid');
+      const emptyMsg = document.getElementById('emptyVaultMsg');
+      const statusF = document.getElementById('statusFilter').value;
+      const netF = document.getElementById('networkFilter').value;
+      const textF = document.getElementById('vaultFilterSearch').value.toLowerCase().trim();
+      const sortMode = document.getElementById('sortOrder').value;
+
+      const netSelect = document.getElementById('networkFilter');
+      const currentNet = netSelect.value;
+      const nets = Array.from(new Set(state.shows.map(s => s.network).filter(Boolean))).sort();
+      netSelect.innerHTML = `<option value="all">All Networks (${nets.length})</option>` +
+        nets.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (nets.includes(currentNet)) netSelect.value = currentNet;
+
+      let filtered = state.shows.filter(show => {
+        const p = getShowProgressStats(show);
+        if (state.mainTab === 'together' && p.bothCount === 0) return false;
+        if (state.mainTab === 'me' && p.meCount === 0) return false;
+        if (state.mainTab === 'wife' && p.wifeCount === 0) return false;
+        if (state.mainTab === 'watchlist' && show.status !== 'Watchlist') return false;
+
+        if (statusF !== 'all' && show.status !== statusF) return false;
+        if (netF !== 'all' && show.network !== netF) return false;
+        if (textF && !show.title.toLowerCase().includes(textF) && !(show.network || '').toLowerCase().includes(textF)) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortMode === 'smart') {
+          const diff = getSmartPriorityScore(b) - getSmartPriorityScore(a);
+          if (diff !== 0) return diff;
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        }
+        if (sortMode === 'rating') {
+          const ra = Math.max(a.ratingMe || 0, a.ratingWife || 0);
+          const rb = Math.max(b.ratingMe || 0, b.ratingWife || 0);
+          return rb - ra;
+        }
+        if (sortMode === 'alpha') {
+          return a.title.localeCompare(b.title);
+        }
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(show => {
+        const p = getShowProgressStats(show);
+        const isSeriesEnded = (show.seriesStatus || '').toLowerCase() === 'ended';
+        const isFinishReminder = show.status === 'Watching' && isSeriesEnded;
+
+        const statusBadge =
+          show.status === 'Completed' ? `<span class="px-2 py-0.5 rounded-md bg-lime-500/20 border border-lime-400/50 text-lime-300 text-[10px] font-black">✓ COMPLETED</span>` :
+          isFinishReminder ? `<span class="px-2 py-0.5 rounded-md bg-amber-400/25 border border-amber-300 text-amber-200 text-[10px] font-black finish-reminder-glow">🔥 FINISH SERIES (${p.remaining} LEFT)</span>` :
+          show.status === 'Watching' ? `<span class="px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 text-[10px] font-black">▶ WATCHING</span>` :
+          `<span class="px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/50 text-purple-300 text-[10px] font-black">🔮 WATCHLIST</span>`;
+
+        return `
+          <div onclick="openShowDetail('${show.id}')" class="glass-panel rounded-2xl overflow-hidden border ${isFinishReminder ? 'border-amber-400/70' : 'border-slate-800 hover:border-cyan-400/60'} transition cursor-pointer flex flex-col justify-between group">
+            <div>
+              <div class="relative h-52 bg-[#070812] overflow-hidden">
+                <img src="${show.poster}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0f1120] via-transparent to-black/40"></div>
+                <div class="absolute top-2.5 left-2.5">${statusBadge}</div>
+                <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/75 border border-amber-400/40 text-amber-300 text-[10px] font-black">
+                  🍅 ${escapeHtml(show.rtScore || 'N/A')}
+                </div>
+                <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1">
+                  ${getNetworkBadgeHtml(show.network)}
+                  <span class="text-[10px] font-extrabold text-slate-200 bg-black/70 px-2 py-0.5 rounded-md">${p.anyCount}/${p.total} Ep</span>
+                </div>
+              </div>
+
+              <div class="p-3.5 space-y-2">
+                <h3 class="text-sm font-black text-white line-clamp-1">${escapeHtml(show.title)}</h3>
+                <div class="text-[11px] text-slate-400 line-clamp-1">${(show.genres || []).join(' • ')}</div>
+
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-lime-400" style="width:${p.pct}%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-3.5 pb-3.5 pt-1 flex items-center justify-between text-[11px] border-t border-slate-800/70">
+              <span class="text-cyan-300 font-bold">👤 ${escapeHtml(state.config.meName)}: ${show.ratingMe ?? '-'}</span>
+              <span class="text-pink-300 font-bold">💖 ${escapeHtml(state.config.wifeName)}: ${show.ratingWife ?? '-'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 8. SHOW DETAIL & EPISODES MODAL
+    // ==========================================
+    function openShowDetail(showId) {
+      const show = state.shows.find(s => String(s.id) === String(showId));
+      if (!show) return;
+      const p = getShowProgressStats(show);
+      const who = state.activeProfile;
+      const whoLabel = who === 'me' ? `👤 ${state.config.meName}` : who === 'wife' ? `💖 ${state.config.wifeName}` : '👩‍❤️‍👨 TOGETHER';
+
+      const seasonsHtml = (show.seasons || []).map(sec => {
+        const secWatched = sec.episodes.filter(ep =>
+          who === 'me' ? ep.watchedMe : who === 'wife' ? ep.watchedWife : (ep.watchedMe && ep.watchedWife)
+        ).length;
+
+        const epsHtml = sec.episodes.map((ep, idx) => {
+          const isW = who === 'me' ? ep.watchedMe : who === 'wife' ? ep.watchedWife : (ep.watchedMe && ep.watchedWife);
+          return `
+            <div onclick="toggleEpisodeCascade('${show.id}', ${sec.seasonNumber}, ${idx})"
+                 class="p-2.5 rounded-xl border ${isW ? 'bg-lime-500/15 border-lime-400/60' : 'bg-[#070812] border-slate-800 hover:border-cyan-500/50'} flex items-center gap-2.5 cursor-pointer transition">
+              <div class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-black flex-shrink-0 ${isW ? 'bg-lime-400 text-black' : 'bg-slate-800 text-slate-400'}">
+                ${isW ? '✓' : ep.number}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold ${isW ? 'text-lime-200' : 'text-slate-200'} truncate">E${String(ep.number).padStart(2,'0')} • ${escapeHtml(ep.name)}</div>
+                <div class="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                  <span>${ep.airdate || 'TBA'}</span>
+                  <span>•</span>
+                  <span>${escapeHtml(show.network)}</span>
+                  ${ep.watchedMe ? '<span class="text-cyan-300">👤</span>' : ''}
+                  ${ep.watchedWife ? '<span class="text-pink-300">💖</span>' : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-[#0a0c18] border border-slate-800 rounded-2xl p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-black text-white">Season ${sec.seasonNumber}</span>
+                <span class="text-xs text-slate-400">${secWatched} / ${sec.episodes.length} Episodes</span>
+              </div>
+              <button onclick="markSeasonCascade('${show.id}', ${sec.seasonNumber})"
+                      class="px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/50 text-cyan-200 hover:bg-cyan-500/25 text-xs font-extrabold cursor-pointer"
+                      title="Marks Season 1 through Season ${sec.seasonNumber} watched">
+                ✓ Mark S1–S${sec.seasonNumber} Watched
+              </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${epsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('showModalBody').innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-4">
+          <img src="${show.poster}" class="w-28 sm:w-36 h-40 sm:h-52 object-cover rounded-2xl border border-slate-700 flex-shrink-0" />
+          <div class="flex-1 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                ${getNetworkBadgeHtml(show.network)}
+                <span class="text-xs text-slate-400">${(show.premiered || '').slice(0,4)} • ${escapeHtml(show.seriesStatus)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-black">🍅 RT: ${escapeHtml(show.rtScore || 'N/A')}</span>
+              </div>
+              <button onclick="closeShowModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex-shrink-0 cursor-pointer">✕</button>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-black text-white">${escapeHtml(show.title)}</h2>
+            <p class="text-xs text-slate-300 leading-relaxed line-clamp-3">${escapeHtml(show.summary)}</p>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${(show.cast || []).map(c => `<span class="px-2 py-1 rounded-lg bg-[#070812] border border-slate-800 text-[11px] text-slate-300">🎭 ${escapeHtml(c.person)}</span>`).join('')}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <select onchange="setShowStatus('${show.id}', this.value)" class="bg-[#070812] border border-cyan-400/50 rounded-xl px-3 py-1.5 text-xs font-extrabold text-cyan-300 outline-none">
+                <option value="Watching" ${show.status==='Watching'?'selected':''}>▶ Watching</option>
+                <option value="Completed" ${show.status==='Completed'?'selected':''}>✓ Completed (Marks All Episodes)</option>
+                <option value="Watchlist" ${show.status==='Watchlist'?'selected':''}>🔮 Watchlist</option>
+                <option value="Dropped" ${show.status==='Dropped'?'selected':''}>⏹ Dropped</option>
+              </select>
+
+              <div class="flex items-center gap-1.5 bg-[#070812] border border-slate-800 rounded-xl px-2.5 py-1 text-xs">
+                <span class="text-cyan-300 font-bold">👤 ${escapeHtml(state.config.meName)}:</span>
+                <select onchange="setShowRating('${show.id}', 'me', this.value)" class="bg-transparent text-white font-black outline-none">
+                  <option value="">-</option>
+                  ${[10,9,8,7,6,5,4,3,2,1].map(n => `<option value="${n}" ${show.ratingMe===n?'selected':''}>${n}/10</option>`).join('')}
+                </select>
+              </div>
+
+              <div class="flex items-center gap-1.5 bg-[#070812] border border-slate-800 rounded-xl px-2.5 py-1 text-xs">
+                <span class="text-pink-300 font-bold">💖 ${escapeHtml(state.config.wifeName)}:</span>
+                <select onchange="setShowRating('${show.id}', 'wife', this.value)" class="bg-transparent text-white font-black outline-none">
+                  <option value="">-</option>
+                  ${[10,9,8,7,6,5,4,3,2,1].map(n => `<option value="${n}" ${show.ratingWife===n?'selected':''}>${n}/10</option>`).join('')}
+                </select>
+              </div>
+
+              <span class="px-3 py-1.5 rounded-xl bg-lime-500/15 border border-lime-400/40 text-lime-300 text-xs font-black">
+                ${p.anyCount}/${p.total} Episodes (${p.pct}%)
+              </span>
+
+              <button onclick="deleteShow('${show.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 hover:bg-rose-500/30 text-xs font-bold cursor-pointer">🗑</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-800 pt-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black text-white">Complete Seasons & Episode Names</h3>
+              <p class="text-[11px] text-slate-400">Checking episodes as: <strong class="text-lime-300">${whoLabel}</strong> • Clicking Episode N automatically marks E1–EN watched.</p>
+            </div>
+          </div>
+          <div class="space-y-3 max-h-[55vh] overflow-y-auto pr-1">${seasonsHtml}</div>
+        </div>
+      `;
+      document.getElementById('showModal').classList.remove('hidden');
+    }
+
+    function closeShowModal() {
+      document.getElementById('showModal').classList.add('hidden');
+    }
+
+    // ==========================================
+    // 9. AI TASTE & WATCHLIST (EXCLUDES VAULT SHOWS)
+    // ==========================================
+    async function generateAiTasteAndWatchlist() {
+      if (!state.config.geminiKey) {
+        alert('Add your Gemini API Key in ⚙️ Setup & Sync first!');
+        openSetupModal();
+        return;
+      }
+      const btn = document.getElementById('runAiTasteBtn');
+      btn.innerHTML = '<span>⏳ Analyzing Taste...</span>';
+
+      const trackedTitles = state.shows.map(s => s.title);
+      const ratedSummary = state.shows.map(s =>
+        `${s.title} (${s.network}, ${s.status}, ${state.config.meName}: ${s.ratingMe ?? 'unrated'}, ${state.config.wifeName}: ${s.ratingWife ?? 'unrated'})`
+      ).join('; ');
+
+      const prompt = `You are a TV recommendation AI for a couple (${state.config.meName} & ${state.config.wifeName}).
+Their tracked shows: ${ratedSummary || 'No shows rated yet'}.
+CRITICAL RULE: DO NOT recommend ANY show from this exclusion list because they already have it: ${JSON.stringify(trackedTitles)}.
+Return ONLY valid JSON with:
+{
+  "tasteSummary": "2-3 sentence analysis of what genres, pacing, and tone they enjoy together",
+  "recommendations": [
+    { "title": "Exact Show Name", "network": "Network Name", "reason": "Why they will love it", "matchScore": "96%" }
+  ]
+}
+Provide 6 brand-new recommendations NOT in their tracked list.`;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.config.geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const data = await res.json();
+        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const match = txt.match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          const existingSet = new Set(state.shows.map(s => s.title.toLowerCase().trim()));
+          state.aiTasteSummary = parsed.tasteSummary || '';
+          state.aiRecs = (parsed.recommendations || []).filter(r => r.title && !existingSet.has(r.title.toLowerCase().trim()));
+          pushToFirebase();
+          renderAiTab();
+        }
+      } catch (e) {
+        alert('AI Analysis failed: ' + e.message);
+      } finally {
+        btn.innerHTML = '<span>✨ Analyze Our Taste & Recommend</span>';
+      }
+    }
+
+    async function quickAddRecommendedShow(title) {
+      try {
+        const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(title)}`);
+        const match = await res.json();
+        await addShowByTvmazeId(match.id, 'Watchlist');
+        renderAiTab();
+      } catch (e) {
+        document.getElementById('showSearchInput').value = title;
+        setMainTab('all');
+        searchNewShow();
+      }
+    }
+
+    function renderAiTab() {
+      if (state.aiTasteSummary) {
+        document.getElementById('aiTasteSummary').textContent = state.aiTasteSummary;
+      }
+      const existingSet = new Set(state.shows.map(s => s.title.toLowerCase().trim()));
+      const cleanRecs = (state.aiRecs || []).filter(r => r.title && !existingSet.has(r.title.toLowerCase().trim()));
+      const grid = document.getElementById('aiRecsGrid');
+      if (!cleanRecs.length) {
+        grid.innerHTML = `<div class="text-xs text-slate-400 col-span-full">Click <strong>Analyze Our Taste & Recommend</strong> above to generate fresh picks.</div>`;
+        return;
+      }
+      grid.innerHTML = cleanRecs.map(r => `
+        <div class="glass-panel p-4 rounded-2xl border border-cyan-500/30 flex flex-col justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              ${getNetworkBadgeHtml(r.network || 'Streaming')}
+              <span class="text-xs font-black text-lime-300">${escapeHtml(r.matchScore || '95%')} Match</span>
+            </div>
+            <h4 class="text-base font-black text-white">${escapeHtml(r.title)}</h4>
+            <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(r.reason)}</p>
+          </div>
+          <button onclick="quickAddRecommendedShow('${escapeHtml(r.title).replace(/'/g, "\\'")}')" class="w-full py-2 rounded-xl btn-neon-cyan text-xs cursor-pointer">
+            + Add to Watchlist
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // ==========================================
+    // 10. DAILY 24-HOUR AI SEASON RADAR
+    // ==========================================
+    async function runDailySeasonRadar(manual = false) {
+      const last = Number(localStorage.getItem(STORAGE_KEYS.RADAR_LAST) || 0);
+      const dayMs = 24 * 60 * 60 * 1000;
+      if (!manual && Date.now() - last < dayMs) return;
+
+      const btn = document.getElementById('radarBtn');
+      if (btn) btn.innerHTML = '<span>📡 Scanning...</span>';
+
+      for (const show of state.shows) {
+        if ((show.seriesStatus || '').toLowerCase() === 'ended') continue;
+        try {
+          const res = await fetch(`https://api.tvmaze.com/shows/${show.id}?embed=episodes`);
+          const s = await res.json();
+          show.seriesStatus = s.status || show.seriesStatus;
+          const liveEps = s._embedded?.episodes || [];
+          const existingIds = new Set();
+          show.seasons.forEach(sec => sec.episodes.forEach(ep => existingIds.add(String(ep.id))));
+
+          let addedNew = 0;
+          liveEps.forEach(ep => {
+            if (!existingIds.has(String(ep.id))) {
+              let sec = show.seasons.find(x => x.seasonNumber === (ep.season || 1));
+              if (!sec) {
+                sec = { seasonNumber: ep.season || 1, episodes: [] };
+                show.seasons.push(sec);
+              }
+              sec.episodes.push({
+                id: ep.id,
+                number: ep.number || 1,
+                name: ep.name || `Episode ${ep.number}`,
+                airdate: ep.airdate || '',
+                runtime: ep.runtime || 45,
+                watchedMe: false,
+                watchedWife: false
+              });
+              addedNew++;
+            }
+          });
+          if (addedNew > 0) {
+            show.radarNote = `🆕 ${addedNew} new episode(s) synced!`;
+            if (show.status === 'Completed') show.status = 'Watching';
           }
         } catch (e) {}
       }
 
-      movieState.movies[id] = {
-        id,
-        title: item.title,
-        year: item.year || '',
-        genre: item.genre || 'Movie',
-        director: item.director || '',
-        poster: item.poster || `https://placehold.co/400x600/0d0e1c/ff007f?text=${encodeURIComponent(item.title)}`,
-        summary: item.summary || '',
-        rtScore,
-        streamingOn,
-        status,
-        ratings: { me: 0, wife: 0 },
-        updatedAt: Date.now()
-      };
-      persistMovies(id);
-      showToast(`Added "${item.title}" to Movies Vault!`, 'success');
-    };
+      localStorage.setItem(STORAGE_KEYS.RADAR_LAST, String(Date.now()));
+      pushToFirebase();
+      refreshAllUI();
+      updateRadarCountdown();
+    }
 
-    window.setMovieFilter = function (f) {
-      movieState.filter = f;
-      document.querySelectorAll('.mfilter-btn').forEach(b => {
-        b.className = 'mfilter-btn px-4 py-2 rounded-2xl text-xs font-bold border border-white/10 bg-cybercard text-slate-300 cursor-pointer';
+    function updateRadarCountdown() {
+      const last = Number(localStorage.getItem(STORAGE_KEYS.RADAR_LAST) || 0);
+      const el = document.getElementById('radarCountdown');
+      if (!el) return;
+      if (!last) { el.textContent = 'Ready'; return; }
+      const rem = Math.max(0, (last + 24 * 3600 * 1000) - Date.now());
+      const hrs = Math.floor(rem / 3600000);
+      const mins = Math.floor((rem % 3600000) / 60000);
+      el.textContent = rem === 0 ? 'Ready' : `${hrs}h ${mins}m`;
+    }
+
+    // ==========================================
+    // 11. STATS & OPTION A COUPLE COMPARISON CHART
+    // ==========================================
+    function setStatsScope(scope) {
+      state.statsScope = scope;
+      ['all', 'together', 'me', 'wife'].forEach(s => {
+        const b = document.getElementById('statScope-' + s);
+        if (!b) return;
+        b.className = s === scope
+          ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-lime-400 text-black cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white cursor-pointer';
       });
-      const active = document.getElementById(`mfilter-${f}`);
-      if (active) active.className = 'mfilter-btn px-4 py-2 rounded-2xl text-xs font-bold border border-neoncyan bg-neoncyan/20 text-neoncyan cursor-pointer';
-      renderMoviesGrid();
-    };
+      renderStats();
+    }
 
-    function renderMoviesGrid() {
-      const all = Object.values(movieState.movies);
-      document.getElementById('mcount-all').textContent = all.length;
-      document.getElementById('mcount-watchlist').textContent = all.filter(m => m.status === 'watchlist').length;
-      document.getElementById('mcount-watched').textContent = all.filter(m => m.status === 'watched').length;
+    function setCompareMetric(metric) {
+      state.compareMetric = metric;
+      ['episodes', 'shows', 'hours'].forEach(m => {
+        const b = document.getElementById('cmpMetric-' + m);
+        if (!b) return;
+        b.className = m === metric
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-cyan-400 text-black cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white cursor-pointer';
+      });
+      renderStats();
+    }
 
-      const q = (document.getElementById('movie-filter-input')?.value || '').toLowerCase().trim();
-      const filtered = all
-        .filter(m => {
-          if (movieState.filter === 'watchlist' && m.status !== 'watchlist') return false;
-          if (movieState.filter === 'watched' && m.status !== 'watched') return false;
-          if (q && !`${m.title} ${m.genre} ${m.streamingOn}`.toLowerCase().includes(q)) return false;
-          return true;
-        })
-        .sort((a, b) => {
-          // Keep Movie Night Queue on top and Watched at bottom by default
-          if (a.status !== b.status) return a.status === 'watchlist' ? -1 : 1;
-          return (b.updatedAt || 0) - (a.updatedAt || 0);
+    function renderStats() {
+      const scope = state.statsScope;
+      let totalShows = 0, totalEps = 0, totalMins = 0, ratingSum = 0, ratingCount = 0;
+      const networkMap = {};
+      const genreMap = {};
+
+      // Option A Totals: Rashid Total Watched, Farah Total Watched, Watched Together
+      let meTotalEps = 0, wifeTotalEps = 0, togetherEps = 0;
+      let meTotalShows = 0, wifeTotalShows = 0, togetherShows = 0;
+      let meTotalMins = 0, wifeTotalMins = 0, togetherMins = 0;
+
+      state.shows.forEach(show => {
+        const p = getShowProgressStats(show);
+        if (p.meCount > 0) meTotalShows++;
+        if (p.wifeCount > 0) wifeTotalShows++;
+        if (p.bothCount > 0) togetherShows++;
+
+        (show.seasons || []).forEach(sec => {
+          (sec.episodes || []).forEach(ep => {
+            const mins = ep.runtime || 45;
+            if (ep.watchedMe) { meTotalEps++; meTotalMins += mins; }
+            if (ep.watchedWife) { wifeTotalEps++; wifeTotalMins += mins; }
+            if (ep.watchedMe && ep.watchedWife) { togetherEps++; togetherMins += mins; }
+          });
         });
 
-      const grid = document.getElementById('movies-grid');
-      const empty = document.getElementById('movies-empty');
+        const includeShow =
+          scope === 'all' ? (p.anyCount > 0 || show.status !== 'Watchlist') :
+          scope === 'together' ? (p.bothCount > 0) :
+          scope === 'me' ? (p.meCount > 0) :
+          (p.wifeCount > 0);
 
-      if (filtered.length === 0) {
-        grid.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
+        if (!includeShow) return;
+        totalShows++;
+
+        const scopedEps =
+          scope === 'all' ? p.anyCount :
+          scope === 'together' ? p.bothCount :
+          scope === 'me' ? p.meCount : p.wifeCount;
+
+        totalEps += scopedEps;
+        totalMins += scopedEps * 45;
+
+        const net = show.network || 'Other';
+        networkMap[net] = (networkMap[net] || 0) + Math.max(1, scopedEps);
+
+        (show.genres || ['Drama']).forEach(g => {
+          genreMap[g] = (genreMap[g] || 0) + Math.max(1, scopedEps);
+        });
+
+        const r = scope === 'me' ? show.ratingMe :
+                  scope === 'wife' ? show.ratingWife :
+                  (show.ratingMe && show.ratingWife ? (show.ratingMe + show.ratingWife) / 2 : (show.ratingMe || show.ratingWife));
+        if (r) { ratingSum += r; ratingCount++; }
+      });
+
+      document.getElementById('kpiShows').textContent = totalShows;
+      document.getElementById('kpiEpisodes').textContent = totalEps.toLocaleString();
+      document.getElementById('kpiHours').textContent = Math.round(totalMins / 60).toLocaleString() + 'h';
+      document.getElementById('kpiAvgRating').textContent = ratingCount ? (ratingSum / ratingCount).toFixed(1) + '/10' : '-';
+
+      const netEntries = Object.entries(networkMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      if (charts.network) charts.network.destroy();
+      const netCtx = document.getElementById('networkChart');
+      if (netCtx) {
+        charts.network = new Chart(netCtx, {
+          type: 'bar',
+          data: {
+            labels: netEntries.map(e => e[0]),
+            datasets: [{
+              label: 'Episodes',
+              data: netEntries.map(e => e[1]),
+              backgroundColor: ['#00f5ff', '#ff007f', '#39ff14', '#ffe600', '#bf00ff', '#0099ff', '#ff6b00', '#10b981'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+            }
+          }
+        });
       }
-      empty.classList.add('hidden');
 
-      const { meName, wifeName } = movieState.settings;
-      grid.innerHTML = filtered.map(m => `
-        <article class="glass-panel rounded-3xl overflow-hidden border border-white/10 hover:border-neonmagenta/60 transition flex flex-col justify-between">
+      const genEntries = Object.entries(genreMap).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      if (charts.genre) charts.genre.destroy();
+      const genCtx = document.getElementById('genreChart');
+      if (genCtx) {
+        charts.genre = new Chart(genCtx, {
+          type: 'doughnut',
+          data: {
+            labels: genEntries.map(e => e[0]),
+            datasets: [{
+              data: genEntries.map(e => e[1]),
+              backgroundColor: ['#00f5ff', '#ff007f', '#39ff14', '#ffe600', '#bf00ff', '#ff6b00', '#00d26a'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'right', labels: { color: '#e2e8f0', font: { size: 11, weight: 'bold' } } }
+            }
+          }
+        });
+      }
+
+      const cmpValues =
+        state.compareMetric === 'shows' ? [meTotalShows, wifeTotalShows, togetherShows] :
+        state.compareMetric === 'hours' ? [Math.round(meTotalMins / 60), Math.round(wifeTotalMins / 60), Math.round(togetherMins / 60)] :
+        [meTotalEps, wifeTotalEps, togetherEps];
+
+      const cmpLabel =
+        state.compareMetric === 'shows' ? 'Total Shows Watched' :
+        state.compareMetric === 'hours' ? 'Total Binge Hours' :
+        'Total Episodes Watched';
+
+      if (charts.compare) charts.compare.destroy();
+      const cmpCtx = document.getElementById('coupleCompareChart');
+      if (cmpCtx) {
+        charts.compare = new Chart(cmpCtx, {
+          type: 'bar',
+          data: {
+            labels: [
+              `👤 ${state.config.meName} (Total Watched)`,
+              `💖 ${state.config.wifeName} (Total Watched)`,
+              `👩‍❤️‍👨 Watched Together`
+            ],
+            datasets: [{
+              label: cmpLabel,
+              data: cmpValues,
+              backgroundColor: ['#00f5ff', '#ff007f', '#39ff14'],
+              borderRadius: 10,
+              minBarLength: 8
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_, elements) => {
+              if (!elements.length) return;
+              const idx = elements[0].index;
+              setMainTab(idx === 0 ? 'me' : idx === 1 ? 'wife' : 'together');
+            },
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+              y: { ticks: { color: '#f8fafc', font: { size: 12, weight: 'bold' } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      const rated = state.shows.filter(s => s.ratingMe || s.ratingWife)
+        .sort((a, b) => Math.max(b.ratingMe || 0, b.ratingWife || 0) - Math.max(a.ratingMe || 0, a.ratingWife || 0))
+        .slice(0, 8);
+      document.getElementById('ratingHighlightsList').innerHTML = rated.length ? rated.map(s => `
+        <div onclick="openShowDetail('${s.id}')" class="p-3 rounded-xl bg-[#070812] border border-slate-800 hover:border-amber-400/50 flex items-center justify-between cursor-pointer">
           <div>
-            <div class="relative h-60 bg-slate-950">
-              <img src="${m.poster}" alt="${escapeHtml(m.title)}" class="w-full h-full object-cover" />
-              <div class="absolute inset-0 bg-gradient-to-t from-cybercard via-transparent to-transparent"></div>
-              <div class="absolute top-3 left-3 flex gap-1.5">
-                <span class="px-2.5 py-1 rounded-xl bg-obsidian/85 border border-neoncyan/50 text-[11px] font-bold text-neoncyan">${escapeHtml(m.streamingOn || 'Movie')}</span>
-                <span class="px-2.5 py-1 rounded-xl bg-obsidian/85 border border-neonlime/50 text-[11px] font-bold text-neonlime">🍅 ${escapeHtml(m.rtScore || 'N/A')}</span>
-              </div>
-              <button onclick="toggleMovieStatus('${m.id}')" class="absolute top-3 right-3 px-2.5 py-1 rounded-xl text-[11px] font-bold border backdrop-blur-md cursor-pointer ${m.status === 'watched' ? 'bg-neonlime/20 border-neonlime text-neonlime' : 'bg-neonpurple/30 border-neonpurple text-white'}">
-                ${m.status === 'watched' ? '✓ Watched' : '🔮 Queue'}
-              </button>
-              <div class="absolute bottom-3 left-4 right-4">
-                <span class="text-[11px] font-bold text-neonmagenta">${escapeHtml(m.year)} • ${escapeHtml(m.genre)}</span>
-                <h3 class="text-base font-extrabold text-white truncate">${escapeHtml(m.title)}</h3>
-              </div>
-            </div>
-
-            <div class="p-4 space-y-2.5">
-              <div class="grid grid-cols-2 gap-2">
-                <div class="bg-obsidian/80 rounded-xl p-2 border border-white/5 flex items-center justify-between">
-                  <span class="text-[11px] text-neoncyan font-bold truncate">👤 ${escapeHtml(meName)}</span>
-                  <select onchange="rateMovie('${m.id}', 'me', this.value)" class="bg-transparent text-xs font-black text-white focus:outline-none">
-                    ${buildRatingOpts(m.ratings?.me || 0)}
-                  </select>
-                </div>
-                <div class="bg-obsidian/80 rounded-xl p-2 border border-white/5 flex items-center justify-between">
-                  <span class="text-[11px] text-neonmagenta font-bold truncate">💖 ${escapeHtml(wifeName)}</span>
-                  <select onchange="rateMovie('${m.id}', 'wife', this.value)" class="bg-transparent text-xs font-black text-white focus:outline-none">
-                    ${buildRatingOpts(m.ratings?.wife || 0)}
-                  </select>
-                </div>
-              </div>
+            <div class="text-xs font-black text-white">${escapeHtml(s.title)}</div>
+            <div class="text-[11px] mt-0.5 flex items-center gap-3">
+              <span class="text-cyan-300 font-bold">👤 ${escapeHtml(state.config.meName)}: ${s.ratingMe ?? '-'}</span>
+              <span class="text-pink-300 font-bold">💖 ${escapeHtml(state.config.wifeName)}: ${s.ratingWife ?? '-'}</span>
             </div>
           </div>
-
-          <div class="px-4 py-2.5 bg-obsidian/70 border-t border-white/10 flex items-center justify-between">
-            <button onclick="toggleMovieStatus('${m.id}')" class="text-xs font-bold text-neoncyan hover:underline cursor-pointer">
-              ${m.status === 'watched' ? 'Move back to Queue' : 'Mark Movie Watched ✓'}
-            </button>
-            <button onclick="deleteMovie('${m.id}')" class="text-xs text-slate-400 hover:text-red-400 cursor-pointer">🗑</button>
-          </div>
-        </article>
-      `).join('');
+          ${getNetworkBadgeHtml(s.network)}
+        </div>
+      `).join('') : `<div class="text-xs text-slate-400">Rate shows inside any show card to see your couple leaderboard!</div>`;
     }
 
-    function buildRatingOpts(val) {
-      let out = `<option value="0" class="bg-obsidian" ${val == 0 ? 'selected' : ''}>Rate ★</option>`;
-      for (let i = 10; i >= 1; i--) out += `<option value="${i}" class="bg-obsidian" ${val == i ? 'selected' : ''}>${i}/10</option>`;
-      return out;
+    // ==========================================
+    // 12. NAVIGATION & SETUP HELPERS
+    // ==========================================
+    function setActiveProfile(who) {
+      state.activeProfile = who;
+      ['me', 'wife', 'together'].forEach(p => {
+        const btn = document.getElementById('profBtn-' + p);
+        if (!btn) return;
+        const active = p === who;
+        btn.className = active
+          ? (p === 'me' ? 'py-1.5 px-3 rounded-xl text-xs font-extrabold border border-cyan-400 bg-cyan-500/20 text-cyan-200 flex items-center justify-center gap-1.5 cursor-pointer' :
+             p === 'wife' ? 'py-1.5 px-3 rounded-xl text-xs font-extrabold border border-pink-400 bg-pink-500/20 text-pink-200 flex items-center justify-center gap-1.5 cursor-pointer' :
+             'py-1.5 px-3 rounded-xl text-xs font-extrabold border border-lime-400 bg-lime-500/20 text-lime-200 flex items-center justify-center gap-1.5 cursor-pointer')
+          : 'py-1.5 px-3 rounded-xl text-xs font-extrabold border border-slate-800 bg-[#070812] text-slate-400 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer';
+      });
     }
 
-    window.toggleMovieStatus = function (id) {
-      const m = movieState.movies[id];
-      if (!m) return;
-      m.status = m.status === 'watched' ? 'watchlist' : 'watched';
-      m.updatedAt = Date.now();
-      persistMovies(id);
-    };
+    function setMainTab(tab) {
+      state.mainTab = tab;
+      ['all', 'together', 'me', 'wife', 'watchlist', 'ai', 'stats'].forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        if (!btn) return;
+        btn.className = t === tab
+          ? 'px-4 py-2 rounded-full text-xs font-extrabold border border-cyan-400 bg-cyan-500/20 text-cyan-200 whitespace-nowrap transition cursor-pointer'
+          : 'px-4 py-2 rounded-full text-xs font-extrabold border border-slate-800 bg-[#0d1021] text-slate-400 hover:text-white whitespace-nowrap transition cursor-pointer';
+      });
 
-    window.rateMovie = function (id, who, score) {
-      const m = movieState.movies[id];
-      if (!m) return;
-      if (!m.ratings) m.ratings = { me: 0, wife: 0 };
-      m.ratings[who] = Number(score);
-      m.updatedAt = Date.now();
-      persistMovies(id);
-    };
+      document.getElementById('view-vault').classList.toggle('hidden', tab === 'ai' || tab === 'stats');
+      document.getElementById('view-ai').classList.toggle('hidden', tab !== 'ai');
+      document.getElementById('view-stats').classList.toggle('hidden', tab !== 'stats');
 
-    window.deleteMovie = function (id) {
-      delete movieState.movies[id];
-      localStorage.setItem(STORAGE_KEYS.MOVIES, JSON.stringify(movieState.movies));
-      if (movieState.connected && movieState.db) {
-        movieState.db.ref(`neonstream_rooms/${sanitizeRoomKey(movieState.settings.roomId)}/movies/${id}`).remove();
-      }
-      renderMoviesGrid();
-    };
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      if (tab === 'ai') renderAiTab();
+      else if (tab === 'stats') renderStats();
+      else renderVault();
     }
 
-    function showToast(msg, type = 'info') {
-      const c = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto glass-panel px-4 py-3 rounded-2xl border ${type === 'success' ? 'border-neonlime' : 'border-neoncyan'} shadow-xl text-xs font-bold text-white`;
-      el.textContent = `🎬 ${msg}`;
-      c.appendChild(el);
-      setTimeout(() => el.remove(), 3200);
+    function updateBadgesAndNames() {
+      document.getElementById('profName-me').textContent = state.config.meName || 'Rashid';
+      document.getElementById('profName-wife').textContent = state.config.wifeName || 'Farah';
+      document.getElementById('tabName-me').textContent = state.config.meName || 'Rashid';
+      document.getElementById('tabName-wife').textContent = state.config.wifeName || 'Farah';
+      document.getElementById('statScope-me').textContent = state.config.meName || 'Rashid';
+      document.getElementById('statScope-wife').textContent = state.config.wifeName || 'Farah';
+
+      let cAll = state.shows.length, cTog = 0, cMe = 0, cWife = 0, cWatch = 0;
+      state.shows.forEach(s => {
+        const p = getShowProgressStats(s);
+        if (p.bothCount > 0) cTog++;
+        if (p.meCount > 0) cMe++;
+        if (p.wifeCount > 0) cWife++;
+        if (s.status === 'Watchlist') cWatch++;
+      });
+      document.getElementById('count-all').textContent = cAll;
+      document.getElementById('count-together').textContent = cTog;
+      document.getElementById('count-me').textContent = cMe;
+      document.getElementById('count-wife').textContent = cWife;
+      document.getElementById('count-watchlist').textContent = cWatch;
     }
+
+    function refreshAllUI() {
+      updateBadgesAndNames();
+      if (state.mainTab === 'ai') renderAiTab();
+      else if (state.mainTab === 'stats') renderStats();
+      else renderVault();
+    }
+
+    function openSetupModal() {
+      document.getElementById('cfgMeName').value = state.config.meName || 'Rashid';
+      document.getElementById('cfgWifeName').value = state.config.wifeName || 'Farah';
+      document.getElementById('cfgGeminiKey').value = state.config.geminiKey || '';
+      document.getElementById('cfgRoomId').value = state.config.roomId || '';
+      document.getElementById('cfgFirebaseJson').value = state.config.firebaseConfig || '';
+      document.getElementById('setupModal').classList.remove('hidden');
+    }
+
+    function closeSetupModal() {
+      document.getElementById('setupModal').classList.add('hidden');
+    }
+
+    function saveSetupConfig() {
+      state.config.meName = document.getElementById('cfgMeName').value.trim() || 'Rashid';
+      state.config.wifeName = document.getElementById('cfgWifeName').value.trim() || 'Farah';
+      state.config.geminiKey = document.getElementById('cfgGeminiKey').value.trim();
+      state.config.roomId = document.getElementById('cfgRoomId').value.trim();
+      state.config.firebaseConfig = document.getElementById('cfgFirebaseJson').value.trim();
+      saveLocalState();
+      closeSetupModal();
+      refreshAllUI();
+      initFirebaseSync();
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify({ config: state.config, shows: state.shows }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rststream-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.config) state.config = { ...state.config, ...data.config };
+          if (Array.isArray(data.shows)) state.shows = mergeShowLists(state.shows, data.shows);
+          pushToFirebase();
+          refreshAllUI();
+          openSetupModal();
+          alert('Backup imported and merged!');
+        } catch (err) {
+          alert('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Boot
+    loadLocalState();
+    setActiveProfile('together');
+    setStatsScope('all');
+    setCompareMetric('episodes');
+    setMainTab('all');
+    refreshAllUI();
+    initFirebaseSync();
+    updateRadarCountdown();
+    setInterval(updateRadarCountdown, 60000);
+    runDailySeasonRadar(false);
   </script>
 </body>
 </html>
