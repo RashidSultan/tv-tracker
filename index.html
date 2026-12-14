@@ -134,6 +134,8 @@
           <div class="flex items-center gap-2 text-[11px]">
             <span id="sync-dot" class="w-2 h-2 rounded-full bg-neonyellow animate-pulse"></span>
             <span id="sync-label" class="text-slate-400">Local Mode (Setup Firebase to Sync)</span>
+<span id="last-sync-time" class="text-slate-400 hidden sm:inline"></span>
+
 <span id="last-sync-time" class="text-slate-500 hidden sm:inline"></span>
 
           </div>
@@ -792,6 +794,12 @@
       // Start Daily AI Radar scheduler & countdown
       startDailyRadarScheduler();
     });
+function recordLastSyncedTime() {
+  const el = document.getElementById('last-sync-time');
+  if (!el) return;
+  const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  el.textContent = `• Last synced: ${nowStr}`;
+}
 
     function loadSettingsFromStorage() {
       try {
