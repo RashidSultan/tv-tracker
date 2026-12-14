@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEONSTREAM // Couple TV Vault, AI Season Radar & Stats</title>
+  <title>RST Stream // Couple TV Vault, AI Season Radar & Stats</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -129,7 +129,7 @@
         </div>
         <div>
           <h1 class="font-display text-lg sm:text-xl font-black tracking-wider bg-gradient-to-r from-neoncyan via-white to-neonmagenta bg-clip-text text-transparent">
-            NEONSTREAM
+            RST Stream
           </h1>
           <div class="flex items-center gap-2 text-[11px]">
             <span id="sync-dot" class="w-2 h-2 rounded-full bg-neonyellow animate-pulse"></span>
@@ -637,10 +637,10 @@
     // CONSTANTS & GLOBAL STATE
     // =========================================================================
     const STORAGE_KEYS = {
-      SHOWS: 'neonstream_v2_shows',
-      SETTINGS: 'neonstream_v2_settings',
-      RADAR_LAST_RUN: 'neonstream_v2_radar_last_run',
-      AI_TASTE_CACHE: 'neonstream_v2_ai_taste'
+      SHOWS: 'RST Stream_v2_shows',
+      SETTINGS: 'RST Stream_v2_settings',
+      RADAR_LAST_RUN: 'RST Stream_v2_radar_last_run',
+      AI_TASTE_CACHE: 'RST Stream_v2_ai_taste'
     };
 
     const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
@@ -2438,7 +2438,7 @@ Return ONLY a valid JSON object:
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `neonstream-couple-vault-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `RST Stream-couple-vault-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Backup JSON exported!', 'success');
