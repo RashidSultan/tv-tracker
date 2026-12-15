@@ -104,7 +104,6 @@
       transform: translateY(-1px);
     }
 
-    /* Custom Neon Scrollbars */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: #070710; }
     ::-webkit-scrollbar-thumb { background: #252849; border-radius: 9999px; }
@@ -116,13 +115,10 @@
 </head>
 <body class="antialiased selection:bg-neonmagenta selection:text-white">
 
-  <!-- Toast Notifications -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <!-- Top Navigation Header -->
   <header class="sticky top-0 z-40 glass-panel border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand -->
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neoncyan via-neonpurple to-neonmagenta flex items-center justify-center shadow-lg shadow-neoncyan/30">
           <i data-lucide="tv" class="w-5 h-5 text-obsidian stroke-[2.5]"></i>
@@ -139,7 +135,6 @@
         </div>
       </div>
 
-      <!-- Active Logger Selector ("Who is checking off episodes right now?") -->
       <div class="flex items-center gap-1.5 bg-obsidian/95 p-1.5 rounded-2xl border border-white/10 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-start">
         <span class="text-[11px] uppercase tracking-wider text-slate-400 px-2 font-bold hidden sm:inline">Logging as:</span>
         <button onclick="setActiveLogger('me')" id="logger-me" class="flex-1 lg:flex-initial px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border border-transparent cursor-pointer">
@@ -153,7 +148,6 @@
         </button>
       </div>
 
-      <!-- Daily AI Radar Status Pill + Setup Button -->
       <div class="flex items-center gap-2 order-2 lg:order-3">
         <button onclick="switchMainView('radar')" class="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-neonyellow/10 border border-neonyellow/40 text-neonyellow text-xs font-bold hover:bg-neonyellow/20 transition cursor-pointer" title="Daily AI Season & Cancellation Radar">
           <i data-lucide="radar" class="w-3.5 h-3.5"></i>
@@ -167,7 +161,6 @@
     </div>
   </header>
 
-  <!-- Main Workspace -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
     <!-- HERO SEARCH & AI IMPORT BAR -->
@@ -210,7 +203,6 @@
         </form>
       </div>
 
-      <!-- Search Results Picker Drawer -->
       <div id="search-results-drawer" class="hidden mt-6 pt-5 border-t border-white/10">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-bold text-neoncyan flex items-center gap-2">
@@ -250,13 +242,13 @@
       <button onclick="switchMainView('ai')" id="nav-ai" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-neonpurple/40 text-neonpurple flex items-center gap-2 cursor-pointer">
         <span>🧠 AI Taste & Picks</span>
       </button>
+      <a href="movies.html" id="nav-movies" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-neonmagenta/50 text-neonmagenta hover:bg-neonmagenta/15 flex items-center gap-2 cursor-pointer bg-cybercard/85">
+        <span>🎬 Movies</span>
+      </a>
     </nav>
 
-    <!-- =================================================================== -->
-    <!-- VIEW 1: SHOW LIBRARY GRID                                           -->
-    <!-- =================================================================== -->
+    <!-- VIEW 1: SHOW LIBRARY GRID -->
     <section id="view-library" class="space-y-4">
-      <!-- Filter & Sort Controls -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="relative flex-1 max-w-md">
           <i data-lucide="filter" class="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
@@ -273,6 +265,7 @@
             <option value="all">All Networks</option>
           </select>
           <select id="library-sort-select" onchange="renderLibraryGrid()" class="px-3 py-2.5 rounded-xl bg-cybercard border border-white/10 text-xs text-slate-200 focus:border-neoncyan focus:outline-none">
+            <option value="smart" selected>Sort: Smart Priority (Finish First)</option>
             <option value="recent">Sort: Recently Updated</option>
             <option value="rating">Sort: Highest Couple Rating</option>
             <option value="rt">Sort: Rotten Tomatoes</option>
@@ -282,10 +275,8 @@
         </div>
       </div>
 
-      <!-- Cards Grid -->
       <div id="shows-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
 
-      <!-- Empty State -->
       <div id="library-empty-state" class="hidden glass-panel rounded-3xl p-10 text-center space-y-4 border border-dashed border-white/15">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-neoncyan/10 border border-neoncyan/30 flex items-center justify-center text-neoncyan">
           <i data-lucide="clapperboard" class="w-8 h-8"></i>
@@ -300,9 +291,7 @@
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- VIEW 2: DAILY AI SEASON, RENEWAL & CANCELLATION RADAR               -->
-    <!-- =================================================================== -->
+    <!-- VIEW 2: DAILY AI SEASON, RENEWAL & CANCELLATION RADAR -->
     <section id="view-radar" class="hidden space-y-6">
       <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-neonyellow/40 relative overflow-hidden">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-white/10">
@@ -332,19 +321,13 @@
           </button>
         </div>
 
-        <!-- Radar Results List -->
-        <div id="radar-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-          <!-- Populated dynamically -->
-        </div>
+        <div id="radar-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"></div>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- VIEW 3: COMPREHENSIVE COUPLE ANALYTICS & STATS DASHBOARD            -->
-    <!-- =================================================================== -->
+    <!-- VIEW 3: COMPREHENSIVE COUPLE ANALYTICS & STATS DASHBOARD -->
     <section id="view-stats" class="hidden space-y-6">
       <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-neoncyan/35 space-y-6">
-        <!-- Header & Scope Filter -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/10">
           <div>
             <span class="text-xs font-bold uppercase tracking-widest text-neoncyan">Deep Binge Telemetry</span>
@@ -356,7 +339,6 @@
             </p>
           </div>
 
-          <!-- Scope Toggle Pills -->
           <div class="flex items-center gap-1.5 bg-obsidian p-1.5 rounded-2xl border border-white/10 self-start">
             <button onclick="setStatsScope('all')" id="stats-scope-all" class="stats-scope-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer">
               🌐 All Combined
@@ -373,7 +355,6 @@
           </div>
         </div>
 
-        <!-- 6 KPI Stat Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neoncyan">
             <div class="text-[11px] text-slate-400 font-semibold">Shows Tracked</div>
@@ -402,7 +383,6 @@
           </div>
         </div>
 
-        <!-- Charts Row 1: Most Watched Networks & Favorite Show Types/Genres -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <div class="flex items-center justify-between mb-3">
@@ -431,7 +411,6 @@
           </div>
         </div>
 
-        <!-- Charts Row 2: Me vs Wife vs Together + Couple Compatibility Leaderboard -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-6 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <div class="mb-3">
@@ -450,17 +429,13 @@
               </h3>
               <p class="text-xs text-slate-400 mt-0.5">Your highest consensus favorites & biggest score splits</p>
             </div>
-            <div id="stats-leaderboard-list" class="space-y-2.5 overflow-y-auto max-h-60 pr-1">
-              <!-- Populated dynamically -->
-            </div>
+            <div id="stats-leaderboard-list" class="space-y-2.5 overflow-y-auto max-h-60 pr-1"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- VIEW 4: AI COUPLE TASTE ANALYZER & FUTURE WATCHLIST GENERATOR       -->
-    <!-- =================================================================== -->
+    <!-- VIEW 4: AI COUPLE TASTE ANALYZER & FUTURE WATCHLIST GENERATOR -->
     <section id="view-ai" class="hidden space-y-6">
       <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-neonpurple/45">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10">
@@ -484,7 +459,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
-          <!-- Radar Taste Comparison -->
           <div class="lg:col-span-5 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <h3 class="text-sm font-bold text-neoncyan mb-1">Couple Genre Taste Radar</h3>
             <p class="text-xs text-slate-400 mb-3">Weighted by each partner's 1–10 ratings</p>
@@ -493,7 +467,6 @@
             </div>
           </div>
 
-          <!-- AI Written DNA -->
           <div class="lg:col-span-7 bg-obsidian/80 rounded-2xl p-6 border border-white/10 space-y-4">
             <div class="flex items-center justify-between">
               <h3 class="text-base font-bold text-white flex items-center gap-2">
@@ -511,7 +484,6 @@
           </div>
         </div>
 
-        <!-- AI Future Watchlist Cards -->
         <div class="mt-8 pt-6 border-t border-white/10">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-lg font-display font-bold text-white flex items-center gap-2">
@@ -526,18 +498,14 @@
 
   </main>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 1: FULL SHOW DETAILS, CAST, NETWORK & SEASON/EPISODE CHECKLIST  -->
-  <!-- ===================================================================== -->
+  <!-- MODAL 1: FULL SHOW DETAILS, CAST, NETWORK & SEASON/EPISODE CHECKLIST -->
   <div id="show-detail-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
     <div class="glass-panel rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto border border-neoncyan/50 shadow-2xl shadow-neoncyan/20">
       <div id="show-detail-body"></div>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 2: GITHUB PAGES + FIREBASE + GEMINI AI SETUP                    -->
-  <!-- ===================================================================== -->
+  <!-- MODAL 2: GITHUB PAGES + FIREBASE + GEMINI AI SETUP -->
   <div id="setup-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
     <div class="glass-panel rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto border border-neonmagenta/50 p-6 sm:p-7 space-y-6">
       <div class="flex items-center justify-between border-b border-white/10 pb-4">
@@ -552,7 +520,6 @@
         </button>
       </div>
 
-      <!-- 1. Couple Names -->
       <div class="space-y-3">
         <h3 class="text-xs font-bold uppercase tracking-wider text-neoncyan">1. Husband & Wife Display Names</h3>
         <div class="grid grid-cols-2 gap-3">
@@ -567,7 +534,6 @@
         </div>
       </div>
 
-      <!-- 2. Gemini API Key for Daily AI Renewal/Cancellation Search + RT Scores -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <h3 class="text-xs font-bold uppercase tracking-wider text-neonpurple">2. Gemini AI API Key (Enables Live Web Search Radar)</h3>
@@ -579,7 +545,6 @@
         <input id="cfg-gemini-key" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:border-neonpurple focus:outline-none" />
       </div>
 
-      <!-- 3. Firebase Realtime Database -->
       <div class="space-y-3">
         <h3 class="text-xs font-bold uppercase tracking-wider text-neonlime">3. Firebase Realtime Database (Live Couple Sync)</h3>
         <div class="p-3.5 rounded-xl bg-obsidian/95 border border-white/10 text-xs text-slate-300 space-y-1.5">
@@ -604,7 +569,6 @@
         </div>
       </div>
 
-      <!-- Backup & Save Footer -->
       <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <button onclick="exportBackupJSON()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 font-semibold cursor-pointer">
@@ -622,13 +586,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- APPLICATION JAVASCRIPT                                                -->
-  <!-- ===================================================================== -->
   <script>
-    // =========================================================================
-    // CONSTANTS, EMBEDDED FIREBASE CONFIG & GLOBAL STATE
-    // =========================================================================
     const STORAGE_KEYS = {
       SHOWS: 'neonstream_v2_shows',
       SETTINGS: 'neonstream_v2_settings',
@@ -652,13 +610,14 @@
 
     let state = {
       shows: {},
-      activeLogger: 'together', // 'me' | 'wife' | 'together'
-      activeView: 'library',    // 'library' | 'radar' | 'stats' | 'ai'
-      libraryFilter: 'all',     // 'all' | 'together' | 'me' | 'wife' | 'watchlist'
-      statsScope: 'all',        // 'all' | 'together' | 'me' | 'wife'
+      activeLogger: 'together',
+      activeView: 'library',
+      libraryFilter: 'all',
+      statsScope: 'all',
       selectedShowId: null,
       firebaseConnected: false,
       db: null,
+      lastAiTasteResult: null,
       settings: {
         meName: 'Rashid',
         wifeName: 'Farah',
@@ -674,9 +633,18 @@
       }
     };
 
-    // =========================================================================
-    // NETWORK & STREAMING SERVICE LOGO GENERATOR (CRISP CUSTOM SVG BADGES)
-    // =========================================================================
+    function normalizeTitleKey(title) {
+      return String(title || '').toLowerCase().replace(/[^a-z0-9]/g, '').trim();
+    }
+
+    function isShowAlreadyInVault(candidateTitle, candidateTvmazeId = null) {
+      const targetKey = normalizeTitleKey(candidateTitle);
+      return Object.values(state.shows).some(s => {
+        if (candidateTvmazeId && Number(s.tvmazeId) === Number(candidateTvmazeId)) return true;
+        return targetKey && normalizeTitleKey(s.title) === targetKey;
+      });
+    }
+
     function getNetworkBrandInfo(networkName) {
       const name = (networkName || 'Streaming').trim();
       const lower = name.toLowerCase();
@@ -767,9 +735,6 @@
       `;
     }
 
-    // =========================================================================
-    // INITIALIZATION & PERSISTENCE
-    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       loadSettingsFromStorage();
@@ -784,7 +749,6 @@
         updateSyncIndicator(false, 'Local Browser Mode (Click Setup to Sync)');
       }
 
-      // Restore cached AI Taste analysis if present
       const cachedTaste = localStorage.getItem(STORAGE_KEYS.AI_TASTE_CACHE);
       if (cachedTaste) {
         try {
@@ -792,7 +756,6 @@
         } catch (e) {}
       }
 
-      // Start Daily AI Radar scheduler & countdown
       startDailyRadarScheduler();
     });
 
@@ -851,6 +814,7 @@
       updateNavBadges();
       populateNetworkFilterDropdown();
       renderLibraryGrid();
+      if (state.lastAiTasteResult) renderAITasteOutput(state.lastAiTasteResult);
       if (state.activeView === 'radar') renderRadarView();
       if (state.activeView === 'stats') renderStatsDashboard();
       if (state.activeView === 'ai') updateTasteRadarChart();
@@ -860,13 +824,10 @@
       return (str || EMBEDDED_ROOM_ID).replace(/[^a-zA-Z0-9_-]/g, '_');
     }
 
-    // =========================================================================
-    // FIREBASE REALTIME DATABASE SYNC (COMPAT SDK)
-    // =========================================================================
     function initFirebaseSync() {
       try {
         let raw = state.settings.firebaseConfig.trim()
-          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u201c\u201d]/g, '"')
           .replace(/[\u2018\u2019]/g, "'");
         const start = raw.indexOf('{');
         const end = raw.lastIndexOf('}');
@@ -932,9 +893,6 @@
       }
     }
 
-    // =========================================================================
-    // PROFILE NAMES, LOGGER TOGGLE & MAIN VIEW NAVIGATION
-    // =========================================================================
     function updateNameLabels() {
       const { meName, wifeName } = state.settings;
       document.querySelectorAll('.me-name').forEach(el => el.textContent = meName);
@@ -958,6 +916,7 @@
       if (filter) state.libraryFilter = filter;
 
       document.querySelectorAll('.main-nav-btn').forEach(btn => {
+        if (btn.id === 'nav-movies') return;
         btn.classList.remove('bg-neoncyan/20', 'text-neoncyan', 'glow-cyan', 'bg-neonmagenta/20', 'text-neonmagenta', 'glow-magenta', 'bg-neonlime/20', 'text-neonlime', 'glow-lime', 'bg-neonpurple/25', 'text-white', 'glow-purple', 'bg-neonyellow/20', 'text-neonyellow', 'glow-yellow');
         btn.classList.add('bg-cybercard/85');
       });
@@ -1008,9 +967,6 @@
       document.getElementById('badge-radar-alerts').textContent = alertsCount;
     }
 
-    // =========================================================================
-    // TVMAZE + GEMINI AI SHOW SEARCH & FULL EPISODE IMPORT
-    // =========================================================================
     window.handleSearchSubmit = async function (e) {
       e.preventDefault();
       const query = document.getElementById('show-search-input').value.trim();
@@ -1269,9 +1225,6 @@
       };
     }
 
-    // =========================================================================
-    // AUTOMATED DAILY (24-HOUR) AI SEASON, RENEWAL & CANCELLATION RADAR
-    // =========================================================================
     function startDailyRadarScheduler() {
       updateRadarCountdownLabel();
       setInterval(updateRadarCountdownLabel, 60000);
@@ -1455,9 +1408,6 @@
       return `<span class="px-2.5 py-0.5 rounded-full bg-neonyellow/15 border border-neonyellow/60 text-neonyellow text-[10px] font-black uppercase">📡 RUNNING</span>`;
     }
 
-    // =========================================================================
-    // LIBRARY GRID RENDERING & CARD CONTROLS
-    // =========================================================================
     function populateNetworkFilterDropdown() {
       const select = document.getElementById('library-network-filter');
       if (!select) return;
@@ -1470,11 +1420,43 @@
         Array.from(networks).sort().map(n => `<option value="${escapeHtml(n)}" ${current === n ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
     }
 
+    function isShowSeriesEnded(show) {
+      const st = String(show.tvStatus || '').toLowerCase();
+      return st === 'ended' || show.radarInfo?.code === 'ENDED';
+    }
+
+    function getSmartPriorityRank(show) {
+      const prog = getShowProgress(show);
+      const remaining = Math.max(0, prog.total - prog.watched);
+      const ended = isShowSeriesEnded(show);
+
+      // 1. Nearly-finished Watching shows whose series has already ended (e.g. 1-3 episodes left)
+      if (show.status === 'watching' && ended && prog.total > 0 && remaining > 0 && remaining <= 3) {
+        return 1;
+      }
+      // 2. Ongoing / other Watching shows
+      if (show.status === 'watching') {
+        return 2;
+      }
+      // 3. Watchlist shows
+      if (show.status === 'watchlist') {
+        return 3;
+      }
+      // 4. Completed / Dropped shows cleanly at bottom
+      return 4;
+    }
+
+    function shouldShowFinishSeriesBadge(show) {
+      const prog = getShowProgress(show);
+      const remaining = Math.max(0, prog.total - prog.watched);
+      return show.status === 'watching' && isShowSeriesEnded(show) && prog.total > 0 && remaining > 0 && remaining <= 3;
+    }
+
     window.renderLibraryGrid = function () {
       const allShows = Object.values(state.shows);
       const searchStr = (document.getElementById('library-filter-input')?.value || '').toLowerCase().trim();
       const networkFilter = document.getElementById('library-network-filter')?.value || 'all';
-      const sortBy = document.getElementById('library-sort-select')?.value || 'recent';
+      const sortBy = document.getElementById('library-sort-select')?.value || 'smart';
 
       let list = allShows.filter(s => {
         if (state.libraryFilter === 'together' && !s.watchedBy?.together) return false;
@@ -1497,6 +1479,17 @@
       });
 
       list.sort((a, b) => {
+        if (sortBy === 'smart') {
+          const rankA = getSmartPriorityRank(a);
+          const rankB = getSmartPriorityRank(b);
+          if (rankA !== rankB) return rankA - rankB;
+          if (rankA === 1) {
+            const remA = Math.max(0, getShowProgress(a).total - getShowProgress(a).watched);
+            const remB = Math.max(0, getShowProgress(b).total - getShowProgress(b).watched);
+            if (remA !== remB) return remA - remB;
+          }
+          return (b.updatedAt || b.addedAt || 0) - (a.updatedAt || a.addedAt || 0);
+        }
         if (sortBy === 'alpha') return a.title.localeCompare(b.title);
         if (sortBy === 'rating') return getCoupleAvgRating(b) - getCoupleAvgRating(a);
         if (sortBy === 'rt') return (parseInt(b.rtTomatometer) || 0) - (parseInt(a.rtTomatometer) || 0);
@@ -1521,11 +1514,11 @@
       const { meName, wifeName } = state.settings;
       const castNames = (show.cast || []).slice(0, 3).map(c => c.name).join(', ') || 'Cast details inside';
       const radarCode = show.radarInfo?.code;
+      const finishBadge = shouldShowFinishSeriesBadge(show);
 
       return `
         <article class="glass-panel rounded-3xl overflow-hidden border border-white/10 hover:border-neoncyan/65 transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1 shadow-xl">
           <div>
-            <!-- Poster Banner -->
             <div class="relative h-56 overflow-hidden bg-slate-950 cursor-pointer" onclick="openShowDetailModal('${show.id}')">
               <img
                 src="${show.poster || getPlaceholderPoster(show.title)}"
@@ -1535,7 +1528,6 @@
               />
               <div class="absolute inset-0 bg-gradient-to-t from-cybercard via-cybercard/40 to-transparent"></div>
 
-              <!-- Top Left: Network Logo Badge + RT Score -->
               <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                 ${renderNetworkBadge(show.network)}
                 <span class="px-2.5 py-1 rounded-xl bg-obsidian/85 backdrop-blur-md border border-neonmagenta/50 text-[11px] font-extrabold text-white">
@@ -1543,12 +1535,11 @@
                 </span>
               </div>
 
-              <!-- Top Right: Watch Status -->
-              <div class="absolute top-3 right-3">
+              <div class="absolute top-3 right-3 flex items-center gap-1.5">
+                ${finishBadge ? `<span class="px-2.5 py-1 rounded-xl bg-orange-500/25 border border-orange-400 text-orange-300 text-[11px] font-black backdrop-blur-md">🔥 Finish Series!</span>` : ''}
                 ${getWatchStatusPill(show.status)}
               </div>
 
-              <!-- Bottom Overlay: Title & Renewal Radar Tag -->
               <div class="absolute bottom-3 left-4 right-4">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-[11px] font-bold text-neoncyan">${escapeHtml(show.year || '')} • ${escapeHtml(show.type || 'Series')}</span>
@@ -1560,19 +1551,15 @@
               </div>
             </div>
 
-            <!-- Card Body -->
             <div class="p-4 space-y-3">
-              <!-- Genres -->
               <div class="flex flex-wrap gap-1.5">
                 ${(show.genres || []).slice(0, 3).map(g => `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/5 border border-white/10 text-slate-300">${escapeHtml(g)}</span>`).join('')}
               </div>
 
-              <!-- Cast -->
               <p class="text-xs text-slate-400 truncate">
                 <span class="text-neonpurple font-bold">Cast:</span> ${escapeHtml(castNames)}
               </p>
 
-              <!-- Who Watched Toggle Chips -->
               <div class="grid grid-cols-3 gap-1.5">
                 <button onclick="toggleShowWatcher('${show.id}', 'me')" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 cursor-pointer ${show.watchedBy?.me ? 'bg-neoncyan/20 border-neoncyan text-neoncyan glow-cyan' : 'bg-obsidian/65 border-white/10 text-slate-400 hover:text-white'}">
                   <span>👤</span> <span class="truncate">${escapeHtml(meName)}</span>
@@ -1585,7 +1572,6 @@
                 </button>
               </div>
 
-              <!-- Individual Ratings (Me vs Wife) -->
               <div class="grid grid-cols-2 gap-2">
                 <div class="bg-obsidian/75 rounded-xl p-2 border border-white/5 flex items-center justify-between">
                   <span class="text-[11px] text-neoncyan font-bold truncate">👤 ${escapeHtml(meName)}</span>
@@ -1601,7 +1587,6 @@
                 </div>
               </div>
 
-              <!-- Seasons & Episodes Progress -->
               <div class="space-y-1.5 pt-0.5">
                 <div class="flex items-center justify-between text-xs">
                   <span class="text-slate-400 font-medium">${show.seasons?.length || 0} Seasons • ${prog.watched}/${prog.total} Eps</span>
@@ -1614,7 +1599,6 @@
             </div>
           </div>
 
-          <!-- Card Footer -->
           <div class="px-4 py-3 bg-obsidian/70 border-t border-white/10 flex items-center justify-between gap-2">
             <button onclick="openShowDetailModal('${show.id}')" class="flex-1 py-2 px-3 rounded-xl bg-neoncyan/15 hover:bg-neoncyan hover:text-obsidian border border-neoncyan/45 text-neoncyan text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
               <span>📋 Seasons & Episode Names</span>
@@ -1667,9 +1651,6 @@
       return m || w || 0;
     }
 
-    // =========================================================================
-    // WATCHED PROPAGATION HELPERS (COMPLETE SHOW & PRIOR SEASONS/EPISODES)
-    // =========================================================================
     function applyWatchedFlagToEpisode(ep, logger) {
       if (!ep.watchedBy) ep.watchedBy = { me: false, wife: false, together: false };
       ep.watchedBy[logger] = true;
@@ -1717,9 +1698,6 @@
       });
     }
 
-    // =========================================================================
-    // INTERACTIVE SHOW & EPISODE MUTATIONS
-    // =========================================================================
     window.toggleShowWatcher = function (showId, person) {
       const show = state.shows[showId];
       if (!show) return;
@@ -1779,9 +1757,6 @@
       showToast(`Removed "${show.title}"`, 'info');
     };
 
-    // =========================================================================
-    // MODAL: FULL SEASON & EPISODE GUIDE (WITH OFFICIAL EPISODE NAMES & NETWORK)
-    // =========================================================================
     window.openShowDetailModal = function (showId) {
       state.selectedShowId = showId;
       renderShowDetailModal(showId);
@@ -1802,7 +1777,6 @@
       const body = document.getElementById('show-detail-body');
 
       body.innerHTML = `
-        <!-- Top Show Overview -->
         <div class="p-6 sm:p-7 border-b border-white/10 flex flex-col sm:flex-row gap-5 items-start">
           <img src="${show.poster || getPlaceholderPoster(show.title)}" onerror="this.src='${getPlaceholderPoster(show.title)}'" class="w-28 sm:w-36 h-44 sm:h-52 object-cover rounded-2xl border border-neoncyan/45 shadow-lg shrink-0" />
           <div class="flex-1 space-y-3 min-w-0">
@@ -1822,7 +1796,6 @@
 
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${escapeHtml(show.summary || '')}</p>
 
-            <!-- Cast Members -->
             <div class="flex flex-wrap gap-1.5">
               ${(show.cast || []).map(c => `
                 <span class="px-2.5 py-1 rounded-xl bg-obsidian border border-white/10 text-xs text-slate-200">
@@ -1831,7 +1804,6 @@
               `).join('')}
             </div>
 
-            <!-- Controls Row -->
             <div class="flex flex-wrap items-center gap-2.5 pt-1">
               <div class="flex items-center gap-1.5 bg-obsidian px-3 py-1.5 rounded-xl border border-white/10">
                 <span class="text-xs">🍅 RT:</span>
@@ -1857,7 +1829,6 @@
           </div>
         </div>
 
-        <!-- Seasons & Episode Names Checklist -->
         <div class="p-6 sm:p-7 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -2006,9 +1977,6 @@
       showToast(`Added Season ${nextNum}`, 'success');
     };
 
-    // =========================================================================
-    // COMPREHENSIVE COUPLE ANALYTICS & STATS DASHBOARD
-    // =========================================================================
     window.setStatsScope = function (scope) {
       state.statsScope = scope;
       renderStatsDashboard();
@@ -2225,9 +2193,6 @@
       }).join('');
     }
 
-    // =========================================================================
-    // AI TASTE ANALYZER & SMART WATCHLIST GENERATOR
-    // =========================================================================
     function updateTasteRadarChart() {
       const ctx = document.getElementById('chart-taste-radar');
       if (!ctx) return;
@@ -2368,7 +2333,6 @@ Return ONLY a valid JSON object:
 
     function buildLocalCoupleTasteAnalysis(shows) {
       const { meName, wifeName } = state.settings;
-      const existing = new Set(shows.map(s => s.title.toLowerCase()));
       const genreTally = {};
       shows.forEach(s => {
         const score = getCoupleAvgRating(s) || 7;
@@ -2386,10 +2350,11 @@ Return ONLY a valid JSON object:
         { title: 'Shrinking', network: 'Apple TV+', type: 'Heartfelt Comedy', genres: ['Comedy', 'Drama'], rtScore: '94%', match: '95% Couple Match', why: 'Warm, hilarious, and emotionally resonant—ideal for an uplifting couple binge.' },
         { title: 'Only Murders in the Building', network: 'Hulu', type: 'Cozy Crime Comedy', genres: ['Comedy', 'Crime', 'Mystery'], rtScore: '97%', match: '97% Couple Match', why: 'Playful murder-mystery charm with effortless comedic chemistry.' },
         { title: 'Slow Horses', network: 'Apple TV+', type: 'Espionage Thriller', genres: ['Thriller', 'Crime', 'Drama'], rtScore: '98%', match: '94% Couple Match', why: 'Witty, brisk British spy drama with stellar performances.' },
-        { title: 'The Bear', network: 'FX', type: 'High-Stakes Drama', genres: ['Drama', 'Comedy'], rtScore: '96%', match: '96% Couple Match', why: 'Electric pacing, phenomenal acting, and deeply rewarding character growth.' }
+        { title: 'The Bear', network: 'FX', type: 'High-Stakes Drama', genres: ['Drama', 'Comedy'], rtScore: '96%', match: '96% Couple Match', why: 'Electric pacing, phenomenal acting, and deeply rewarding character growth.' },
+        { title: 'Dark Matter', network: 'Apple TV+', type: 'Sci-Fi Thriller', genres: ['Sci-Fi', 'Thriller', 'Drama'], rtScore: '82%', match: '94% Couple Match', why: 'Mind-bending multiverse chase with high emotional stakes.' }
       ];
 
-      const picks = pool.filter(p => !existing.has(p.title.toLowerCase())).slice(0, 6);
+      const picks = pool.filter(p => !isShowAlreadyInVault(p.title)).slice(0, 6);
 
       return {
         source: 'Smart Couple Taste Engine',
@@ -2400,6 +2365,11 @@ Return ONLY a valid JSON object:
     }
 
     function renderAITasteOutput(data) {
+      if (!data) return;
+      state.lastAiTasteResult = data;
+      const filteredPicks = (data.picks || []).filter(p => !isShowAlreadyInVault(p.title));
+      data.picks = filteredPicks;
+
       document.getElementById('ai-taste-source-badge').textContent = data.source || 'AI Ready';
       document.getElementById('ai-taste-summary-box').innerHTML = `
         <p class="text-slate-200">${escapeHtml(data.summary || '')}</p>
@@ -2409,7 +2379,7 @@ Return ONLY a valid JSON object:
         </div>
       `;
 
-      document.getElementById('ai-picks-grid').innerHTML = (data.picks || []).map(p => `
+      document.getElementById('ai-picks-grid').innerHTML = filteredPicks.map(p => `
         <div class="bg-obsidian/95 rounded-2xl p-4 border border-white/10 hover:border-neonlime/60 transition flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
@@ -2437,6 +2407,13 @@ Return ONLY a valid JSON object:
     }
 
     window.importRecommendedPick = async function (title) {
+      if (state.lastAiTasteResult?.picks) {
+        state.lastAiTasteResult.picks = state.lastAiTasteResult.picks.filter(
+          p => normalizeTitleKey(p.title) !== normalizeTitleKey(title)
+        );
+        renderAITasteOutput(state.lastAiTasteResult);
+      }
+
       showToast(`Fetching "${title}" poster, network & episode guide...`, 'info');
       try {
         const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(title)}`);
@@ -2451,9 +2428,6 @@ Return ONLY a valid JSON object:
       await createManualShow(title);
     };
 
-    // =========================================================================
-    // SETUP MODAL, BACKUP & DEMO DATA LOADER
-    // =========================================================================
     window.openSetupModal = function () {
       document.getElementById('cfg-me-name').value = state.settings.meName || 'Rashid';
       document.getElementById('cfg-wife-name').value = state.settings.wifeName || 'Farah';
@@ -2548,9 +2522,6 @@ Return ONLY a valid JSON object:
       persistShows();
     };
 
-    // =========================================================================
-    // UTILITY HELPERS & TOASTS
-    // =========================================================================
     function getPlaceholderPoster(title) {
       return `https://placehold.co/400x600/0d0e1c/00f5ff?text=${encodeURIComponent(title || 'TV Show')}`;
     }
