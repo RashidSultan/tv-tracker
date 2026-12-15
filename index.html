@@ -131,13 +131,10 @@
           <h1 class="font-display text-lg sm:text-xl font-black tracking-wider bg-gradient-to-r from-neoncyan via-white to-neonmagenta bg-clip-text text-transparent">
             RSTStream
           </h1>
-          <div class="flex items-center gap-2 text-[11px]">
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
             <span id="sync-dot" class="w-2 h-2 rounded-full bg-neonyellow animate-pulse"></span>
             <span id="sync-label" class="text-slate-400">Local Mode (Setup Firebase to Sync)</span>
-<span id="last-sync-time" class="text-slate-400 hidden sm:inline"></span>
-
-<span id="last-sync-time" class="text-slate-500 hidden sm:inline"></span>
-
+            <span id="last-sync-time" class="text-slate-400"></span>
           </div>
         </div>
       </div>
@@ -561,11 +558,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Your Name (Me)</label>
-            <input id="cfg-me-name" type="text" placeholder="Me" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:border-neoncyan focus:outline-none" />
+            <input id="cfg-me-name" type="text" placeholder="Rashid" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:border-neoncyan focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">Wife's Name</label>
-            <input id="cfg-wife-name" type="text" placeholder="Wife" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:border-neonmagenta focus:outline-none" />
+            <input id="cfg-wife-name" type="text" placeholder="Farah" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:border-neonmagenta focus:outline-none" />
           </div>
         </div>
       </div>
@@ -586,30 +583,22 @@
       <div class="space-y-3">
         <h3 class="text-xs font-bold uppercase tracking-wider text-neonlime">3. Firebase Realtime Database (Live Couple Sync)</h3>
         <div class="p-3.5 rounded-xl bg-obsidian/95 border border-white/10 text-xs text-slate-300 space-y-1.5">
-          <p class="font-bold text-white">How to host on GitHub & Sync with your Wife:</p>
-          <ol class="list-decimal list-inside space-y-1 text-slate-400">
-            <li>Upload this <code class="text-neoncyan">index.html</code> to a GitHub repository and enable <strong>Settings → Pages</strong>.</li>
-            <li>Create a free project in <a href="https://console.firebase.google.com/" target="_blank" rel="noopener" class="text-neoncyan underline">Firebase Console</a> → Enable <strong>Realtime Database</strong>.</li>
-            <li>Paste your Firebase Web App config JSON below (must include <code class="text-neonlime">databaseURL</code>) and enter the exact same <strong>Couple Room ID</strong> on both phones!</li>
-          </ol>
+          <p class="font-bold text-white">Pre-configured with <code class="text-neonlime">rst-prod-sync</code>:</p>
+          <p class="text-slate-400">
+            Your Firebase config and room ID are already embedded so every device connects automatically. You can still customize the Room ID or paste a different Firebase config JSON below if needed.
+          </p>
         </div>
 
         <div>
           <label class="block text-xs text-slate-400 mb-1">Shared Couple Room ID (Your private shared key)</label>
-          <input id="cfg-room-id" type="text" placeholder="e.g. smith-couple-vault-2026" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-neonlime font-mono focus:border-neonlime focus:outline-none" />
+          <input id="cfg-room-id" type="text" placeholder="rashid-farah-tv-2026" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-neonlime font-mono focus:border-neonlime focus:outline-none" />
         </div>
 
         <div>
           <label class="block text-xs text-slate-400 mb-1">Firebase Config JSON</label>
           <textarea
             id="cfg-firebase-json"
-            rows="5"
-            placeholder='{
-  "apiKey": "AIza...",
-  "authDomain": "your-project.firebaseapp.com",
-  "databaseURL": "https://your-project-default-rtdb.firebaseio.com",
-  "projectId": "your-project"
-}'
+            rows="6"
             class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs font-mono text-slate-200 focus:border-neonlime focus:outline-none"
           ></textarea>
         </div>
@@ -638,7 +627,7 @@
   <!-- ===================================================================== -->
   <script>
     // =========================================================================
-    // CONSTANTS & GLOBAL STATE
+    // CONSTANTS, EMBEDDED FIREBASE CONFIG & GLOBAL STATE
     // =========================================================================
     const STORAGE_KEYS = {
       SHOWS: 'neonstream_v2_shows',
@@ -647,6 +636,18 @@
       AI_TASTE_CACHE: 'neonstream_v2_ai_taste'
     };
 
+    const EMBEDDED_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCFojVj4wdd8FXqHwLi9qiRed7LZRT72hQ",
+      authDomain: "rst-prod-sync.firebaseapp.com",
+      databaseURL: "https://rst-prod-sync-default-rtdb.firebaseio.com",
+      projectId: "rst-prod-sync",
+      storageBucket: "rst-prod-sync.firebasestorage.app",
+      messagingSenderId: "329447332242",
+      appId: "1:329447332242:web:a6cc851cc42e9f3200094b",
+      measurementId: "G-N6HQ8SG53R"
+    };
+
+    const EMBEDDED_ROOM_ID = 'rashid-farah-tv-2026';
     const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
     let state = {
@@ -659,11 +660,11 @@
       firebaseConnected: false,
       db: null,
       settings: {
-        meName: 'Me',
-        wifeName: 'Wife',
+        meName: 'Rashid',
+        wifeName: 'Farah',
         geminiKey: '',
-        roomId: 'our-couple-tv-room',
-        firebaseConfig: ''
+        roomId: EMBEDDED_ROOM_ID,
+        firebaseConfig: JSON.stringify(EMBEDDED_FIREBASE_CONFIG, null, 2)
       },
       charts: {
         networks: null,
@@ -794,17 +795,25 @@
       // Start Daily AI Radar scheduler & countdown
       startDailyRadarScheduler();
     });
-function recordLastSyncedTime() {
-  const el = document.getElementById('last-sync-time');
-  if (!el) return;
-  const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  el.textContent = `• Last synced: ${nowStr}`;
-}
+
+    function recordLastSyncedTime() {
+      const el = document.getElementById('last-sync-time');
+      if (!el) return;
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      el.textContent = `• Last synced: ${nowStr}`;
+    }
 
     function loadSettingsFromStorage() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
-        state.settings = { ...state.settings, ...saved };
+        state.settings = {
+          ...state.settings,
+          ...saved,
+          roomId: (saved.roomId && saved.roomId.trim()) ? saved.roomId.trim() : EMBEDDED_ROOM_ID,
+          firebaseConfig: (saved.firebaseConfig && saved.firebaseConfig.trim())
+            ? saved.firebaseConfig.trim()
+            : JSON.stringify(EMBEDDED_FIREBASE_CONFIG, null, 2)
+        };
       } catch (e) {}
     }
 
@@ -831,6 +840,7 @@ function recordLastSyncedTime() {
           console.error('Firebase write error:', err);
         }
       }
+      recordLastSyncedTime();
       refreshAllUI();
       if (state.selectedShowId && state.shows[state.selectedShowId]) {
         renderShowDetailModal(state.selectedShowId);
@@ -847,7 +857,7 @@ function recordLastSyncedTime() {
     }
 
     function sanitizeRoomKey(str) {
-      return (str || 'default-room').replace(/[^a-zA-Z0-9_-]/g, '_');
+      return (str || EMBEDDED_ROOM_ID).replace(/[^a-zA-Z0-9_-]/g, '_');
     }
 
     // =========================================================================
@@ -855,7 +865,9 @@ function recordLastSyncedTime() {
     // =========================================================================
     function initFirebaseSync() {
       try {
-        let raw = state.settings.firebaseConfig.trim();
+        let raw = state.settings.firebaseConfig.trim()
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2018\u2019]/g, "'");
         const start = raw.indexOf('{');
         const end = raw.lastIndexOf('}');
         if (start !== -1 && end !== -1) raw = raw.slice(start, end + 1);
@@ -892,6 +904,7 @@ function recordLastSyncedTime() {
             showsRef.set(state.shows);
           }
           updateSyncIndicator(true, `Live Synced • Room: ${state.settings.roomId}`);
+          recordLastSyncedTime();
         }, (err) => {
           console.error(err);
           state.firebaseConnected = false;
@@ -944,7 +957,6 @@ function recordLastSyncedTime() {
       state.activeView = view;
       if (filter) state.libraryFilter = filter;
 
-      // Reset nav styles
       document.querySelectorAll('.main-nav-btn').forEach(btn => {
         btn.classList.remove('bg-neoncyan/20', 'text-neoncyan', 'glow-cyan', 'bg-neonmagenta/20', 'text-neonmagenta', 'glow-magenta', 'bg-neonlime/20', 'text-neonlime', 'glow-lime', 'bg-neonpurple/25', 'text-white', 'glow-purple', 'bg-neonyellow/20', 'text-neonyellow', 'glow-yellow');
         btn.classList.add('bg-cybercard/85');
@@ -1076,7 +1088,6 @@ function recordLastSyncedTime() {
         const showData = await showRes.json();
         const episodesData = await episodesRes.json();
 
-        // Build full seasons & episodes map with official episode names, airdate & runtime
         const seasonsMap = {};
         (episodesData || []).forEach(ep => {
           const sNum = ep.season || 1;
@@ -1105,7 +1116,6 @@ function recordLastSyncedTime() {
         const existing = state.shows[showId];
         const isWatchlist = initialMode === 'watchlist';
 
-        // Enrich with Gemini AI (Rotten Tomatoes + Renewal/Cancellation status via Google Search)
         const aiEnrichment = await fetchGeminiShowEnrichment(showData.name, showData.premiered?.slice(0, 4), showData.status);
 
         const newShow = {
@@ -1114,7 +1124,7 @@ function recordLastSyncedTime() {
           title: showData.name,
           year: showData.premiered ? showData.premiered.slice(0, 4) : '',
           network: networkName,
-          tvStatus: showData.status || 'Running', // 'Running', 'Ended', 'To Be Determined', 'In Development'
+          tvStatus: showData.status || 'Running',
           type: aiEnrichment?.type || showData.type || 'Scripted',
           genres: (showData.genres && showData.genres.length) ? showData.genres : (aiEnrichment?.genres || ['Drama']),
           avgRuntime: showData.averageRuntime || showData.runtime || 45,
@@ -1194,7 +1204,6 @@ function recordLastSyncedTime() {
       showToast(`Added "${title}"!`, 'success');
     };
 
-    // Gemini AI + Google Search Grounding for Rotten Tomatoes + Renewal/Cancellation Status
     async function fetchGeminiShowEnrichment(title, year, tvStatus) {
       const apiKey = state.settings.geminiKey?.trim();
       if (!apiKey) return null;
@@ -1265,9 +1274,8 @@ function recordLastSyncedTime() {
     // =========================================================================
     function startDailyRadarScheduler() {
       updateRadarCountdownLabel();
-      setInterval(updateRadarCountdownLabel, 60000); // Update countdown every minute
+      setInterval(updateRadarCountdownLabel, 60000);
 
-      // Automatically run Daily AI Check if >= 24 hours have passed since last check
       const lastRun = Number(localStorage.getItem(STORAGE_KEYS.RADAR_LAST_RUN) || 0);
       const showsCount = Object.keys(state.shows).length;
       if (showsCount > 0 && (Date.now() - lastRun >= TWENTY_FOUR_HOURS_MS)) {
@@ -1318,7 +1326,6 @@ function recordLastSyncedTime() {
 
       for (const show of showsList) {
         try {
-          // Step 1: Check TVmaze live episodes & show status if tvmazeId exists
           if (show.tvmazeId) {
             const [sRes, epRes] = await Promise.all([
               fetch(`https://api.tvmaze.com/shows/${show.tvmazeId}`),
@@ -1329,7 +1336,6 @@ function recordLastSyncedTime() {
               const liveEps = await epRes.json();
               show.tvStatus = liveShow.status || show.tvStatus;
 
-              // Check if new seasons or new episodes appeared!
               const existingSeasonsMap = {};
               (show.seasons || []).forEach(s => { existingSeasonsMap[s.seasonNumber] = s; });
 
@@ -1365,10 +1371,8 @@ function recordLastSyncedTime() {
             }
           }
 
-          // Step 2: Run Gemini AI with Google Search Grounding for renewal dates / cancellation news
           const aiCheck = await fetchGeminiShowEnrichment(show.title, show.year, show.tvStatus);
           if (aiCheck?.radarInfo) {
-            // Preserve NEW_SEASON alert if TVmaze just found brand new episodes
             if (show.radarInfo?.code !== 'NEW_SEASON') {
               show.radarInfo = aiCheck.radarInfo;
             }
@@ -1408,7 +1412,6 @@ function recordLastSyncedTime() {
         return;
       }
 
-      // Sort priority: NEW_SEASON -> RENEWED -> CANCELED -> RUNNING -> ENDED
       const priority = { NEW_SEASON: 1, RENEWED: 2, CANCELED: 3, RUNNING: 4, ENDED: 5 };
       shows.sort((a, b) => (priority[a.radarInfo?.code] || 9) - (priority[b.radarInfo?.code] || 9));
 
@@ -1665,6 +1668,56 @@ function recordLastSyncedTime() {
     }
 
     // =========================================================================
+    // WATCHED PROPAGATION HELPERS (COMPLETE SHOW & PRIOR SEASONS/EPISODES)
+    // =========================================================================
+    function applyWatchedFlagToEpisode(ep, logger) {
+      if (!ep.watchedBy) ep.watchedBy = { me: false, wife: false, together: false };
+      ep.watchedBy[logger] = true;
+      if (logger === 'together') {
+        ep.watchedBy.me = true;
+        ep.watchedBy.wife = true;
+      }
+    }
+
+    function applyWatchedFlagToShow(show, logger) {
+      if (!show.watchedBy) show.watchedBy = { me: false, wife: false, together: false };
+      show.watchedBy[logger] = true;
+      if (logger === 'together') {
+        show.watchedBy.me = true;
+        show.watchedBy.wife = true;
+      }
+    }
+
+    function markAllSeasonsAndEpisodesComplete(show, logger) {
+      applyWatchedFlagToShow(show, logger);
+      (show.seasons || []).forEach(season => {
+        (season.episodes || []).forEach(ep => {
+          applyWatchedFlagToEpisode(ep, logger);
+        });
+      });
+    }
+
+    function markEpisodeAndPriorWatched(show, targetSIdx, targetEIdx, logger) {
+      applyWatchedFlagToShow(show, logger);
+      const targetSeasonNum = Number(show.seasons?.[targetSIdx]?.seasonNumber ?? targetSIdx + 1);
+      const targetEpNum = Number(show.seasons?.[targetSIdx]?.episodes?.[targetEIdx]?.number ?? targetEIdx + 1);
+
+      (show.seasons || []).forEach((season, sIdx) => {
+        const sNum = Number(season.seasonNumber ?? sIdx + 1);
+        if (sNum < targetSeasonNum || sIdx < targetSIdx) {
+          (season.episodes || []).forEach(ep => applyWatchedFlagToEpisode(ep, logger));
+        } else if (sNum === targetSeasonNum || sIdx === targetSIdx) {
+          (season.episodes || []).forEach((ep, eIdx) => {
+            const epNum = Number(ep.number ?? eIdx + 1);
+            if (epNum <= targetEpNum || eIdx <= targetEIdx) {
+              applyWatchedFlagToEpisode(ep, logger);
+            }
+          });
+        }
+      });
+    }
+
+    // =========================================================================
     // INTERACTIVE SHOW & EPISODE MUTATIONS
     // =========================================================================
     window.toggleShowWatcher = function (showId, person) {
@@ -1697,6 +1750,10 @@ function recordLastSyncedTime() {
       const show = state.shows[showId];
       if (!show) return;
       show.status = status;
+      if (status === 'completed') {
+        markAllSeasonsAndEpisodesComplete(show, state.activeLogger);
+        showToast(`Marked "${show.title}" and all seasons & episodes as completed!`, 'success');
+      }
       show.updatedAt = Date.now();
       persistShows(showId);
     };
@@ -1881,24 +1938,24 @@ function recordLastSyncedTime() {
 
       const logger = state.activeLogger;
       const next = !ep.watchedBy[logger];
-      ep.watchedBy[logger] = next;
-
-      if (logger === 'together' && next) {
-        ep.watchedBy.me = true;
-        ep.watchedBy.wife = true;
-      }
 
       if (next) {
-        show.watchedBy[logger] = true;
-        if (logger === 'together') {
-          show.watchedBy.me = true;
-          show.watchedBy.wife = true;
-        }
+        markEpisodeAndPriorWatched(show, sIdx, eIdx, logger);
         if (show.status === 'watchlist') show.status = 'watching';
+      } else {
+        ep.watchedBy[logger] = false;
+        if (logger === 'together') {
+          ep.watchedBy.me = false;
+          ep.watchedBy.wife = false;
+        }
       }
 
       const prog = getShowProgress(show);
-      if (prog.total > 0 && prog.watched === prog.total) show.status = 'completed';
+      if (prog.total > 0 && prog.watched === prog.total) {
+        show.status = 'completed';
+      } else if (show.status === 'completed' && prog.watched < prog.total) {
+        show.status = 'watching';
+      }
 
       show.updatedAt = Date.now();
       persistShows(showId);
@@ -1909,30 +1966,22 @@ function recordLastSyncedTime() {
       if (!show) return;
       const logger = state.activeLogger;
 
-      show.seasons[sIdx].episodes.forEach(ep => {
-        if (!ep.watchedBy) ep.watchedBy = { me: false, wife: false, together: false };
-        if (markWatched) {
-          ep.watchedBy[logger] = true;
-          if (logger === 'together') {
-            ep.watchedBy.me = true;
-            ep.watchedBy.wife = true;
-          }
-        } else {
-          ep.watchedBy = { me: false, wife: false, together: false };
-        }
-      });
-
       if (markWatched) {
-        show.watchedBy[logger] = true;
-        if (logger === 'together') {
-          show.watchedBy.me = true;
-          show.watchedBy.wife = true;
-        }
+        const lastEpIdx = Math.max(0, (show.seasons[sIdx]?.episodes?.length || 1) - 1);
+        markEpisodeAndPriorWatched(show, sIdx, lastEpIdx, logger);
         if (show.status === 'watchlist') show.status = 'watching';
+      } else {
+        show.seasons[sIdx].episodes.forEach(ep => {
+          ep.watchedBy = { me: false, wife: false, together: false };
+        });
       }
 
       const prog = getShowProgress(show);
-      if (prog.total > 0 && prog.watched === prog.total) show.status = 'completed';
+      if (prog.total > 0 && prog.watched === prog.total) {
+        show.status = 'completed';
+      } else if (show.status === 'completed' && prog.watched < prog.total) {
+        show.status = 'watching';
+      }
 
       show.updatedAt = Date.now();
       persistShows(showId);
@@ -1992,7 +2041,6 @@ function recordLastSyncedTime() {
       const networkCounts = {};
       const genreCounts = {};
 
-      // Solo vs Together episode tallies across all shows
       let epCountMeSolo = 0;
       let epCountWifeSolo = 0;
       let epCountTogether = 0;
@@ -2030,7 +2078,6 @@ function recordLastSyncedTime() {
           });
         });
 
-        // Weight network & genre counts by episodes watched (or 1 if show is logged)
         const weight = Math.max(1, showWatchedEps);
         networkCounts[net] = (networkCounts[net] || 0) + weight;
 
@@ -2067,7 +2114,6 @@ function recordLastSyncedTime() {
     function renderStatsCharts(sortedNetworks, genreCounts, epMe, epWife, epTogether) {
       const neonPalette = ['#00f5ff', '#ff007f', '#39ff14', '#ffe600', '#b829ff', '#ff6b00', '#00ffa3'];
 
-      // 1. Networks Bar Chart
       const netCtx = document.getElementById('chart-networks');
       if (state.charts.networks) state.charts.networks.destroy();
       const topNets = sortedNetworks.slice(0, 7);
@@ -2093,7 +2139,6 @@ function recordLastSyncedTime() {
         }
       });
 
-      // 2. Genres / Show Types Doughnut Chart
       const genCtx = document.getElementById('chart-genres');
       if (state.charts.genres) state.charts.genres.destroy();
       const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
@@ -2117,7 +2162,6 @@ function recordLastSyncedTime() {
         }
       });
 
-      // 3. Me vs Wife vs Together Comparison Chart
       const cmpCtx = document.getElementById('chart-couple-compare');
       if (state.charts.coupleCompare) state.charts.coupleCompare.destroy();
       const { meName, wifeName } = state.settings;
@@ -2411,11 +2455,11 @@ Return ONLY a valid JSON object:
     // SETUP MODAL, BACKUP & DEMO DATA LOADER
     // =========================================================================
     window.openSetupModal = function () {
-      document.getElementById('cfg-me-name').value = state.settings.meName || 'Me';
-      document.getElementById('cfg-wife-name').value = state.settings.wifeName || 'Wife';
+      document.getElementById('cfg-me-name').value = state.settings.meName || 'Rashid';
+      document.getElementById('cfg-wife-name').value = state.settings.wifeName || 'Farah';
       document.getElementById('cfg-gemini-key').value = state.settings.geminiKey || '';
-      document.getElementById('cfg-room-id').value = state.settings.roomId || 'our-couple-tv-room';
-      document.getElementById('cfg-firebase-json').value = state.settings.firebaseConfig || '';
+      document.getElementById('cfg-room-id').value = state.settings.roomId || EMBEDDED_ROOM_ID;
+      document.getElementById('cfg-firebase-json').value = state.settings.firebaseConfig || JSON.stringify(EMBEDDED_FIREBASE_CONFIG, null, 2);
       document.getElementById('setup-modal').classList.remove('hidden');
     };
 
@@ -2424,11 +2468,11 @@ Return ONLY a valid JSON object:
     };
 
     window.saveSetupSettings = function () {
-      state.settings.meName = document.getElementById('cfg-me-name').value.trim() || 'Me';
-      state.settings.wifeName = document.getElementById('cfg-wife-name').value.trim() || 'Wife';
+      state.settings.meName = document.getElementById('cfg-me-name').value.trim() || 'Rashid';
+      state.settings.wifeName = document.getElementById('cfg-wife-name').value.trim() || 'Farah';
       state.settings.geminiKey = document.getElementById('cfg-gemini-key').value.trim();
-      state.settings.roomId = document.getElementById('cfg-room-id').value.trim() || 'our-couple-tv-room';
-      state.settings.firebaseConfig = document.getElementById('cfg-firebase-json').value.trim();
+      state.settings.roomId = document.getElementById('cfg-room-id').value.trim() || EMBEDDED_ROOM_ID;
+      state.settings.firebaseConfig = document.getElementById('cfg-firebase-json').value.trim() || JSON.stringify(EMBEDDED_FIREBASE_CONFIG, null, 2);
 
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
       updateNameLabels();
@@ -2448,7 +2492,7 @@ Return ONLY a valid JSON object:
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `neonstream-couple-vault-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `rststream-couple-vault-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Backup JSON exported!', 'success');
@@ -2491,7 +2535,6 @@ Return ONLY a valid JSON object:
               if (state.shows[id]) {
                 state.shows[id].ratings = { me: item.me, wife: item.wife };
                 state.shows[id].watchedBy = { me: item.together, wife: item.together, together: item.together };
-                // Mark Season 1 first 4 episodes watched for demo stats
                 if (item.together && state.shows[id].seasons?.[0]?.episodes) {
                   state.shows[id].seasons[0].episodes.slice(0, 4).forEach(ep => {
                     ep.watchedBy = { me: true, wife: true, together: true };
