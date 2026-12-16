@@ -10,7 +10,8 @@
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script>window.lucide = window.lucide || { createIcons: function () {} };</script>
   <!-- Firebase v10 Compat SDKs (App + Realtime Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -836,25 +837,168 @@
       document.getElementById('badge-watchlist').textContent = all.filter(m => m.status === 'watchlist').length;
     }
 
-    async function searchItunesMovies(query, limit = 6) {
-      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=movie&entity=movie&limit=${limit}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`iTunes search failed: ${res.status}`);
-      const data = await res.json();
-      return data?.results || [];
+    // ---------------------------------------------------------------
+    // MOVIE SEARCH: 3 independent providers, queried in parallel.
+    // Any one of them working is enough. All are keyless + CORS-safe.
+    //   1) Apple iTunes (via JSONP, so CORS can never block it)
+    //   2) IMDb suggestion API (CORS-enabled, great title coverage)
+    //   3) Wikipedia (CORS via origin=*)
+    // ---------------------------------------------------------------
+    const SEARCH_TIMEOUT_MS = 8000;
+    let movieSearchToken = 0;
+    window.__movieCandidates = [];
+
+    async function fetchJsonWithTimeout(url, ms = SEARCH_TIMEOUT_MS) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function jsonpRequest(url, ms = SEARCH_TIMEOUT_MS) {
+      return new Promise((resolve, reject) => {
+        const cb = `__jsonp_cb_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+        const script = document.createElement('script');
+        let done = false;
+        const cleanup = () => {
+          done = true;
+          clearTimeout(timer);
+          try { delete window[cb]; } catch (_) { window[cb] = undefined; }
+          script.remove();
+        };
+        const timer = setTimeout(() => { if (!done) { cleanup(); reject(new Error('JSONP timeout')); } }, ms);
+        window[cb] = (data) => { if (!done) { cleanup(); resolve(data); } };
+        script.onerror = () => { if (!done) { cleanup(); reject(new Error('JSONP load error')); } };
+        script.src = `${url}${url.includes('?') ? '&' : '?'}callback=${cb}`;
+        document.head.appendChild(script);
+      });
     }
 
     function mapItunesMovieToCandidate(m, fallbackTitle) {
       const title = m.trackName || fallbackTitle;
       const poster = m.artworkUrl100
-        ? m.artworkUrl100.replace('100x100bb', '600x900bb')
+        ? m.artworkUrl100.replace('100x100bb', '600x900bb').replace(/^http:/, 'https:')
         : getPlaceholderPoster(title);
       const year = m.releaseDate ? m.releaseDate.slice(0, 4) : '';
       const genre = m.primaryGenreName || 'Feature Film';
       const runtime = m.trackTimeMillis ? Math.max(1, Math.round(m.trackTimeMillis / 60000)) : 120;
       const summary = m.longDescription || m.shortDescription || `${title}${year ? ` (${year})` : ''} in your Couple Movie Vault.`;
       const artist = m.artistName || '';
-      return { title, poster, year, genre, runtime, summary, artist };
+      return { title, poster, year, genre, runtime, summary, artist, cast: [], source: 'iTunes' };
+    }
+
+    async function searchItunes(query, limit) {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=movie&entity=movie&limit=${limit}`;
+      let data;
+      try {
+        data = await jsonpRequest(url);          // immune to CORS problems
+      } catch (_) {
+        data = await fetchJsonWithTimeout(url);  // fallback to normal fetch
+      }
+      return (data?.results || [])
+        .filter(m => m.trackName)
+        .map(m => mapItunesMovieToCandidate(m, query));
+    }
+
+    async function searchImdb(query, limit) {
+      const q = query.trim().toLowerCase();
+      const first = /^[a-z0-9]/.test(q) ? q[0] : 'x';
+      const url = `https://v2.sg.media-imdb.com/suggestion/${first}/${encodeURIComponent(q)}.json`;
+      const data = await fetchJsonWithTimeout(url);
+      return (data?.d || [])
+        .filter(d => d.l && (d.qid === 'movie' || d.qid === 'tvMovie' || d.qid === 'video'))
+        .slice(0, limit)
+        .map(d => ({
+          title: d.l,
+          poster: d.i?.imageUrl || getPlaceholderPoster(d.l),
+          year: d.y ? String(d.y) : '',
+          genre: 'Feature Film',
+          runtime: 120,
+          summary: `${d.l}${d.y ? ` (${d.y})` : ''}${d.s ? ` starring ${d.s}` : ''}.`,
+          artist: '',
+          cast: d.s ? d.s.split(',').map(s => s.trim()).filter(Boolean) : [],
+          source: 'IMDb'
+        }));
+    }
+
+    async function searchWikipedia(query, limit) {
+      const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*' +
+        '&generator=search&gsrlimit=' + limit +
+        '&gsrsearch=' + encodeURIComponent(`${query} film`) +
+        '&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exsentences=2';
+      const data = await fetchJsonWithTimeout(url);
+      const pages = Object.values(data?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+      return pages
+        .filter(p => /film|movie/i.test(p.extract || '') || /film\)/i.test(p.title))
+        .map(p => {
+          const yearMatch = p.title.match(/\((\d{4}) film\)/) || (p.extract || '').match(/\b(19|20)\d{2}\b/);
+          const title = p.title.replace(/\s*\((\d{4} )?film\)\s*$/i, '');
+          return {
+            title,
+            poster: p.thumbnail?.source || getPlaceholderPoster(title),
+            year: yearMatch ? (yearMatch[1] && yearMatch[1].length === 4 ? yearMatch[1] : yearMatch[0]) : '',
+            genre: 'Feature Film',
+            runtime: 120,
+            summary: p.extract || `${title} in your Couple Movie Vault.`,
+            artist: '',
+            cast: [],
+            source: 'Wikipedia'
+          };
+        });
+    }
+
+    function titleRelevance(title, query) {
+      const t = normalizeTitleKey(title);
+      const q = normalizeTitleKey(query);
+      if (!q) return 3;
+      if (t === q) return 0;
+      if (t.startsWith(q)) return 1;
+      if (t.includes(q)) return 2;
+      return 3;
+    }
+
+    // Returns merged, de-duplicated candidates. Throws ONLY if every provider failed.
+    async function searchMovies(query, limit = 8) {
+      const providers = [
+        searchItunes(query, 10),
+        searchImdb(query, 10),
+        searchWikipedia(query, 6)
+      ];
+      const settled = await Promise.allSettled(providers);
+      const fulfilled = settled.filter(s => s.status === 'fulfilled');
+      if (!fulfilled.length) {
+        const reasons = settled.map(s => s.reason?.message || 'unknown').join(' | ');
+        throw new Error(`All movie providers failed: ${reasons}`);
+      }
+
+      const byKey = new Map();
+      fulfilled.forEach(s => {
+        s.value.forEach(c => {
+          const key = `${normalizeTitleKey(c.title)}_${c.year || ''}`;
+          const looseKey = normalizeTitleKey(c.title);
+          const existing = byKey.get(key) ||
+            [...byKey.values()].find(e => normalizeTitleKey(e.title) === looseKey && (!e.year || !c.year));
+          if (!existing) {
+            byKey.set(key, { ...c });
+          } else {
+            // enrich the first hit with anything it was missing
+            if (!existing.year && c.year) existing.year = c.year;
+            if ((!existing.cast || !existing.cast.length) && c.cast?.length) existing.cast = c.cast;
+            if (existing.poster.includes('placehold.co') && !c.poster.includes('placehold.co')) existing.poster = c.poster;
+          }
+        });
+      });
+
+      return [...byKey.values()]
+        .map((c, i) => ({ c, i, r: titleRelevance(c.title, query) }))
+        .sort((a, b) => a.r - b.r || a.i - b.i)
+        .map(x => x.c)
+        .slice(0, limit);
     }
 
     window.handleMovieSearchSubmit = async function (e) {
@@ -862,57 +1006,91 @@
       const query = document.getElementById('movie-search-input').value.trim();
       if (!query) return;
 
+      const token = ++movieSearchToken;
       const btn = document.getElementById('movie-search-btn');
       const orig = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = `<span>⏳ Searching Movies...</span>`;
 
+      const drawer = document.getElementById('movie-search-results-drawer');
+      const grid = document.getElementById('movie-search-results-grid');
+      drawer.classList.remove('hidden');
+      grid.innerHTML = `<div class="col-span-full p-4 text-sm text-slate-300">Searching for "<strong>${escapeHtml(query)}</strong>"…</div>`;
+
+      const manualBtn = `
+        <button type="button" onclick="addTypedMovieManually()" class="px-4 py-2 rounded-xl bg-neoncyan/20 border border-neoncyan text-neoncyan text-xs font-bold cursor-pointer">
+          + Add "${escapeHtml(query)}" manually
+        </button>`;
+
       try {
-        const items = await searchItunesMovies(query, 6);
-        const drawer = document.getElementById('movie-search-results-drawer');
-        const grid = document.getElementById('movie-search-results-grid');
-        drawer.classList.remove('hidden');
+        const items = await searchMovies(query, 8);
+        if (token !== movieSearchToken) return; // a newer search replaced this one
+
+        window.__movieCandidates = items;
 
         if (!items.length) {
           grid.innerHTML = `
             <div class="col-span-full p-4 rounded-2xl bg-obsidian/90 border border-white/10 flex flex-wrap items-center justify-between gap-3">
-              <span class="text-sm text-slate-300">No direct match for "<strong>${escapeHtml(query)}</strong>".</span>
-              <button onclick="createManualMovie('${escapeHtml(query)}')" class="px-4 py-2 rounded-xl bg-neoncyan/20 border border-neoncyan text-neoncyan text-xs font-bold cursor-pointer">
-                + Add "${escapeHtml(query)}" to Vault
-              </button>
+              <span class="text-sm text-slate-300">No match for "<strong>${escapeHtml(query)}</strong>". Try a different spelling, or add it yourself.</span>
+              ${manualBtn}
             </div>`;
         } else {
-          grid.innerHTML = items.map((m) => {
-            const candidate = mapItunesMovieToCandidate(m, query);
-            const payload = encodeURIComponent(JSON.stringify(candidate));
-
-            return `
+          grid.innerHTML = items.map((candidate, idx) => `
               <div class="bg-obsidian/95 rounded-2xl p-3 border border-white/10 hover:border-neoncyan transition flex gap-3 items-center group">
-                <img src="${candidate.poster}" onerror="this.src='${getPlaceholderPoster(candidate.title)}'" alt="${escapeHtml(candidate.title)}" class="w-16 h-24 object-cover rounded-xl shrink-0 bg-slate-900" />
+                <img src="${escapeHtml(candidate.poster)}" data-fallback="${escapeHtml(getPlaceholderPoster(candidate.title))}" onerror="this.onerror=null;this.src=this.dataset.fallback" alt="${escapeHtml(candidate.title)}" class="w-16 h-24 object-cover rounded-xl shrink-0 bg-slate-900" referrerpolicy="no-referrer" />
                 <div class="flex-1 min-w-0">
                   <h4 class="text-sm font-bold text-white truncate group-hover:text-neoncyan">${escapeHtml(candidate.title)}</h4>
                   <div class="mt-1">${renderNetworkBadge(candidate.genre)}</div>
-                  <p class="text-[11px] text-slate-400 mt-1 truncate">${candidate.year || 'Movie'} • ${candidate.runtime}m${candidate.artist ? ` • ${escapeHtml(candidate.artist)}` : ''}</p>
+                  <p class="text-[11px] text-slate-400 mt-1 truncate">${candidate.year || 'Movie'} • ${candidate.runtime}m${candidate.artist ? ` • ${escapeHtml(candidate.artist)}` : (candidate.cast?.length ? ` • ${escapeHtml(candidate.cast.slice(0, 2).join(', '))}` : '')}</p>
                   <div class="flex gap-1.5 mt-2">
-                    <button onclick="importMovieFromCandidate('${payload}', 'watching')" class="flex-1 py-1.5 px-2 rounded-lg bg-neoncyan/20 hover:bg-neoncyan hover:text-obsidian border border-neoncyan/50 text-neoncyan text-[11px] font-bold transition cursor-pointer">
+                    <button type="button" onclick="importSearchCandidate(${idx}, 'watching')" class="flex-1 py-1.5 px-2 rounded-lg bg-neoncyan/20 hover:bg-neoncyan hover:text-obsidian border border-neoncyan/50 text-neoncyan text-[11px] font-bold transition cursor-pointer">
                       + Add Movie
                     </button>
-                    <button onclick="importMovieFromCandidate('${payload}', 'watchlist')" class="py-1.5 px-2 rounded-lg bg-neonpurple/20 hover:bg-neonpurple hover:text-white border border-neonpurple/50 text-neonpurple text-[11px] font-bold transition cursor-pointer">
+                    <button type="button" onclick="importSearchCandidate(${idx}, 'watchlist')" class="py-1.5 px-2 rounded-lg bg-neonpurple/20 hover:bg-neonpurple hover:text-white border border-neonpurple/50 text-neonpurple text-[11px] font-bold transition cursor-pointer">
                       🔮 Watchlist
                     </button>
                   </div>
                 </div>
-              </div>
-            `;
-          }).join('');
+              </div>`).join('');
         }
       } catch (err) {
         console.error(err);
-        await createManualMovie(query);
+        if (token !== movieSearchToken) return;
+        // Never silently add a junk entry. Tell the user and let them retry.
+        grid.innerHTML = `
+          <div class="col-span-full p-4 rounded-2xl bg-obsidian/90 border border-neonmagenta/40 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-sm text-slate-300">Couldn't reach the movie databases. Check your connection and try again.</span>
+            <div class="flex gap-2">
+              <button type="button" onclick="document.getElementById('movie-search-btn').click()" class="px-4 py-2 rounded-xl bg-neonmagenta/20 border border-neonmagenta text-neonmagenta text-xs font-bold cursor-pointer">↻ Retry</button>
+              ${manualBtn}
+            </div>
+          </div>`;
+        showToast('Movie search failed, please retry.', 'error');
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = orig;
+        if (token === movieSearchToken) {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+          if (window.lucide) lucide.createIcons();
+        }
       }
+    };
+
+    window.importSearchCandidate = function (idx, mode) {
+      const c = window.__movieCandidates[idx];
+      if (!c) return;
+      saveMovieObject(c, mode);
+    };
+
+    window.addTypedMovieManually = function () {
+      const input = document.getElementById('movie-search-input');
+      const title = (input?.value || '').trim();
+      if (!title) return;
+      const isWatchlist = state.libraryFilter === 'watchlist';
+      saveMovieObject({
+        title, year: '', genre: 'Feature Film', runtime: 120,
+        poster: getPlaceholderPoster(title),
+        summary: `${title} added to your Couple Movie Vault.`, artist: ''
+      }, isWatchlist ? 'watchlist' : 'watching', `movie_${Date.now()}`);
     };
 
     window.closeMovieSearchDrawer = function () {
@@ -966,10 +1144,9 @@
     window.createManualMovie = async function (title) {
       const isWatchlist = state.libraryFilter === 'watchlist';
       try {
-        const items = await searchItunesMovies(title, 1);
+        const items = await searchMovies(title, 1);
         if (items.length > 0) {
-          const candidate = mapItunesMovieToCandidate(items[0], title);
-          saveMovieObject(candidate, isWatchlist ? 'watchlist' : 'watching');
+          saveMovieObject(items[0], isWatchlist ? 'watchlist' : 'watching');
           return;
         }
       } catch (e) {
@@ -1509,9 +1686,9 @@
         renderAITasteOutput(state.lastAiTasteResult);
       }
       try {
-        const items = await searchItunesMovies(title, 1);
+        const items = await searchMovies(title, 1);
         if (items.length > 0) {
-          saveMovieObject(mapItunesMovieToCandidate(items[0], title), 'watchlist');
+          saveMovieObject(items[0], 'watchlist');
           return;
         }
       } catch (e) {}
