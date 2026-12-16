@@ -159,7 +159,7 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-    <!-- HERO SEARCH & AI MOVIE IMPORT BAR -->
+    <!-- HERO SEARCH & MOVIE IMPORT BAR -->
     <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-neoncyan/30 relative overflow-hidden">
       <div class="absolute -top-24 -right-24 w-64 h-64 bg-neonmagenta/15 rounded-full blur-3xl pointer-events-none"></div>
       <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-neoncyan/15 rounded-full blur-3xl pointer-events-none"></div>
@@ -167,13 +167,13 @@
       <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div class="space-y-1.5 max-w-xl">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neonpurple/20 border border-neonpurple/50 text-neonpurple text-xs font-bold">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Movie Importer • Platform Badges • Runtime & RT Scores
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Instant Movie Importer • Genre Badges • Runtime & Synopsis
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
             Search & Add Any Movie
           </h2>
           <p class="text-xs sm:text-sm text-slate-300">
-            Instantly imports high-res poster, streaming platform/studio badge, cast, runtime, Rotten Tomatoes score, and synopsis.
+            Instantly imports high-res poster, genre/studio badge, director/cast, runtime, and synopsis using keyless movie search.
           </p>
         </div>
 
@@ -183,7 +183,7 @@
             <input
               id="movie-search-input"
               type="text"
-              placeholder="Search movie (e.g. Dune Part Two, Oppenheimer, Past Lives, Parasite)..."
+              placeholder="Search movie (e.g. Dune Part Two, Oppenheimer, Past Lives, Toy Story)..."
               class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-obsidian/95 border border-white/15 focus:border-neoncyan focus:outline-none text-white placeholder-slate-500 text-sm transition"
               required
             />
@@ -194,7 +194,7 @@
             class="btn-neon-gradient px-6 py-3.5 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
             <i data-lucide="wand-2" class="w-4 h-4"></i>
-            <span>✨ AI Fetch & Add</span>
+            <span>✨ Search & Add</span>
           </button>
         </form>
       </div>
@@ -249,7 +249,7 @@
             id="library-filter-input"
             type="text"
             oninput="renderLibraryGrid()"
-            placeholder="Filter by title, platform (Netflix, Apple TV+...), genre, or actor..."
+            placeholder="Filter by title, platform (Netflix, Apple TV+...), genre, or creator..."
             class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-cybercard border border-white/10 focus:border-neoncyan focus:outline-none text-xs text-white"
           />
         </div>
@@ -275,7 +275,7 @@
         </div>
         <h3 class="text-lg font-bold text-white">No movies in this view yet!</h3>
         <p class="text-sm text-slate-400 max-w-md mx-auto">
-          Search any movie above to import its poster, platform badge, cast, runtime, and rating—or load sample couple movies to explore immediately.
+          Search any movie above to import its poster, genre badge, cast/director, runtime, and synopsis—or load sample couple movies to explore immediately.
         </p>
         <button onclick="loadSampleCoupleMovies()" class="px-5 py-2.5 rounded-xl bg-neoncyan/15 border border-neoncyan/50 text-neoncyan text-xs font-bold hover:bg-neoncyan/25 transition cursor-pointer">
           ⚡ Load 4 Sample Movies
@@ -431,7 +431,7 @@
                 <i data-lucide="heart-pulse" class="w-4 h-4 text-neonmagenta"></i> Couple Movie Night Chemistry
               </h3>
               <span id="ai-taste-source-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-neonlime/15 text-neonlime border border-neonlime/30 font-bold">
-                AI Ready
+                Ready
               </span>
             </div>
             <div id="ai-taste-summary-box" class="space-y-3 text-sm text-slate-300 leading-relaxed">
@@ -469,9 +469,9 @@
       <div class="flex items-center justify-between border-b border-white/10 pb-4">
         <div>
           <h2 class="text-xl font-display font-black text-white flex items-center gap-2">
-            <i data-lucide="satellite-dish" class="w-5 h-5 text-neoncyan"></i> Couple Sync & AI Setup
+            <i data-lucide="satellite-dish" class="w-5 h-5 text-neoncyan"></i> Couple Sync & Setup
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5">Configure names, live Firebase Realtime Sync, and Gemini AI</p>
+          <p class="text-xs text-slate-400 mt-0.5">Configure names and live Firebase Realtime Sync</p>
         </div>
         <button onclick="closeSetupModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center cursor-pointer">
           ✕
@@ -494,10 +494,10 @@
 
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-neonpurple">2. Gemini AI API Key</h3>
-          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-xs text-neoncyan hover:underline font-semibold">Get Free Key ↗</a>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-neonpurple">2. Optional Gemini AI Key (Not Needed for Movie Search)</h3>
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-xs text-neoncyan hover:underline font-semibold">AI Studio ↗</a>
         </div>
-        <input id="cfg-gemini-key" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:border-neonpurple focus:outline-none" />
+        <input id="cfg-gemini-key" type="password" placeholder="Optional — movie search uses keyless iTunes API" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:border-neonpurple focus:outline-none" />
       </div>
 
       <div class="space-y-3">
@@ -836,6 +836,27 @@
       document.getElementById('badge-watchlist').textContent = all.filter(m => m.status === 'watchlist').length;
     }
 
+    async function searchItunesMovies(query, limit = 6) {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=movie&entity=movie&limit=${limit}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`iTunes search failed: ${res.status}`);
+      const data = await res.json();
+      return data?.results || [];
+    }
+
+    function mapItunesMovieToCandidate(m, fallbackTitle) {
+      const title = m.trackName || fallbackTitle;
+      const poster = m.artworkUrl100
+        ? m.artworkUrl100.replace('100x100bb', '600x900bb')
+        : getPlaceholderPoster(title);
+      const year = m.releaseDate ? m.releaseDate.slice(0, 4) : '';
+      const genre = m.primaryGenreName || 'Feature Film';
+      const runtime = m.trackTimeMillis ? Math.max(1, Math.round(m.trackTimeMillis / 60000)) : 120;
+      const summary = m.longDescription || m.shortDescription || `${title}${year ? ` (${year})` : ''} in your Couple Movie Vault.`;
+      const artist = m.artistName || '';
+      return { title, poster, year, genre, runtime, summary, artist };
+    }
+
     window.handleMovieSearchSubmit = async function (e) {
       e.preventDefault();
       const query = document.getElementById('movie-search-input').value.trim();
@@ -847,10 +868,7 @@
       btn.innerHTML = `<span>⏳ Searching Movies...</span>`;
 
       try {
-        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=movie&limit=4`);
-        const data = await res.json();
-        const items = data?.results || [];
-
+        const items = await searchItunesMovies(query, 6);
         const drawer = document.getElementById('movie-search-results-drawer');
         const grid = document.getElementById('movie-search-results-grid');
         drawer.classList.remove('hidden');
@@ -860,29 +878,21 @@
             <div class="col-span-full p-4 rounded-2xl bg-obsidian/90 border border-white/10 flex flex-wrap items-center justify-between gap-3">
               <span class="text-sm text-slate-300">No direct match for "<strong>${escapeHtml(query)}</strong>".</span>
               <button onclick="createManualMovie('${escapeHtml(query)}')" class="px-4 py-2 rounded-xl bg-neoncyan/20 border border-neoncyan text-neoncyan text-xs font-bold cursor-pointer">
-                + Create "${escapeHtml(query)}" via AI
+                + Add "${escapeHtml(query)}" to Vault
               </button>
             </div>`;
         } else {
-          grid.innerHTML = items.map((m, idx) => {
-            const title = m.trackName || query;
-            const poster = m.artworkUrl100 ? m.artworkUrl100.replace('100x100bb', '600x900bb') : getPlaceholderPoster(title);
-            const year = m.releaseDate ? m.releaseDate.slice(0, 4) : '';
-            const genre = m.primaryGenreName || 'Movie';
-            const runtime = m.trackTimeMillis ? Math.round(m.trackTimeMillis / 60000) : 120;
-            const payload = encodeURIComponent(JSON.stringify({
-              title, poster, year, genre, runtime,
-              summary: m.longDescription || m.shortDescription || '',
-              artist: m.artistName || ''
-            }));
+          grid.innerHTML = items.map((m) => {
+            const candidate = mapItunesMovieToCandidate(m, query);
+            const payload = encodeURIComponent(JSON.stringify(candidate));
 
             return `
               <div class="bg-obsidian/95 rounded-2xl p-3 border border-white/10 hover:border-neoncyan transition flex gap-3 items-center group">
-                <img src="${poster}" onerror="this.src='${getPlaceholderPoster(title)}'" alt="${escapeHtml(title)}" class="w-16 h-24 object-cover rounded-xl shrink-0 bg-slate-900" />
+                <img src="${candidate.poster}" onerror="this.src='${getPlaceholderPoster(candidate.title)}'" alt="${escapeHtml(candidate.title)}" class="w-16 h-24 object-cover rounded-xl shrink-0 bg-slate-900" />
                 <div class="flex-1 min-w-0">
-                  <h4 class="text-sm font-bold text-white truncate group-hover:text-neoncyan">${escapeHtml(title)}</h4>
-                  <div class="mt-1">${renderNetworkBadge(genre)}</div>
-                  <p class="text-[11px] text-slate-400 mt-1 truncate">${year} • ${runtime}m</p>
+                  <h4 class="text-sm font-bold text-white truncate group-hover:text-neoncyan">${escapeHtml(candidate.title)}</h4>
+                  <div class="mt-1">${renderNetworkBadge(candidate.genre)}</div>
+                  <p class="text-[11px] text-slate-400 mt-1 truncate">${candidate.year || 'Movie'} • ${candidate.runtime}m${candidate.artist ? ` • ${escapeHtml(candidate.artist)}` : ''}</p>
                   <div class="flex gap-1.5 mt-2">
                     <button onclick="importMovieFromCandidate('${payload}', 'watching')" class="flex-1 py-1.5 px-2 rounded-lg bg-neoncyan/20 hover:bg-neoncyan hover:text-obsidian border border-neoncyan/50 text-neoncyan text-[11px] font-bold transition cursor-pointer">
                       + Add Movie
@@ -909,24 +919,27 @@
       document.getElementById('movie-search-results-drawer').classList.add('hidden');
     };
 
-    window.importMovieFromCandidate = async function (encodedPayload, initialMode = 'watching') {
-      const base = JSON.parse(decodeURIComponent(encodedPayload));
-      const ai = await fetchGeminiMovieEnrichment(base.title, base.year);
-      const id = `movie_${normalizeTitleKey(base.title)}_${base.year || '2026'}`;
+    function saveMovieObject(base, initialMode = 'watching', customId = null) {
+      const id = customId || `movie_${normalizeTitleKey(base.title)}_${base.year || 'movie'}`;
       const isWatchlist = initialMode === 'watchlist';
+      const genresList = Array.isArray(base.genres) && base.genres.length
+        ? base.genres
+        : (base.genre ? [base.genre] : ['Drama']);
 
       state.movies[id] = {
         id,
         title: base.title,
-        year: ai?.year || base.year || '2026',
-        network: ai?.network || base.genre || 'Streaming',
-        type: ai?.type || base.genre || 'Feature Film',
-        genres: ai?.genres || (base.genre ? [base.genre, 'Drama'] : ['Drama']),
-        runtime: Number(ai?.runtime || base.runtime || 120),
+        year: base.year || '',
+        network: base.network || base.genre || 'Streaming',
+        type: base.type || base.genre || 'Feature Film',
+        genres: genresList,
+        runtime: Number(base.runtime || 120),
         poster: base.poster || getPlaceholderPoster(base.title),
-        summary: ai?.summary || base.summary || 'Added to Couple Movie Vault.',
-        cast: (ai?.cast || (base.artist ? [base.artist] : ['Featured Cast'])).map(n => ({ name: n, character: '' })),
-        rtTomatometer: ai?.rtTomatometer || '88%',
+        summary: base.summary || `${base.title} in your Couple Movie Vault.`,
+        cast: Array.isArray(base.cast) && base.cast.length
+          ? base.cast.map(c => typeof c === 'string' ? { name: c, character: '' } : c)
+          : (base.artist ? [{ name: base.artist, character: '' }] : []),
+        rtTomatometer: base.rtTomatometer || 'N/A',
         status: isWatchlist ? 'watchlist' : 'watching',
         watchedBy: {
           me: !isWatchlist && (state.activeLogger === 'me' || state.activeLogger === 'together'),
@@ -940,76 +953,39 @@
 
       persistMovies(id);
       closeMovieSearchDrawer();
-      document.getElementById('movie-search-input').value = '';
+      const inputEl = document.getElementById('movie-search-input');
+      if (inputEl) inputEl.value = '';
       showToast(`Added "${base.title}" to Movie Vault!`, 'success');
+    }
+
+    window.importMovieFromCandidate = async function (encodedPayload, initialMode = 'watching') {
+      const base = JSON.parse(decodeURIComponent(encodedPayload));
+      saveMovieObject(base, initialMode);
     };
 
     window.createManualMovie = async function (title) {
-      const ai = await fetchGeminiMovieEnrichment(title, '');
-      const id = `movie_${Date.now()}`;
       const isWatchlist = state.libraryFilter === 'watchlist';
-
-      state.movies[id] = {
-        id,
-        title,
-        year: ai?.year || '2026',
-        network: ai?.network || 'Streaming',
-        type: ai?.type || 'Feature Film',
-        genres: ai?.genres || ['Drama'],
-        runtime: Number(ai?.runtime || 120),
-        poster: getPlaceholderPoster(title),
-        summary: ai?.summary || 'Added to Couple Movie Vault.',
-        cast: (ai?.cast || ['Featured Cast']).map(n => ({ name: n, character: '' })),
-        rtTomatometer: ai?.rtTomatometer || 'TBD',
-        status: isWatchlist ? 'watchlist' : 'watching',
-        watchedBy: {
-          me: !isWatchlist && (state.activeLogger === 'me' || state.activeLogger === 'together'),
-          wife: !isWatchlist && (state.activeLogger === 'wife' || state.activeLogger === 'together'),
-          together: !isWatchlist && state.activeLogger === 'together'
-        },
-        ratings: { me: 0, wife: 0 },
-        addedAt: Date.now(),
-        updatedAt: Date.now()
-      };
-
-      persistMovies(id);
-      closeMovieSearchDrawer();
-      document.getElementById('movie-search-input').value = '';
-      showToast(`Added "${title}"!`, 'success');
-    };
-
-    async function fetchGeminiMovieEnrichment(title, year) {
-      const apiKey = state.settings.geminiKey?.trim();
-      if (!apiKey) return null;
       try {
-        const prompt = `Search the web for the movie "${title}" (${year || ''}) and return ONLY a valid JSON object:
-{
-  "year": "2024",
-  "rtTomatometer": "92%",
-  "type": "Sci-Fi Drama",
-  "genres": ["Sci-Fi", "Drama"],
-  "network": "Apple TV+ or Netflix or HBO or Cinema",
-  "runtime": 135,
-  "cast": ["Actor 1", "Actor 2", "Actor 3"],
-  "summary": "1 concise sentence synopsis"
-}`;
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            tools: [{ google_search: {} }]
-          })
-        });
-        const data = await res.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-        const cleaned = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
-        const sIdx = cleaned.indexOf('{');
-        const eIdx = cleaned.lastIndexOf('}');
-        if (sIdx !== -1 && eIdx !== -1) return JSON.parse(cleaned.slice(sIdx, eIdx + 1));
-      } catch (e) {}
-      return null;
-    }
+        const items = await searchItunesMovies(title, 1);
+        if (items.length > 0) {
+          const candidate = mapItunesMovieToCandidate(items[0], title);
+          saveMovieObject(candidate, isWatchlist ? 'watchlist' : 'watching');
+          return;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
+      saveMovieObject({
+        title,
+        year: '',
+        genre: 'Feature Film',
+        runtime: 120,
+        poster: getPlaceholderPoster(title),
+        summary: `${title} added to your Couple Movie Vault.`,
+        artist: ''
+      }, isWatchlist ? 'watchlist' : 'watching', `movie_${Date.now()}`);
+    };
 
     function populateNetworkFilterDropdown() {
       const select = document.getElementById('library-network-filter');
@@ -1075,7 +1051,7 @@
 
     function createMovieCardHTML(movie) {
       const { meName, wifeName } = state.settings;
-      const castNames = (movie.cast || []).slice(0, 3).map(c => c.name).join(', ') || 'Cast details inside';
+      const castNames = (movie.cast || []).slice(0, 3).map(c => c.name).join(', ') || 'Details inside';
       const isWatched = movie.status === 'completed' || movie.watchedBy?.me || movie.watchedBy?.wife || movie.watchedBy?.together;
       const pct = isWatched ? 100 : 0;
 
@@ -1093,9 +1069,10 @@
 
               <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                 ${renderNetworkBadge(movie.network)}
-                <span class="px-2.5 py-1 rounded-xl bg-obsidian/85 backdrop-blur-md border border-neonmagenta/50 text-[11px] font-extrabold text-white">
-                  🍅 <span class="text-neonlime">${escapeHtml(movie.rtTomatometer || 'N/A')}</span>
-                </span>
+                ${movie.rtTomatometer && movie.rtTomatometer !== 'N/A' ? `
+                  <span class="px-2.5 py-1 rounded-xl bg-obsidian/85 backdrop-blur-md border border-neonmagenta/50 text-[11px] font-extrabold text-white">
+                    🍅 <span class="text-neonlime">${escapeHtml(movie.rtTomatometer)}</span>
+                  </span>` : ''}
               </div>
 
               <div class="absolute top-3 right-3">
@@ -1103,7 +1080,7 @@
               </div>
 
               <div class="absolute bottom-3 left-4 right-4">
-                <span class="text-[11px] font-bold text-neoncyan">${escapeHtml(movie.year || '')} • ${movie.runtime || 120} min</span>
+                <span class="text-[11px] font-bold text-neoncyan">${escapeHtml(movie.year || '')}${movie.year ? ' • ' : ''}${movie.runtime || 120} min</span>
                 <h3 class="text-lg font-extrabold text-white truncate mt-0.5 group-hover:text-neoncyan transition">
                   ${escapeHtml(movie.title)}
                 </h3>
@@ -1116,7 +1093,7 @@
               </div>
 
               <p class="text-xs text-slate-400 truncate">
-                <span class="text-neonpurple font-bold">Cast:</span> ${escapeHtml(castNames)}
+                <span class="text-neonpurple font-bold">Studio / Cast:</span> ${escapeHtml(castNames)}
               </p>
 
               <div class="grid grid-cols-3 gap-1.5">
@@ -1273,7 +1250,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   ${renderNetworkBadge(movie.network)}
                   <span class="text-xs font-bold text-neoncyan">${escapeHtml(movie.year || '')}</span>
-                  <span class="text-xs font-bold text-neonlime">• 🍅 ${escapeHtml(movie.rtTomatometer || 'N/A')}</span>
+                  ${movie.rtTomatometer && movie.rtTomatometer !== 'N/A' ? `<span class="text-xs font-bold text-neonlime">• 🍅 ${escapeHtml(movie.rtTomatometer)}</span>` : ''}
                 </div>
                 <h2 class="text-2xl sm:text-3xl font-display font-black text-white mt-1.5">${escapeHtml(movie.title)}</h2>
               </div>
@@ -1281,7 +1258,7 @@
             </div>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${escapeHtml(movie.summary || '')}</p>
             <div class="flex flex-wrap gap-1.5">
-              ${(movie.cast || []).map(c => `<span class="px-2.5 py-1 rounded-xl bg-obsidian border border-white/10 text-xs text-slate-200">🎭 <strong>${escapeHtml(c.name)}</strong></span>`).join('')}
+              ${(movie.cast || []).map(c => `<span class="px-2.5 py-1 rounded-xl bg-obsidian border border-white/10 text-xs text-slate-200">🎬 <strong>${escapeHtml(c.name)}</strong></span>`).join('')}
             </div>
             <div class="pt-1">
               <select onchange="changeMovieStatus('${movie.id}', this.value)" class="px-3 py-1.5 rounded-xl bg-obsidian border border-neoncyan/45 text-xs font-bold text-neoncyan focus:outline-none">
@@ -1473,7 +1450,7 @@
 
       const picks = pool.filter(p => !isMovieAlreadyInVault(p.title)).slice(0, 6);
       const result = {
-        source: 'Smart Couple Movie Engine',
+        source: 'Couple Movie Engine',
         summary: `Across ${movies.length} vault movies, ${meName} and ${wifeName} gravitate toward engaging stories with strong pacing and emotional payoff.`,
         sweetSpot: ['Drama', 'Sci-Fi', 'Comedy'],
         picks
@@ -1483,7 +1460,7 @@
       renderAITasteOutput(result);
       btn.disabled = false;
       btn.innerHTML = orig;
-      showToast('AI Movie Watchlist Generated!', 'success');
+      showToast('Movie Watchlist Generated!', 'success');
     };
 
     function renderAITasteOutput(data) {
@@ -1492,7 +1469,7 @@
       const filteredPicks = (data.picks || []).filter(p => !isMovieAlreadyInVault(p.title));
       data.picks = filteredPicks;
 
-      document.getElementById('ai-taste-source-badge').textContent = data.source || 'AI Ready';
+      document.getElementById('ai-taste-source-badge').textContent = data.source || 'Ready';
       document.getElementById('ai-taste-summary-box').innerHTML = `
         <p class="text-slate-200">${escapeHtml(data.summary || '')}</p>
         <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -1531,7 +1508,14 @@
         state.lastAiTasteResult.picks = state.lastAiTasteResult.picks.filter(p => normalizeTitleKey(p.title) !== normalizeTitleKey(title));
         renderAITasteOutput(state.lastAiTasteResult);
       }
-      await createManualMovie(title);
+      try {
+        const items = await searchItunesMovies(title, 1);
+        if (items.length > 0) {
+          saveMovieObject(mapItunesMovieToCandidate(items[0], title), 'watchlist');
+          return;
+        }
+      } catch (e) {}
+      saveMovieObject({ title, genre: 'Feature Film', runtime: 120, poster: getPlaceholderPoster(title) }, 'watchlist');
     };
 
     window.openSetupModal = function () {
