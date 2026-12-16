@@ -53,15 +53,24 @@
       --obsidian: #070710;
     }
 
-    body {
+    html, body {
       background-color: var(--obsidian);
       background-image:
         radial-gradient(circle at 10% 15%, rgba(0, 245, 255, 0.09) 0%, transparent 36%),
         radial-gradient(circle at 90% 10%, rgba(255, 0, 127, 0.1) 0%, transparent 38%),
         radial-gradient(circle at 50% 92%, rgba(184, 41, 255, 0.09) 0%, transparent 45%);
       color: #f8fafc;
-      min-height: 100vh;
+      height: auto;
+      min-height: 100%;
+      max-height: none;
       overflow-x: hidden;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    main, section[id^="view-"] {
+      overflow: visible;
+      max-height: none;
     }
 
     .glass-panel {
@@ -257,16 +266,16 @@
             class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-cybercard border border-white/10 focus:border-neoncyan focus:outline-none text-xs text-white"
           />
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <select id="library-network-filter" onchange="renderLibraryGrid()" class="px-3 py-2.5 rounded-xl bg-cybercard border border-white/10 text-xs text-slate-200 focus:border-neoncyan focus:outline-none">
             <option value="all">All Networks</option>
           </select>
           <select id="library-sort-select" onchange="renderLibraryGrid()" class="px-3 py-2.5 rounded-xl bg-cybercard border border-white/10 text-xs text-slate-200 focus:border-neoncyan focus:outline-none">
             <option value="smart" selected>Sort: Smart Priority (Finish First)</option>
-            <option value="recent">Sort: Recently Updated</option>
-            <option value="rating">Sort: Highest Couple Rating</option>
-            <option value="rt">Sort: Rotten Tomatoes</option>
+            <option value="episodes">Sort: Most Episodes Watched</option>
+            <option value="watchtime">Sort: Most Binge Time</option>
             <option value="progress">Sort: Completion %</option>
+            <option value="recent">Sort: Recently Updated</option>
             <option value="alpha">Sort: A–Z</option>
           </select>
         </div>
@@ -300,7 +309,7 @@
               📡 Daily AI New Season & Cancellation Radar
             </h2>
             <p class="text-sm text-slate-300">
-              Automatically scans every 24 hours for newly released seasons/episodes, official renewal release dates, or cancellation announcements across all shows in your vault.
+              Monitors active shows, upcoming seasons, cancellations, and concluded series across your vault—highlighting what needs attention first.
             </p>
             <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-400">
               <span>Last AI Scan: <strong id="radar-last-checked" class="text-neoncyan">Never</strong></span>
@@ -318,21 +327,30 @@
           </button>
         </div>
 
-        <div id="radar-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"></div>
+        <!-- Status Filter Pills -->
+        <div class="flex flex-wrap items-center gap-2 mt-5">
+          <button onclick="setRadarFilter('active')" id="radar-filter-active" class="radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">🔥 Active / Upcoming</button>
+          <button onclick="setRadarFilter('canceled')" id="radar-filter-canceled" class="radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">🚫 Canceled</button>
+          <button onclick="setRadarFilter('ended')" id="radar-filter-ended" class="radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">🏁 Series Ended</button>
+          <button onclick="setRadarFilter('all')" id="radar-filter-all" class="radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">🌐 All Vault</button>
+        </div>
+
+        <div id="radar-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-5"></div>
+        <div id="radar-archived-container" class="mt-6 space-y-3"></div>
       </div>
     </section>
 
-    <!-- VIEW 3: COMPREHENSIVE COUPLE ANALYTICS & STATS DASHBOARD -->
+    <!-- VIEW 3: COMPREHENSIVE COUPLE ANALYTICS & WATCHED STATS DASHBOARD -->
     <section id="view-stats" class="hidden space-y-6">
       <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-neoncyan/35 space-y-6">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/10">
           <div>
-            <span class="text-xs font-bold uppercase tracking-widest text-neoncyan">Deep Binge Telemetry</span>
+            <span class="text-xs font-bold uppercase tracking-widest text-neoncyan">Watched-Behavior Telemetry</span>
             <h2 class="text-2xl font-display font-black text-white mt-0.5">
               📊 Couple & Solo Watching Analytics
             </h2>
             <p class="text-xs sm:text-sm text-slate-300">
-              Compare solo habits vs. shows watched together—top networks, top artists, completed show genres, total binge hours, and rating agreements.
+              Built around episodes & shows watched by <span class="text-neoncyan font-bold me-name">Me</span>, <span class="text-neonmagenta font-bold wife-name">Wife</span>, and <span class="text-neonlime font-bold">Together</span>—no ratings required.
             </p>
           </div>
 
@@ -352,40 +370,47 @@
           </div>
         </div>
 
+        <!-- 6 Watched-Driven KPI Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neoncyan">
-            <div class="text-[11px] text-slate-400 font-semibold">Shows Tracked</div>
+            <div class="text-[11px] text-slate-400 font-semibold">Shows Watched</div>
             <div id="kpi-shows" class="text-2xl font-display font-black text-white mt-1">0</div>
+            <div id="kpi-shows-sub" class="text-[10px] text-slate-500 mt-0.5">0 completed</div>
           </div>
           <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neonlime">
             <div class="text-[11px] text-slate-400 font-semibold">Episodes Watched</div>
             <div id="kpi-episodes" class="text-2xl font-display font-black text-neonlime mt-1">0</div>
+            <div id="kpi-episodes-sub" class="text-[10px] text-slate-500 mt-0.5">in active scope</div>
           </div>
           <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neonmagenta">
             <div class="text-[11px] text-slate-400 font-semibold">Total Binge Time</div>
             <div id="kpi-hours" class="text-xl font-display font-black text-neonmagenta mt-1">0h</div>
-            <div id="kpi-days" class="text-[10px] text-slate-500">0.0 days</div>
+            <div id="kpi-days" class="text-[10px] text-slate-500 mt-0.5">0.0 days</div>
           </div>
           <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neonyellow">
-            <div class="text-[11px] text-slate-400 font-semibold">Avg Rating (<span class="me-name">Me</span> / <span class="wife-name">Wife</span>)</div>
-            <div id="kpi-ratings" class="text-lg font-display font-black text-neonyellow mt-1">- / -</div>
+            <div class="text-[11px] text-slate-400 font-semibold">Show Overlap Rate</div>
+            <div id="kpi-overlap" class="text-2xl font-display font-black text-neonyellow mt-1">0%</div>
+            <div id="kpi-overlap-sub" class="text-[10px] text-slate-500 mt-0.5">shared watched shows</div>
           </div>
           <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neonpurple">
-            <div class="text-[11px] text-slate-400 font-semibold">Completion Rate</div>
+            <div class="text-[11px] text-slate-400 font-semibold">Episode Completion</div>
             <div id="kpi-completion" class="text-2xl font-display font-black text-neonpurple mt-1">0%</div>
+            <div id="kpi-almost-done" class="text-[10px] text-slate-500 mt-0.5">0 shows ≤3 eps left</div>
           </div>
           <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neoncyan">
             <div class="text-[11px] text-slate-400 font-semibold">#1 Top Network</div>
             <div id="kpi-top-network" class="text-sm font-extrabold text-neoncyan mt-1.5 truncate">—</div>
+            <div id="kpi-format-split" class="text-[10px] text-slate-500 mt-0.5 truncate">—</div>
           </div>
         </div>
 
+        <!-- Row 1: Networks by Episodes & Networks by Shows (Capped Top 7 + Other) -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h3 class="text-sm font-bold text-neoncyan">Most Watched Networks (by Episodes)</h3>
-                <p class="text-xs text-slate-400">Ranked by total episodes watched in scope</p>
+                <h3 class="text-sm font-bold text-neoncyan">Top Networks (by Watched Episodes)</h3>
+                <p class="text-xs text-slate-400">Top 7 + Other • Hover for watch hours</p>
               </div>
               <i data-lucide="tv-2" class="w-4 h-4 text-neoncyan"></i>
             </div>
@@ -397,8 +422,8 @@
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h3 class="text-sm font-bold text-neonpurple">Most Watched Networks (by Shows)</h3>
-                <p class="text-xs text-slate-400">Counts 1 per show regardless of episode count</p>
+                <h3 class="text-sm font-bold text-neonpurple">Top Networks (by Watched Shows)</h3>
+                <p class="text-xs text-slate-400">Counts 1 per show regardless of episode length</p>
               </div>
               <i data-lucide="layers" class="w-4 h-4 text-neonpurple"></i>
             </div>
@@ -408,12 +433,13 @@
           </div>
         </div>
 
+        <!-- Row 2: Specific Sub-Genres & Formats (Watched Shows) + Top 10 Cast -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h3 class="text-sm font-bold text-neonmagenta">Favorite Show Types & Genres (Completed Shows)</h3>
-                <p class="text-xs text-slate-400">Counts completed shows only (not episode totals)</p>
+                <h3 class="text-sm font-bold text-neonmagenta">Watched Sub-Genres & Formats</h3>
+                <p class="text-xs text-slate-400">Weighted by watched shows & 30m vs 45–60m runtime</p>
               </div>
               <i data-lucide="pie-chart" class="w-4 h-4 text-neonmagenta"></i>
             </div>
@@ -425,8 +451,8 @@
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h3 class="text-sm font-bold text-neonyellow">Top 10 Most-Watched Artists & Cast</h3>
-                <p class="text-xs text-slate-400">Ranked by number of shows in vault for active scope</p>
+                <h3 class="text-sm font-bold text-neonyellow">Top 10 Most-Watched Cast & Artists</h3>
+                <p class="text-xs text-slate-400">Ranked by shows watched in active scope</p>
               </div>
               <i data-lucide="users" class="w-4 h-4 text-neonyellow"></i>
             </div>
@@ -436,11 +462,12 @@
           </div>
         </div>
 
+        <!-- Row 3: True Solo vs Together Breakdown & Watch Momentum Summary -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-6 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <div class="mb-3">
-              <h3 class="text-sm font-bold text-neonlime">Me vs. Wife vs. Watched Together</h3>
-              <p class="text-xs text-slate-400">Episodes watched by you, your wife, or together</p>
+              <h3 class="text-sm font-bold text-neonlime">True Solo vs. Watched Together</h3>
+              <p class="text-xs text-slate-400">Separates solo watches from shared couple episodes</p>
             </div>
             <div class="relative h-64 w-full">
               <canvas id="chart-couple-compare"></canvas>
@@ -451,12 +478,12 @@
             <div class="flex items-center justify-between gap-2">
               <div>
                 <h3 class="text-sm font-bold text-neonyellow flex items-center gap-2">
-                  <i data-lucide="trophy" class="w-4 h-4"></i> Couple Rating Highlights, Sync & Splits
+                  <i data-lucide="flame" class="w-4 h-4"></i> Watch Momentum & Shared Highlights
                 </h3>
-                <p class="text-xs text-slate-400 mt-0.5">Taste agreement, top consensus picks & score splits</p>
+                <p class="text-xs text-slate-400 mt-0.5">Shows watched together, nearly finished & top binge counts</p>
               </div>
               <span id="couple-sync-badge" class="px-2.5 py-1 rounded-full bg-neonlime/15 border border-neonlime/40 text-neonlime text-[11px] font-extrabold whitespace-nowrap">
-                Taste Sync: —
+                Overlap: —
               </span>
             </div>
             <div id="stats-leaderboard-list" class="space-y-2.5 overflow-y-auto max-h-60 pr-1"></div>
@@ -470,35 +497,37 @@
       <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-neonpurple/45">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10">
           <div>
-            <span class="text-xs font-bold uppercase tracking-widest text-neonmagenta">AI Relationship Binge Engine</span>
+            <span class="text-xs font-bold uppercase tracking-widest text-neonmagenta">Watched-History Binge Engine</span>
             <h2 class="text-2xl font-display font-black text-white mt-1">
               🧠 AI Taste DNA & Smart Watchlist Generator
             </h2>
             <p class="text-sm text-slate-300 mt-1">
-              Analyzes how <span class="text-neoncyan font-bold me-name">Me</span> and <span class="text-neonmagenta font-bold wife-name">Wife</span> rate shows and curates personalized future picks with network logos & RT scores.
+              Analyzes what <span class="text-neoncyan font-bold me-name">Me</span>, <span class="text-neonmagenta font-bold wife-name">Wife</span>, and <span class="text-neonlime font-bold">Together</span> actually watch across networks, sub-genres, and runtimes—even without ratings.
             </p>
           </div>
-          <button
-            onclick="runAITasteGenerator()"
-            id="run-ai-taste-btn"
-            class="btn-neon-gradient px-6 py-3.5 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2 shrink-0 cursor-pointer"
-          >
-            <i data-lucide="brain-circuit" class="w-4 h-4"></i>
-            <span>✨ Analyze Our Taste & Generate Watchlist</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              onclick="runAITasteGenerator(true)"
+              id="run-ai-taste-btn"
+              class="btn-neon-gradient px-6 py-3.5 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+              <span>✨ Analyze Taste & Refresh Picks</span>
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
           <div class="lg:col-span-5 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-            <h3 class="text-sm font-bold text-neoncyan mb-1">Couple Genre Taste Radar</h3>
-            <p class="text-xs text-slate-400 mb-3">Weighted by each partner's 1–10 ratings</p>
+            <h3 class="text-sm font-bold text-neoncyan mb-1">Sub-Genre & Format Affinity</h3>
+            <p class="text-xs text-slate-400 mb-3">Weighted by watched shows & episodes (excludes raw Drama/Comedy spikes)</p>
             <div class="relative h-64 w-full">
               <canvas id="chart-taste-radar"></canvas>
             </div>
           </div>
 
           <div class="lg:col-span-7 bg-obsidian/80 rounded-2xl p-6 border border-white/10 space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-base font-bold text-white flex items-center gap-2">
                 <i data-lucide="heart-pulse" class="w-4 h-4 text-neonmagenta"></i> Couple Viewing Chemistry
               </h3>
@@ -506,20 +535,21 @@
                 AI Ready
               </span>
             </div>
+            <div id="ai-chemistry-badges" class="flex flex-wrap gap-2"></div>
             <div id="ai-taste-summary-box" class="space-y-3 text-sm text-slate-300 leading-relaxed">
               <div class="p-4 rounded-xl bg-white/5 border border-white/10">
-                Click <strong class="text-neoncyan">"✨ Analyze Our Taste & Generate Watchlist"</strong> to generate a custom couple compatibility breakdown and tailored future recommendations!
+                Click <strong class="text-neoncyan">"✨ Analyze Taste & Refresh Picks"</strong> to generate a fresh watched-history breakdown and 6 new show recommendations!
               </div>
             </div>
           </div>
         </div>
 
         <div class="mt-8 pt-6 border-t border-white/10">
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h3 class="text-lg font-display font-bold text-white flex items-center gap-2">
               <span class="text-neonlime">🔮</span> Recommended Future Watchlist
             </h3>
-            <span class="text-xs text-slate-400">1-Click imports full show, poster, network logo & episode guide</span>
+            <span class="text-xs text-slate-400">Excludes shows already in your vault & previously suggested picks</span>
           </div>
           <div id="ai-picks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </div>
@@ -570,7 +600,7 @@
           <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-xs text-neoncyan hover:underline font-semibold">Get Free Key ↗</a>
         </div>
         <p class="text-xs text-slate-400">
-          Powers daily Google Search grounding to check if new seasons have release dates, if shows were canceled, Rotten Tomatoes scores, and couple taste analysis.
+          Powers daily Google Search grounding via <code>gemini-3.5-flash-lite</code> to check new season release dates, cancellations, RT scores, and watched-history recommendations.
         </p>
         <input id="cfg-gemini-key" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white focus:border-neonpurple focus:outline-none" />
       </div>
@@ -621,8 +651,11 @@
       SHOWS: 'neonstream_v2_shows',
       SETTINGS: 'neonstream_v2_settings',
       RADAR_LAST_RUN: 'neonstream_v2_radar_last_run',
-      AI_TASTE_CACHE: 'neonstream_v2_ai_taste'
+      AI_TASTE_CACHE: 'neonstream_v2_ai_taste',
+      AI_SEEN_PICKS: 'neonstream_v2_ai_seen_picks'
     };
+
+    const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
     const EMBEDDED_FIREBASE_CONFIG = {
       apiKey: "AIzaSyCFojVj4wdd8FXqHwLi9qiRed7LZRT72hQ",
@@ -643,7 +676,9 @@
       activeLogger: 'together',
       activeView: 'library',
       libraryFilter: 'all',
+      radarFilter: 'active',
       statsScope: 'all',
+      aiLensIndex: 0,
       selectedShowId: null,
       firebaseConnected: false,
       db: null,
@@ -675,6 +710,31 @@
         if (candidateTvmazeId && Number(s.tvmazeId) === Number(candidateTvmazeId)) return true;
         return targetKey && normalizeTitleKey(s.title) === targetKey;
       });
+    }
+
+    function getSeenPickSet() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(STORAGE_KEYS.AI_SEEN_PICKS) || '[]'));
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function addSeenPicks(titles = []) {
+      const set = getSeenPickSet();
+      titles.forEach(t => {
+        const k = normalizeTitleKey(t);
+        if (k) set.add(k);
+      });
+      localStorage.setItem(STORAGE_KEYS.AI_SEEN_PICKS, JSON.stringify(Array.from(set).slice(-120)));
+    }
+
+    function groupTopNWithOther(entries, topN = 7, otherLabel = 'Other') {
+      if (!entries || entries.length <= topN) return entries || [];
+      const top = entries.slice(0, topN);
+      const restSum = entries.slice(topN).reduce((acc, item) => acc + Number(item[1] || 0), 0);
+      if (restSum > 0) top.push([otherLabel, restSum]);
+      return top;
     }
 
     function getNetworkBrandInfo(networkName) {
@@ -983,6 +1043,7 @@
         btn.classList.add('bg-neonpurple/25', 'text-white', 'glow-purple');
         updateTasteRadarChart();
       }
+      window.scrollTo({ top: document.documentElement.scrollTop || 0, behavior: 'instant' });
       lucide.createIcons();
     };
 
@@ -1197,7 +1258,7 @@
       if (!apiKey) return null;
 
       try {
-        const prompt = `Search the web for the TV show "${title}" (${year || ''}) and return ONLY a valid JSON object (no markdown fences) with these exact keys:
+        const prompt = `Search the web for the TV show "${title}" (${year || ''}, current TVmaze status: ${tvStatus || 'unknown'}) and return ONLY a valid JSON object (no markdown fences) with these exact keys:
 {
   "rtTomatometer": "e.g. 95% or N/A",
   "rtAudience": "e.g. 88% or N/A",
@@ -1214,7 +1275,7 @@
   }
 }`;
 
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1239,7 +1300,17 @@
     }
 
     function buildFallbackRadarInfo(tvStatus, seasonCount) {
-      if (tvStatus === 'Ended') {
+      const lower = String(tvStatus || '').toLowerCase();
+      if (lower.includes('cancel')) {
+        return {
+          code: 'CANCELED',
+          headline: `Canceled (${seasonCount} Seasons)`,
+          releaseDate: 'Canceled',
+          newsSnippet: 'Series was canceled and will not continue with a new season.',
+          checkedAt: Date.now()
+        };
+      }
+      if (lower === 'ended') {
         return {
           code: 'ENDED',
           headline: `Series Concluded (${seasonCount} Seasons)`,
@@ -1252,7 +1323,7 @@
         code: 'RUNNING',
         headline: `Active Series (${seasonCount} Seasons Available)`,
         releaseDate: 'Monitoring Next Season',
-        newsSnippet: 'Series is active. Daily AI Radar monitors for new season dates or renewal news.',
+        newsSnippet: 'Series is active. Daily AI Radar monitors for new season dates, renewals, or cancellations.',
         checkedAt: Date.now()
       };
     }
@@ -1388,56 +1459,113 @@
       showToast(msg, 'success');
     };
 
+    window.setRadarFilter = function (filterKey) {
+      state.radarFilter = filterKey;
+      renderRadarView();
+    };
+
     function renderRadarView() {
       const grid = document.getElementById('radar-cards-grid');
+      const archivedBox = document.getElementById('radar-archived-container');
       const shows = Object.values(state.shows);
+
+      document.querySelectorAll('.radar-filter-btn').forEach(btn => {
+        btn.className = 'radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-white/10 bg-obsidian/80 text-slate-400 hover:text-white transition cursor-pointer';
+      });
+      const activeBtn = document.getElementById(`radar-filter-${state.radarFilter}`);
+      if (activeBtn) {
+        activeBtn.className = 'radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-neonyellow bg-neonyellow/20 text-neonyellow transition cursor-pointer';
+      }
 
       if (shows.length === 0) {
         grid.innerHTML = `<div class="col-span-full p-8 text-center text-sm text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">Add shows to your vault to monitor new seasons, premiere dates, and cancellations!</div>`;
+        archivedBox.innerHTML = '';
         return;
       }
 
-      const priority = { NEW_SEASON: 1, RENEWED: 2, CANCELED: 3, RUNNING: 4, ENDED: 5 };
-      shows.sort((a, b) => (priority[a.radarInfo?.code] || 9) - (priority[b.radarInfo?.code] || 9));
-
-      grid.innerHTML = shows.map(show => {
+      const enriched = shows.map(show => {
         const info = show.radarInfo || buildFallbackRadarInfo(show.tvStatus, show.seasons?.length || 1);
-        const badgeStyle = getRadarCodeBadge(info.code);
-        const checkedTime = info.checkedAt ? new Date(info.checkedAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Pending';
+        return { show, info };
+      });
 
-        return `
-          <div class="bg-obsidian/90 rounded-2xl p-4 border border-white/10 hover:border-neonyellow/50 transition flex gap-4 items-start">
-            <img src="${show.poster || getPlaceholderPoster(show.title)}" onerror="this.src='${getPlaceholderPoster(show.title)}'" class="w-16 h-24 object-cover rounded-xl shrink-0 border border-white/10" />
-            <div class="flex-1 min-w-0 space-y-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h4 class="text-base font-extrabold text-white truncate">${escapeHtml(show.title)}</h4>
-                ${renderNetworkBadge(show.network)}
-              </div>
+      const activeItems = enriched.filter(x => ['NEW_SEASON', 'RENEWED', 'RUNNING'].includes(x.info.code));
+      const canceledItems = enriched.filter(x => x.info.code === 'CANCELED');
+      const endedItems = enriched.filter(x => x.info.code === 'ENDED');
 
-              <div class="flex flex-wrap items-center gap-2">
-                ${badgeStyle}
-                <span class="text-xs font-bold text-neoncyan">📅 ${escapeHtml(info.releaseDate || 'TBA')}</span>
-              </div>
+      const priority = { NEW_SEASON: 1, RENEWED: 2, RUNNING: 3, CANCELED: 4, ENDED: 5 };
+      const sortByPriority = (a, b) => (priority[a.info.code] || 9) - (priority[b.info.code] || 9);
 
-              <p class="text-xs font-semibold text-white">${escapeHtml(info.headline || '')}</p>
-              <p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(info.newsSnippet || '')}</p>
+      let mainList = [];
+      if (state.radarFilter === 'active') mainList = activeItems.sort(sortByPriority);
+      else if (state.radarFilter === 'canceled') mainList = canceledItems.sort(sortByPriority);
+      else if (state.radarFilter === 'ended') mainList = endedItems.sort(sortByPriority);
+      else mainList = enriched.sort(sortByPriority);
 
-              <div class="pt-1 flex items-center justify-between text-[11px] text-slate-500">
-                <span>${show.seasons?.length || 0} Seasons in Vault • Checked: ${checkedTime}</span>
-                <button onclick="openShowDetailModal('${show.id}')" class="text-neoncyan hover:underline font-bold cursor-pointer">Open Episodes →</button>
+      if (mainList.length === 0) {
+        grid.innerHTML = `<div class="col-span-full p-6 text-center text-xs text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">No shows match the "${state.radarFilter}" filter yet. Try switching filters or running a fresh AI scan.</div>`;
+      } else {
+        grid.innerHTML = mainList.map(({ show, info }) => {
+          const badgeStyle = getRadarCodeBadge(info.code);
+          const checkedTime = info.checkedAt ? new Date(info.checkedAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Pending';
+
+          return `
+            <div class="bg-obsidian/90 rounded-2xl p-3.5 border border-white/10 hover:border-neonyellow/50 transition flex gap-3.5 items-start">
+              <img src="${show.poster || getPlaceholderPoster(show.title)}" onerror="this.src='${getPlaceholderPoster(show.title)}'" class="w-14 h-20 object-cover rounded-xl shrink-0 border border-white/10" />
+              <div class="flex-1 min-w-0 space-y-1">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="text-sm font-extrabold text-white truncate">${escapeHtml(show.title)}</h4>
+                  ${renderNetworkBadge(show.network)}
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${badgeStyle}
+                  <span class="text-[11px] font-bold text-neoncyan">📅 ${escapeHtml(info.releaseDate || 'TBA')}</span>
+                </div>
+
+                <p class="text-xs font-semibold text-white truncate">${escapeHtml(info.headline || '')}</p>
+                <p class="text-[11px] text-slate-400 line-clamp-2 leading-snug">${escapeHtml(info.newsSnippet || '')}</p>
+
+                <div class="pt-1 flex items-center justify-between text-[10px] text-slate-500">
+                  <span>${show.seasons?.length || 0}S • ${checkedTime}</span>
+                  <button onclick="openShowDetailModal('${show.id}')" class="text-neoncyan hover:underline font-bold cursor-pointer">Episodes →</button>
+                </div>
               </div>
             </div>
-          </div>
+          `;
+        }).join('');
+      }
+
+      if (state.radarFilter === 'active' && (canceledItems.length > 0 || endedItems.length > 0)) {
+        archivedBox.innerHTML = `
+          <details class="bg-obsidian/70 rounded-2xl border border-white/10 overflow-hidden">
+            <summary class="px-4 py-3 text-xs font-bold text-slate-300 cursor-pointer hover:bg-white/5 flex items-center justify-between">
+              <span>📦 Concluded & Canceled Shows (${canceledItems.length} Canceled • ${endedItems.length} Series Ended)</span>
+              <span class="text-neoncyan">Expand / Collapse</span>
+            </summary>
+            <div class="p-4 border-t border-white/10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${[...canceledItems, ...endedItems].map(({ show, info }) => `
+                <div class="p-3 rounded-xl bg-cybercard/80 border border-white/10 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-white truncate">${escapeHtml(show.title)}</div>
+                    <div class="mt-1">${getRadarCodeBadge(info.code)}</div>
+                  </div>
+                  <button onclick="openShowDetailModal('${show.id}')" class="text-[11px] text-neoncyan font-bold hover:underline shrink-0 cursor-pointer">View</button>
+                </div>
+              `).join('')}
+            </div>
+          </details>
         `;
-      }).join('');
+      } else {
+        archivedBox.innerHTML = '';
+      }
     }
 
     function getRadarCodeBadge(code) {
-      if (code === 'NEW_SEASON') return `<span class="px-2.5 py-0.5 rounded-full bg-neonlime/20 border border-neonlime text-neonlime text-[10px] font-black uppercase">🎉 NEW SEASON OUT</span>`;
-      if (code === 'RENEWED') return `<span class="px-2.5 py-0.5 rounded-full bg-neoncyan/20 border border-neoncyan text-neoncyan text-[10px] font-black uppercase">✨ RENEWED</span>`;
-      if (code === 'CANCELED') return `<span class="px-2.5 py-0.5 rounded-full bg-neonmagenta/20 border border-neonmagenta text-neonmagenta text-[10px] font-black uppercase">🚫 CANCELED</span>`;
-      if (code === 'ENDED') return `<span class="px-2.5 py-0.5 rounded-full bg-slate-700/50 border border-slate-500 text-slate-300 text-[10px] font-black uppercase">🏁 SERIES ENDED</span>`;
-      return `<span class="px-2.5 py-0.5 rounded-full bg-neonyellow/15 border border-neonyellow/60 text-neonyellow text-[10px] font-black uppercase">📡 RUNNING</span>`;
+      if (code === 'NEW_SEASON') return `<span class="px-2 py-0.5 rounded-full bg-neonlime/20 border border-neonlime text-neonlime text-[10px] font-black uppercase">🎉 NEW SEASON</span>`;
+      if (code === 'RENEWED') return `<span class="px-2 py-0.5 rounded-full bg-neoncyan/20 border border-neoncyan text-neoncyan text-[10px] font-black uppercase">✨ RENEWED</span>`;
+      if (code === 'CANCELED') return `<span class="px-2 py-0.5 rounded-full bg-neonmagenta/20 border border-neonmagenta text-neonmagenta text-[10px] font-black uppercase">🚫 CANCELED</span>`;
+      if (code === 'ENDED') return `<span class="px-2 py-0.5 rounded-full bg-slate-700/50 border border-slate-500 text-slate-300 text-[10px] font-black uppercase">🏁 ENDED</span>`;
+      return `<span class="px-2 py-0.5 rounded-full bg-neonyellow/15 border border-neonyellow/60 text-neonyellow text-[10px] font-black uppercase">📡 RUNNING</span>`;
     }
 
     function populateNetworkFilterDropdown() {
@@ -1518,9 +1646,9 @@
           }
           return (b.updatedAt || b.addedAt || 0) - (a.updatedAt || a.addedAt || 0);
         }
+        if (sortBy === 'episodes') return getShowProgress(b).watched - getShowProgress(a).watched;
+        if (sortBy === 'watchtime') return getShowProgress(b).watchedMinutes - getShowProgress(a).watchedMinutes;
         if (sortBy === 'alpha') return a.title.localeCompare(b.title);
-        if (sortBy === 'rating') return getCoupleAvgRating(b) - getCoupleAvgRating(a);
-        if (sortBy === 'rt') return (parseInt(b.rtTomatometer) || 0) - (parseInt(a.rtTomatometer) || 0);
         if (sortBy === 'progress') return getShowProgress(b).percent - getShowProgress(a).percent;
         return (b.updatedAt || b.addedAt || 0) - (a.updatedAt || a.addedAt || 0);
       });
@@ -1670,13 +1798,6 @@
       });
       const percent = total > 0 ? Math.round((watched / total) * 100) : 0;
       return { total, watched, watchedMinutes, percent };
-    }
-
-    function getCoupleAvgRating(show) {
-      const m = Number(show.ratings?.me || 0);
-      const w = Number(show.ratings?.wife || 0);
-      if (m && w) return (m + w) / 2;
-      return m || w || 0;
     }
 
     function applyWatchedFlagToEpisode(ep, logger) {
@@ -2119,6 +2240,14 @@
       renderStatsDashboard();
     };
 
+    function isShowWatchedInScope(show, scope) {
+      const prog = getShowProgress(show);
+      if (scope === 'together') return Boolean(show.watchedBy?.together) || (show.seasons || []).some(s => (s.episodes || []).some(e => e.watchedBy?.together));
+      if (scope === 'me') return Boolean(show.watchedBy?.me) || (show.seasons || []).some(s => (s.episodes || []).some(e => e.watchedBy?.me));
+      if (scope === 'wife') return Boolean(show.watchedBy?.wife) || (show.seasons || []).some(s => (s.episodes || []).some(e => e.watchedBy?.wife));
+      return prog.watched > 0 || Boolean(show.watchedBy?.me || show.watchedBy?.wife || show.watchedBy?.together);
+    }
+
     function renderStatsDashboard() {
       const scope = state.statsScope;
       document.querySelectorAll('.stats-scope-btn').forEach(b => {
@@ -2131,41 +2260,45 @@
       }
 
       const allShows = Object.values(state.shows);
-      const scopedShows = allShows.filter(s => {
-        if (scope === 'together') return s.watchedBy?.together;
-        if (scope === 'me') return s.watchedBy?.me;
-        if (scope === 'wife') return s.watchedBy?.wife;
-        return true;
-      });
+      const scopedShows = allShows.filter(s => isShowWatchedInScope(s, scope));
 
       let totalEpisodesWatched = 0;
       let totalEpisodesAll = 0;
       let totalMinutes = 0;
-      let meRatings = [];
-      let wifeRatings = [];
+      let completedInScope = 0;
+      let almostDoneCount = 0;
+      let shortFormatShows = 0;
+      let longFormatShows = 0;
+
       const networkEpisodeCounts = {};
+      const networkMinutesCounts = {};
       const networkShowCounts = {};
-      const completedGenreShowCounts = {};
+      const watchedGenreCounts = {};
       const artistShowCounts = {};
 
-      let epCountMe = 0;
-      let epCountWife = 0;
-      let epCountTogether = 0;
+      let soloMeEps = 0;
+      let soloWifeEps = 0;
+      let togetherEps = 0;
+
+      let meWatchedShows = new Set();
+      let wifeWatchedShows = new Set();
 
       allShows.forEach(s => {
+        const hasMe = Boolean(s.watchedBy?.me) || (s.seasons || []).some(sec => (sec.episodes || []).some(ep => ep.watchedBy?.me));
+        const hasWife = Boolean(s.watchedBy?.wife) || (s.seasons || []).some(sec => (sec.episodes || []).some(ep => ep.watchedBy?.wife));
+        if (hasMe) meWatchedShows.add(s.id);
+        if (hasWife) wifeWatchedShows.add(s.id);
+
         (s.seasons || []).forEach(sec => {
           (sec.episodes || []).forEach(ep => {
-            const isTogetherEp = Boolean(ep.watchedBy?.together);
-            const isMeEp = Boolean(ep.watchedBy?.me);
-            const isWifeEp = Boolean(ep.watchedBy?.wife);
-
-            if (isTogetherEp) {
-              epCountTogether++;
-              epCountMe++;
-              epCountWife++;
+            const isTogether = Boolean(ep.watchedBy?.together);
+            const isMe = Boolean(ep.watchedBy?.me);
+            const isWife = Boolean(ep.watchedBy?.wife);
+            if (isTogether) {
+              togetherEps++;
             } else {
-              if (isMeEp) epCountMe++;
-              if (isWifeEp) epCountWife++;
+              if (isMe) soloMeEps++;
+              if (isWife) soloWifeEps++;
             }
           });
         });
@@ -2175,7 +2308,20 @@
         const net = s.network || 'Other';
         networkShowCounts[net] = (networkShowCounts[net] || 0) + 1;
 
+        const avgRt = Number(s.avgRuntime || 45);
+        if (avgRt <= 35) shortFormatShows++;
+        else longFormatShows++;
+
+        const prog = getShowProgress(s);
+        const remaining = Math.max(0, prog.total - prog.watched);
+        if (s.status === 'completed' || (prog.total > 0 && prog.watched === prog.total)) {
+          completedInScope++;
+        } else if (prog.total > 0 && remaining > 0 && remaining <= 3) {
+          almostDoneCount++;
+        }
+
         let showWatchedEps = 0;
+        let showMinutes = 0;
         (s.seasons || []).forEach(sec => {
           (sec.episodes || []).forEach(ep => {
             totalEpisodesAll++;
@@ -2188,71 +2334,77 @@
             if (matched) {
               totalEpisodesWatched++;
               showWatchedEps++;
-              totalMinutes += Number(ep.runtime || s.avgRuntime || 45);
+              const mins = Number(ep.runtime || s.avgRuntime || 45);
+              totalMinutes += mins;
+              showMinutes += mins;
             }
           });
         });
 
         networkEpisodeCounts[net] = (networkEpisodeCounts[net] || 0) + showWatchedEps;
+        networkMinutesCounts[net] = (networkMinutesCounts[net] || 0) + showMinutes;
 
-        if (s.status === 'completed') {
-          const typesAndGenres = (s.genres && s.genres.length) ? s.genres : [s.type || 'Drama'];
-          typesAndGenres.forEach(g => {
-            completedGenreShowCounts[g] = (completedGenreShowCounts[g] || 0) + 1;
-          });
-        }
+        const specificGenres = (s.genres || []).filter(g => !['Drama', 'Comedy'].includes(g));
+        const tagSource = specificGenres.length ? specificGenres : ((s.genres && s.genres.length) ? s.genres : [s.type || 'Series']);
+        tagSource.forEach(g => {
+          watchedGenreCounts[g] = (watchedGenreCounts[g] || 0) + 1;
+        });
 
         (s.cast || []).forEach(c => {
           if (c?.name) {
             artistShowCounts[c.name] = (artistShowCounts[c.name] || 0) + 1;
           }
         });
-
-        if (s.ratings?.me > 0) meRatings.push(Number(s.ratings.me));
-        if (s.ratings?.wife > 0) wifeRatings.push(Number(s.ratings.wife));
       });
 
       const hours = Math.round(totalMinutes / 60);
       const days = (hours / 24).toFixed(1);
-      const avgMe = meRatings.length ? (meRatings.reduce((a, b) => a + b, 0) / meRatings.length).toFixed(1) : '-';
-      const avgWife = wifeRatings.length ? (wifeRatings.reduce((a, b) => a + b, 0) / wifeRatings.length).toFixed(1) : '-';
       const compPct = totalEpisodesAll > 0 ? Math.round((totalEpisodesWatched / totalEpisodesAll) * 100) : 0;
+
+      const unionShows = new Set([...meWatchedShows, ...wifeWatchedShows]);
+      const sharedShowsCount = Array.from(meWatchedShows).filter(id => wifeWatchedShows.has(id)).length;
+      const overlapPct = unionShows.size > 0 ? Math.round((sharedShowsCount / unionShows.size) * 100) : 0;
 
       const sortedNetworksByEps = Object.entries(networkEpisodeCounts).sort((a, b) => b[1] - a[1]);
       const sortedNetworksByShows = Object.entries(networkShowCounts).sort((a, b) => b[1] - a[1]);
-      const sortedCompletedGenres = Object.entries(completedGenreShowCounts).sort((a, b) => b[1] - a[1]);
+      const sortedWatchedGenres = Object.entries(watchedGenreCounts).sort((a, b) => b[1] - a[1]);
       const sortedTopArtists = Object.entries(artistShowCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
       const topNetwork = sortedNetworksByShows.length
-        ? `${sortedNetworksByShows[0][0]} (${sortedNetworksByShows[0][1]} shows)`
+        ? `${sortedNetworksByShows[0][0]} (${sortedNetworksByShows[0][1]})`
         : '—';
 
       document.getElementById('kpi-shows').textContent = scopedShows.length;
+      document.getElementById('kpi-shows-sub').textContent = `${completedInScope} completed`;
       document.getElementById('kpi-episodes').textContent = totalEpisodesWatched;
       document.getElementById('kpi-hours').textContent = `${hours}h`;
       document.getElementById('kpi-days').textContent = `${days} full days`;
-      document.getElementById('kpi-ratings').textContent = `${avgMe} / ${avgWife}`;
+      document.getElementById('kpi-overlap').textContent = `${overlapPct}%`;
+      document.getElementById('kpi-overlap-sub').textContent = `${sharedShowsCount}/${unionShows.size} shows`;
       document.getElementById('kpi-completion').textContent = `${compPct}%`;
+      document.getElementById('kpi-almost-done').textContent = `${almostDoneCount} shows ≤3 eps left`;
       document.getElementById('kpi-top-network').textContent = topNetwork;
+      document.getElementById('kpi-format-split').textContent = `${shortFormatShows} short (≤35m) • ${longFormatShows} long`;
 
       renderStatsCharts(
         sortedNetworksByEps,
+        networkMinutesCounts,
         sortedNetworksByShows,
-        sortedCompletedGenres,
+        sortedWatchedGenres,
         sortedTopArtists,
-        epCountMe,
-        epCountWife,
-        epCountTogether
+        soloMeEps,
+        soloWifeEps,
+        togetherEps
       );
-      renderCoupleRatingLeaderboard(allShows);
+      renderWatchHighlightsList(allShows, sharedShowsCount, unionShows.size, overlapPct);
     }
 
-    function renderStatsCharts(sortedNetworksByEps, sortedNetworksByShows, sortedCompletedGenres, sortedTopArtists, epMe, epWife, epTogether) {
-      const neonPalette = ['#00f5ff', '#ff007f', '#39ff14', '#ffe600', '#b829ff', '#ff6b00', '#00ffa3'];
+    function renderStatsCharts(sortedNetworksByEps, networkMinutesCounts, sortedNetworksByShows, sortedWatchedGenres, sortedTopArtists, soloMe, soloWife, togetherEps) {
+      const neonPalette = ['#00f5ff', '#ff007f', '#39ff14', '#ffe600', '#b829ff', '#ff6b00', '#00ffa3', '#64748b'];
 
       const netCtx = document.getElementById('chart-networks');
       if (state.charts.networks) state.charts.networks.destroy();
-      const topNetsEps = sortedNetworksByEps.slice(0, 7);
+      const topNetsEps = groupTopNWithOther(sortedNetworksByEps, 7, 'Other Networks');
       state.charts.networks = new Chart(netCtx, {
         type: 'bar',
         data: {
@@ -2267,7 +2419,18 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                afterLabel: (ctx) => {
+                  const netLabel = ctx.label;
+                  const mins = networkMinutesCounts[netLabel] || 0;
+                  return mins ? `Watch Time: ${Math.round(mins / 60)}h (${mins.toLocaleString()}m)` : '';
+                }
+              }
+            }
+          },
           scales: {
             x: { ticks: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
             y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
@@ -2277,13 +2440,13 @@
 
       const netShowsCtx = document.getElementById('chart-networks-shows');
       if (state.charts.networksShows) state.charts.networksShows.destroy();
-      const topNetsShows = sortedNetworksByShows.slice(0, 7);
+      const topNetsShows = groupTopNWithOther(sortedNetworksByShows, 7, 'Other Networks');
       state.charts.networksShows = new Chart(netShowsCtx, {
         type: 'bar',
         data: {
           labels: topNetsShows.map(x => x[0]),
           datasets: [{
-            label: 'Shows Count',
+            label: 'Shows Watched',
             data: topNetsShows.map(x => x[1]),
             backgroundColor: '#b829ff',
             borderRadius: 8
@@ -2302,13 +2465,13 @@
 
       const genCtx = document.getElementById('chart-genres');
       if (state.charts.genres) state.charts.genres.destroy();
-      const topGenres = sortedCompletedGenres.slice(0, 7);
+      const topGenres = groupTopNWithOther(sortedWatchedGenres, 7, 'Other Genres');
       state.charts.genres = new Chart(genCtx, {
         type: 'doughnut',
         data: {
-          labels: topGenres.length ? topGenres.map(x => x[0]) : ['No Completed Shows Yet'],
+          labels: topGenres.length ? topGenres.map(x => x[0]) : ['No Watched Shows Yet'],
           datasets: [{
-            label: 'Completed Shows',
+            label: 'Watched Shows',
             data: topGenres.length ? topGenres.map(x => x[1]) : [1],
             backgroundColor: topGenres.length ? neonPalette : ['#334155'],
             borderColor: '#070710',
@@ -2331,7 +2494,7 @@
         data: {
           labels: sortedTopArtists.length ? sortedTopArtists.map(x => x[0]) : ['No Cast Data'],
           datasets: [{
-            label: 'Shows in Vault',
+            label: 'Shows Watched',
             data: sortedTopArtists.length ? sortedTopArtists.map(x => x[1]) : [0],
             backgroundColor: '#ffe600',
             borderRadius: 8
@@ -2355,10 +2518,10 @@
       state.charts.coupleCompare = new Chart(cmpCtx, {
         type: 'bar',
         data: {
-          labels: [`👤 ${meName}`, `💖 ${wifeName}`, '💑 Watched Together'],
+          labels: [`👤 ${meName} Solo`, `💖 ${wifeName} Solo`, '💑 Watched Together'],
           datasets: [{
-            label: 'Episodes Watched',
-            data: [epMe, epWife, epTogether],
+            label: 'Episodes',
+            data: [soloMe, soloWife, togetherEps],
             backgroundColor: ['#00f5ff', '#ff007f', '#39ff14'],
             borderRadius: 10
           }]
@@ -2376,50 +2539,47 @@
       });
     }
 
-    function renderCoupleRatingLeaderboard(shows) {
+    function renderWatchHighlightsList(shows, sharedCount, unionCount, overlapPct) {
       const container = document.getElementById('stats-leaderboard-list');
       const syncBadge = document.getElementById('couple-sync-badge');
-      const { meName, wifeName } = state.settings;
 
-      const bothRated = shows.filter(s => Number(s.ratings?.me) > 0 && Number(s.ratings?.wife) > 0);
       if (syncBadge) {
-        if (bothRated.length > 0) {
-          const avgDiff = bothRated.reduce((acc, s) => acc + Math.abs(Number(s.ratings.me) - Number(s.ratings.wife)), 0) / bothRated.length;
-          const syncPct = Math.max(0, Math.min(100, Math.round((1 - avgDiff / 9) * 100)));
-          syncBadge.textContent = `Taste Sync: ${syncPct}% (${bothRated.length} shared)`;
-        } else {
-          syncBadge.textContent = 'Taste Sync: —';
-        }
+        syncBadge.textContent = unionCount > 0
+          ? `Overlap: ${overlapPct}% (${sharedCount}/${unionCount})`
+          : 'Overlap: —';
       }
 
-      const rated = shows.filter(s => (s.ratings?.me > 0) || (s.ratings?.wife > 0))
-        .sort((a, b) => getCoupleAvgRating(b) - getCoupleAvgRating(a));
+      const rankedByWatched = shows
+        .map(s => ({ show: s, prog: getShowProgress(s) }))
+        .filter(item => item.prog.watched > 0)
+        .sort((a, b) => b.prog.watched - a.prog.watched)
+        .slice(0, 6);
 
-      if (rated.length === 0) {
-        container.innerHTML = `<div class="p-4 rounded-xl bg-white/5 text-xs text-slate-400">Rate some shows (1–10 ★) to unlock your Couple Rating Leaderboard & Disagreement Tracker!</div>`;
+      if (rankedByWatched.length === 0) {
+        container.innerHTML = `<div class="p-4 rounded-xl bg-white/5 text-xs text-slate-400">Mark episodes or seasons as watched to see your top binge counts, shared couple picks & almost-finished shows!</div>`;
         return;
       }
 
-      container.innerHTML = rated.slice(0, 6).map(s => {
-        const m = Number(s.ratings?.me || 0);
-        const w = Number(s.ratings?.wife || 0);
-        const diff = (m && w) ? Math.abs(m - w) : 0;
-        const badge = diff >= 3
-          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-neonmagenta/20 text-neonmagenta font-bold">⚡ ${diff}pt Split!</span>`
-          : (m >= 8 && w >= 8)
-            ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-neonlime/20 text-neonlime font-bold">💎 Couple Gold</span>`
-            : '';
+      container.innerHTML = rankedByWatched.map(({ show, prog }) => {
+        const isShared = Boolean(show.watchedBy?.together) || ((Boolean(show.watchedBy?.me) && Boolean(show.watchedBy?.wife)));
+        const rem = Math.max(0, prog.total - prog.watched);
+        const tag = rem > 0 && rem <= 3
+          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 font-bold">🔥 ${rem} ep left</span>`
+          : isShared
+            ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-neonlime/20 text-neonlime font-bold">💑 Shared</span>`
+            : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-neoncyan/15 text-neoncyan font-bold">${prog.percent}%</span>`;
 
         return `
-          <div class="p-2.5 rounded-xl bg-cybercard/90 border border-white/10 flex items-center justify-between gap-2">
+          <div onclick="openShowDetailModal('${show.id}')" class="p-2.5 rounded-xl bg-cybercard/90 border border-white/10 hover:border-neoncyan/50 flex items-center justify-between gap-2 cursor-pointer transition">
             <div class="min-w-0">
-              <div class="text-xs font-bold text-white truncate">${escapeHtml(s.title)}</div>
+              <div class="text-xs font-bold text-white truncate">${escapeHtml(show.title)}</div>
               <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
-                <span class="text-neoncyan">👤 ${escapeHtml(meName)}: <strong>${m || '-'}</strong></span>
-                <span class="text-neonmagenta">💖 ${escapeHtml(wifeName)}: <strong>${w || '-'}</strong></span>
+                <span class="text-neonlime font-bold">${prog.watched}/${prog.total} eps</span>
+                <span>• ${Math.round(prog.watchedMinutes / 60)}h</span>
+                <span>• ${escapeHtml(show.network || 'Streaming')}</span>
               </div>
             </div>
-            ${badge}
+            ${tag}
           </div>
         `;
       }).join('');
@@ -2430,21 +2590,27 @@
       if (!ctx) return;
 
       const shows = Object.values(state.shows);
-      const genresSet = new Set(['Drama', 'Sci-Fi', 'Comedy', 'Thriller', 'Crime', 'Mystery']);
-      const meScores = {};
-      const wifeScores = {};
+      const subGenreScoresMe = {};
+      const subGenreScoresWife = {};
+      const candidateGenres = new Set(['Sci-Fi', 'Thriller', 'Crime', 'Mystery', 'Animation', 'Action', 'Adventure']);
 
       shows.forEach(s => {
-        const m = Number(s.ratings?.me || (s.watchedBy?.me ? 7 : 0));
-        const w = Number(s.ratings?.wife || (s.watchedBy?.wife ? 7 : 0));
-        (s.genres || []).forEach(g => {
-          genresSet.add(g);
-          if (m > 0) meScores[g] = (meScores[g] || 0) + m;
-          if (w > 0) wifeScores[g] = (wifeScores[g] || 0) + w;
+        const prog = getShowProgress(s);
+        const weight = Math.max(1, Math.min(20, Math.round(prog.watched / 5) || (prog.watched > 0 ? 2 : 1)));
+        const meActive = Boolean(s.watchedBy?.me || s.watchedBy?.together);
+        const wifeActive = Boolean(s.watchedBy?.wife || s.watchedBy?.together);
+
+        const filtered = (s.genres || []).filter(g => !['Drama', 'Comedy'].includes(g));
+        const tags = filtered.length ? filtered : [s.type || 'Series'];
+
+        tags.forEach(g => {
+          candidateGenres.add(g);
+          if (meActive) subGenreScoresMe[g] = (subGenreScoresMe[g] || 0) + weight;
+          if (wifeActive) subGenreScoresWife[g] = (subGenreScoresWife[g] || 0) + weight;
         });
       });
 
-      const labels = Array.from(genresSet).slice(0, 7);
+      const labels = Array.from(candidateGenres).slice(0, 7);
       if (state.charts.tasteRadar) state.charts.tasteRadar.destroy();
 
       state.charts.tasteRadar = new Chart(ctx, {
@@ -2453,15 +2619,15 @@
           labels,
           datasets: [
             {
-              label: state.settings.meName,
-              data: labels.map(l => meScores[l] || 0),
+              label: `${state.settings.meName} (Watched)`,
+              data: labels.map(l => subGenreScoresMe[l] || 0),
               borderColor: '#00f5ff',
               backgroundColor: 'rgba(0, 245, 255, 0.2)',
               pointBackgroundColor: '#00f5ff'
             },
             {
-              label: state.settings.wifeName,
-              data: labels.map(l => wifeScores[l] || 0),
+              label: `${state.settings.wifeName} (Watched)`,
+              data: labels.map(l => subGenreScoresWife[l] || 0),
               borderColor: '#ff007f',
               backgroundColor: 'rgba(255, 0, 127, 0.2)',
               pointBackgroundColor: '#ff007f'
@@ -2486,52 +2652,104 @@
       });
     }
 
-    window.runAITasteGenerator = async function () {
+    function computeWatchedChemistryMetrics(shows) {
+      let togetherShows = 0;
+      let meOnlyShows = 0;
+      let wifeOnlyShows = 0;
+      const networkCounts = {};
+      const genreCounts = {};
+
+      shows.forEach(s => {
+        const prog = getShowProgress(s);
+        const isTogether = Boolean(s.watchedBy?.together);
+        const isMe = Boolean(s.watchedBy?.me);
+        const isWife = Boolean(s.watchedBy?.wife);
+
+        if (isTogether) togetherShows++;
+        else if (isMe && !isWife) meOnlyShows++;
+        else if (isWife && !isMe) wifeOnlyShows++;
+
+        if (prog.watched > 0 || isMe || isWife || isTogether) {
+          if (s.network) networkCounts[s.network] = (networkCounts[s.network] || 0) + 1;
+          (s.genres || []).filter(g => !['Drama', 'Comedy'].includes(g)).forEach(g => {
+            genreCounts[g] = (genreCounts[g] || 0) + 1;
+          });
+        }
+      });
+
+      const topNet = Object.entries(networkCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Multi-Platform';
+      const topGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+      const ratioLabel = `${togetherShows} Together • ${meOnlyShows} ${state.settings.meName} • ${wifeOnlyShows} ${state.settings.wifeName}`;
+
+      return { togetherShows, meOnlyShows, wifeOnlyShows, topNet, topGenres, ratioLabel };
+    }
+
+    window.runAITasteGenerator = async function (forceFresh = true) {
       const shows = Object.values(state.shows);
       if (shows.length === 0) {
-        showToast('Add & rate at least 1–2 shows first!', 'info');
+        showToast('Add shows to your vault first!', 'info');
         return;
       }
 
       const btn = document.getElementById('run-ai-taste-btn');
       const orig = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = `<span>🧠 Analyzing Couple DNA...</span>`;
+      btn.innerHTML = `<span>🧠 Analyzing Watched DNA...</span>`;
 
       updateTasteRadarChart();
       const { meName, wifeName, geminiKey } = state.settings;
+      const lenses = [
+        'Shared Binge DNA & Sub-Genre Sweet Spot',
+        'Solo vs. Together Watching Contrast',
+        'Network & Runtime Pacing Patterns',
+        'Fresh Hidden Gems Beyond Current Vault'
+      ];
+      const activeLens = lenses[state.aiLensIndex % lenses.length];
+      state.aiLensIndex++;
+
+      const excludeTitles = shows.map(s => s.title);
+      const seenSet = getSeenPickSet();
+      const chemistry = computeWatchedChemistryMetrics(shows);
       let result = null;
 
       if (geminiKey && geminiKey.trim()) {
         try {
-          const compactShows = shows.map(s => ({
-            title: s.title,
-            network: s.network,
-            genres: s.genres,
-            meRating: s.ratings?.me || 'unrated',
-            wifeRating: s.ratings?.wife || 'unrated',
-            watchedBy: s.watchedBy
-          }));
+          const topWatchedSummary = shows
+            .map(s => ({
+              title: s.title,
+              network: s.network,
+              genres: s.genres,
+              avgRuntime: s.avgRuntime,
+              watchedEps: getShowProgress(s).watched,
+              status: s.status,
+              watchedBy: s.watchedBy
+            }))
+            .sort((a, b) => b.watchedEps - a.watchedEps)
+            .slice(0, 30);
 
-          const prompt = `Analyze this married couple's TV show history (${meName} and ${wifeName}): ${JSON.stringify(compactShows)}.
-Return ONLY a valid JSON object:
+          const prompt = `You are a TV recommendation engine for ${meName} and ${wifeName}. Base your analysis on their WATCHED episodes, show counts, networks, sub-genres, and runtimes (ratings are optional).
+Analytical Lens for this run: "${activeLens}" (nonce: ${Date.now()}).
+Top watched shows sample (out of ${shows.length} total vault shows): ${JSON.stringify(topWatchedSummary)}.
+STRICT EXCLUSION LIST — DO NOT RECOMMEND ANY OF THESE TITLES: ${JSON.stringify(excludeTitles.slice(0, 150))}.
+
+Return ONLY valid JSON (no markdown fences):
 {
-  "source": "Gemini 2.5 Flash AI",
-  "summary": "2-3 sentences analyzing what ${meName} loves, what ${wifeName} loves, and their shared sweet spot.",
-  "sweetSpot": ["Genre/Vibe 1", "Genre/Vibe 2", "Genre/Vibe 3"],
+  "source": "Gemini 3.5 Flash-Lite • ${activeLens}",
+  "summary": "2-3 sentences tailored to ${meName}, ${wifeName}, and their watched shows under lens '${activeLens}'.",
+  "sweetSpot": ["Sub-Genre/Vibe 1", "Sub-Genre/Vibe 2", "Sub-Genre/Vibe 3"],
   "picks": [
     {
-      "title": "Show Name not in their list",
-      "network": "Netflix or Apple TV+ or HBO etc",
-      "type": "e.g. Sci-Fi Thriller",
-      "rtScore": "95%",
-      "match": "98% Couple Match",
-      "why": "1 concise sentence why both will love it"
+      "title": "Unique Show Title not in exclusion list",
+      "network": "Netflix or Apple TV+ or HBO or Hulu or FX",
+      "type": "e.g. Thriller / Mystery",
+      "rtScore": "94%",
+      "match": "97% Watch Match",
+      "why": "1 concise sentence tied to what they watch"
     }
   ]
-} (Include 6 picks).`;
+} (Provide 8 distinct candidate shows).`;
 
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey.trim())}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(geminiKey.trim())}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2545,53 +2763,75 @@ Return ONLY a valid JSON object:
           const sIdx = cleaned.indexOf('{');
           const eIdx = cleaned.lastIndexOf('}');
           if (sIdx !== -1 && eIdx !== -1) {
-            result = JSON.parse(cleaned.slice(sIdx, eIdx + 1));
+            const parsed = JSON.parse(cleaned.slice(sIdx, eIdx + 1));
+            const uniquePicks = (parsed.picks || [])
+              .filter(p => p?.title && !isShowAlreadyInVault(p.title) && (!forceFresh || !seenSet.has(normalizeTitleKey(p.title))))
+              .slice(0, 6);
+            result = {
+              source: parsed.source || `Gemini 3.5 Flash-Lite • ${activeLens}`,
+              summary: parsed.summary,
+              sweetSpot: parsed.sweetSpot || chemistry.topGenres,
+              chemistryBadges: [
+                `Top Network: ${chemistry.topNet}`,
+                `Mix: ${chemistry.ratioLabel}`,
+                `Lens: ${activeLens}`
+              ],
+              picks: uniquePicks
+            };
           }
         } catch (err) {
           console.warn('Gemini taste fallback:', err);
         }
       }
 
-      if (!result) {
-        result = buildLocalCoupleTasteAnalysis(shows);
+      if (!result || !result.picks || result.picks.length === 0) {
+        result = buildLocalCoupleTasteAnalysis(shows, chemistry, activeLens, forceFresh ? seenSet : new Set());
       }
 
+      addSeenPicks(result.picks.map(p => p.title));
       localStorage.setItem(STORAGE_KEYS.AI_TASTE_CACHE, JSON.stringify(result));
       renderAITasteOutput(result);
       btn.disabled = false;
       btn.innerHTML = orig;
-      showToast('AI Taste Profile & Watchlist Generated!', 'success');
+      showToast('Fresh Taste Analysis & 6 Watchlist Picks Ready!', 'success');
     };
 
-    function buildLocalCoupleTasteAnalysis(shows) {
+    function buildLocalCoupleTasteAnalysis(shows, chemistry, activeLens, seenSet) {
       const { meName, wifeName } = state.settings;
-      const genreTally = {};
-      shows.forEach(s => {
-        const score = getCoupleAvgRating(s) || 7;
-        (s.genres || ['Drama']).forEach(g => {
-          genreTally[g] = (genreTally[g] || 0) + score;
-        });
-      });
-      const topGenres = Object.entries(genreTally).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
-      if (topGenres.length === 0) topGenres.push('Drama', 'Thriller', 'Sci-Fi');
+      const topGenres = chemistry.topGenres.length ? chemistry.topGenres : ['Thriller', 'Mystery', 'Sci-Fi'];
 
       const pool = [
-        { title: 'Severance', network: 'Apple TV+', type: 'Sci-Fi Mystery Thriller', genres: ['Sci-Fi', 'Thriller', 'Drama'], rtScore: '97%', match: '98% Couple Match', why: 'Razor-sharp corporate mystery that sparks endless post-episode theories for both partners.' },
-        { title: 'The White Lotus', network: 'HBO', type: 'Dark Comedy Drama', genres: ['Drama', 'Comedy', 'Mystery'], rtScore: '93%', match: '96% Couple Match', why: 'Lavish resort whodunit packed with wicked humor and unforgettable characters.' },
-        { title: 'Silo', network: 'Apple TV+', type: 'Dystopian Sci-Fi', genres: ['Sci-Fi', 'Drama', 'Mystery'], rtScore: '92%', match: '95% Couple Match', why: 'Claustrophobic underground conspiracy with relentless cliffhangers.' },
-        { title: 'Shrinking', network: 'Apple TV+', type: 'Heartfelt Comedy', genres: ['Comedy', 'Drama'], rtScore: '94%', match: '95% Couple Match', why: 'Warm, hilarious, and emotionally resonant—ideal for an uplifting couple binge.' },
-        { title: 'Only Murders in the Building', network: 'Hulu', type: 'Cozy Crime Comedy', genres: ['Comedy', 'Crime', 'Mystery'], rtScore: '97%', match: '97% Couple Match', why: 'Playful murder-mystery charm with effortless comedic chemistry.' },
-        { title: 'Slow Horses', network: 'Apple TV+', type: 'Espionage Thriller', genres: ['Thriller', 'Crime', 'Drama'], rtScore: '98%', match: '94% Couple Match', why: 'Witty, brisk British spy drama with stellar performances.' },
-        { title: 'The Bear', network: 'FX', type: 'High-Stakes Drama', genres: ['Drama', 'Comedy'], rtScore: '96%', match: '96% Couple Match', why: 'Electric pacing, phenomenal acting, and deeply rewarding character growth.' },
-        { title: 'Dark Matter', network: 'Apple TV+', type: 'Sci-Fi Thriller', genres: ['Sci-Fi', 'Thriller', 'Drama'], rtScore: '82%', match: '94% Couple Match', why: 'Mind-bending multiverse chase with high emotional stakes.' }
+        { title: 'Severance', network: 'Apple TV+', type: 'Sci-Fi / Mystery', rtScore: '97%', match: '98% Watch Match', why: 'High-concept mystery with tight pacing that rewards shared episode-by-episode watching.' },
+        { title: 'The White Lotus', network: 'HBO', type: 'Dark Comedy / Mystery', rtScore: '93%', match: '96% Watch Match', why: 'Sharp ensemble dynamics and weekly twists that keep both viewers hooked.' },
+        { title: 'Silo', network: 'Apple TV+', type: 'Sci-Fi / Thriller', rtScore: '92%', match: '95% Watch Match', why: 'Propulsive underground world-building with steady season-long momentum.' },
+        { title: 'Shrinking', network: 'Apple TV+', type: 'Comedy / Drama', rtScore: '94%', match: '95% Watch Match', why: 'Fast, warm 30-minute episodes that pair easily alongside heavier dramas.' },
+        { title: 'Only Murders in the Building', network: 'Hulu', type: 'Crime / Mystery', rtScore: '97%', match: '97% Watch Match', why: 'Playful whodunit tone and brisk episodes tailored for easy shared nights.' },
+        { title: 'Slow Horses', network: 'Apple TV+', type: 'Espionage / Thriller', rtScore: '98%', match: '95% Watch Match', why: 'Snappy spy thrillers with dry wit and zero filler.' },
+        { title: 'The Bear', network: 'FX', type: 'Drama / Thriller', rtScore: '96%', match: '96% Watch Match', why: 'Intense, kinetic storytelling with standout performances.' },
+        { title: 'Dark Matter', network: 'Apple TV+', type: 'Sci-Fi / Thriller', rtScore: '82%', match: '94% Watch Match', why: 'Bingeable alternate-reality thriller built around high-stakes choices.' },
+        { title: 'Pachinko', network: 'Apple TV+', type: 'Historical / Saga', rtScore: '97%', match: '95% Watch Match', why: 'Sweeping multi-generational drama with rich character arcs.' },
+        { title: 'For All Mankind', network: 'Apple TV+', type: 'Alternate History / Sci-Fi', rtScore: '90%', match: '94% Watch Match', why: 'Alternate-timeline space race drama with big season leaps.' },
+        { title: 'Task', network: 'HBO', type: 'Crime / Thriller', rtScore: '92%', match: '93% Watch Match', why: 'Gritty investigative tension with character-driven stakes.' },
+        { title: 'Platonic', network: 'Apple TV+', type: 'Comedy', rtScore: '91%', match: '93% Watch Match', why: 'Easygoing, banter-heavy comedy that fits quick evening watch slots.' }
       ];
 
-      const picks = pool.filter(p => !isShowAlreadyInVault(p.title)).slice(0, 6);
+      let candidates = pool.filter(p => !isShowAlreadyInVault(p.title) && !seenSet.has(normalizeTitleKey(p.title)));
+      if (candidates.length < 6) {
+        candidates = pool.filter(p => !isShowAlreadyInVault(p.title));
+      }
+
+      const picks = candidates.slice(0, 6);
+      const totalWatchedEps = shows.reduce((sum, s) => sum + getShowProgress(s).watched, 0);
 
       return {
-        source: 'Smart Couple Taste Engine',
-        summary: `Across ${shows.length} vault shows, ${meName} and ${wifeName} consistently reward high-craft ${topGenres.join(', ')} storytelling. Your shared sweet spot blends gripping plot momentum with strong character chemistry—shows that spark conversation long after the credits roll.`,
+        source: `Watched DNA Engine • ${activeLens}`,
+        summary: `Across ${shows.length} vault shows (${totalWatchedEps.toLocaleString()} episodes logged), ${meName} and ${wifeName} gravitate toward ${topGenres.join(', ')} on platforms like ${chemistry.topNet}. Focus (${activeLens}): balancing solo catches (${chemistry.meOnlyShows + chemistry.wifeOnlyShows}) with shared episodes (${chemistry.togetherShows} together shows).`,
         sweetSpot: topGenres,
+        chemistryBadges: [
+          `Top Network: ${chemistry.topNet}`,
+          `Mix: ${chemistry.ratioLabel}`,
+          `Lens: ${activeLens}`
+        ],
         picks
       };
     }
@@ -2599,43 +2839,60 @@ Return ONLY a valid JSON object:
     function renderAITasteOutput(data) {
       if (!data) return;
       state.lastAiTasteResult = data;
-      const filteredPicks = (data.picks || []).filter(p => !isShowAlreadyInVault(p.title));
+      const filteredPicks = (data.picks || []).filter(p => !isShowAlreadyInVault(p.title)).slice(0, 6);
       data.picks = filteredPicks;
 
       document.getElementById('ai-taste-source-badge').textContent = data.source || 'AI Ready';
+
+      const badgesContainer = document.getElementById('ai-chemistry-badges');
+      if (badgesContainer) {
+        const badges = data.chemistryBadges || [];
+        badgesContainer.innerHTML = badges.map(b =>
+          `<span class="px-2.5 py-1 rounded-xl bg-white/5 border border-white/15 text-[11px] font-bold text-slate-200">${escapeHtml(b)}</span>`
+        ).join('');
+      }
+
       document.getElementById('ai-taste-summary-box').innerHTML = `
         <p class="text-slate-200">${escapeHtml(data.summary || '')}</p>
         <div class="flex flex-wrap items-center gap-2 pt-1">
-          <span class="text-xs font-bold text-slate-400">Shared Couple Sweet Spot:</span>
+          <span class="text-xs font-bold text-slate-400">Watched Sub-Genre Sweet Spot:</span>
           ${(data.sweetSpot || []).map(g => `<span class="px-3 py-1 rounded-full bg-neoncyan/15 border border-neoncyan/45 text-neoncyan text-xs font-bold">${escapeHtml(g)}</span>`).join('')}
         </div>
       `;
 
-      document.getElementById('ai-picks-grid').innerHTML = filteredPicks.map(p => `
-        <div class="bg-obsidian/95 rounded-2xl p-4 border border-white/10 hover:border-neonlime/60 transition flex flex-col justify-between gap-3">
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="px-2.5 py-0.5 rounded-full bg-neonlime/15 border border-neonlime/45 text-neonlime text-[10px] font-black">
-                ${escapeHtml(p.match || '96% Match')}
-              </span>
-              <span class="text-xs font-bold text-white">🍅 ${escapeHtml(p.rtScore || '92%')}</span>
+      document.getElementById('ai-picks-grid').innerHTML = filteredPicks.map(p => {
+        const safePoster = getPlaceholderPoster(p.title);
+        return `
+          <div class="bg-obsidian/95 rounded-2xl p-4 border border-white/10 hover:border-neonlime/60 transition flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-neonlime/15 border border-neonlime/45 text-neonlime text-[10px] font-black">
+                  ${escapeHtml(p.match || '96% Watch Match')}
+                </span>
+                <span class="text-xs font-bold text-white">🍅 ${escapeHtml(p.rtScore || '92%')}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <img src="${safePoster}" alt="${escapeHtml(p.title)}" class="w-10 h-14 object-cover rounded-lg border border-white/10 shrink-0" />
+                <div class="min-w-0">
+                  <h4 class="text-base font-extrabold text-white truncate">${escapeHtml(p.title)}</h4>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    ${renderNetworkBadge(p.network)}
+                    <span class="text-[11px] text-neonmagenta font-semibold truncate">${escapeHtml(p.type || '')}</span>
+                  </div>
+                </div>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(p.why || '')}</p>
             </div>
-            <h4 class="text-base font-extrabold text-white">${escapeHtml(p.title)}</h4>
-            <div class="flex items-center gap-2">
-              ${renderNetworkBadge(p.network)}
-              <span class="text-[11px] text-neonmagenta font-semibold">${escapeHtml(p.type || '')}</span>
-            </div>
-            <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(p.why || '')}</p>
-          </div>
 
-          <button
-            onclick="importRecommendedPick('${escapeHtml(p.title)}')"
-            class="w-full py-2.5 px-3 rounded-xl bg-neonpurple/20 hover:bg-neonpurple hover:text-white border border-neonpurple/50 text-neonpurple text-xs font-bold transition cursor-pointer"
-          >
-            + Import Show, Poster & Episodes to Watchlist
-          </button>
-        </div>
-      `).join('');
+            <button
+              onclick="importRecommendedPick('${escapeHtml(p.title)}')"
+              class="w-full py-2.5 px-3 rounded-xl bg-neonpurple/20 hover:bg-neonpurple hover:text-white border border-neonpurple/50 text-neonpurple text-xs font-bold transition cursor-pointer"
+            >
+              + Import Show, Poster & Episodes to Watchlist
+            </button>
+          </div>
+        `;
+      }).join('');
     }
 
     window.importRecommendedPick = async function (title) {
