@@ -879,14 +879,17 @@
       });
     }
 
-    function mapItunesMovieToCandidate(m, fallbackTitle) {
+  function mapItunesMovieToCandidate(m, fallbackTitle) {
       const title = m.trackName || fallbackTitle;
-      const poster = m.artworkUrl100
-        ? m.artworkUrl100.replace('100x100bb', '600x900bb').replace(/^http:/, 'https:')
+      const rawArt = m.artworkUrl600 || m.artworkUrl100 || '';
+      const poster = rawArt
+        ? rawArt.replace(/\/\d+x\d+bb\.(jpg|png|webp)/i, '/600x900bb.$1').replace('100x100bb', '600x900bb').replace(/^http:/, 'https:')
         : getPlaceholderPoster(title);
       const year = m.releaseDate ? m.releaseDate.slice(0, 4) : '';
       const genre = m.primaryGenreName || 'Feature Film';
-      const runtime = m.trackTimeMillis ? Math.max(1, Math.round(m.trackTimeMillis / 60000)) : 120;
+      const runtime = typeof m.trackTimeMillis === 'number' && m.trackTimeMillis > 0
+        ? Math.max(1, Math.round(m.trackTimeMillis / 60000))
+        : null;
       const summary = m.longDescription || m.shortDescription || `${title}${year ? ` (${year})` : ''} in your Couple Movie Vault.`;
       const artist = m.artistName || '';
       return { title, poster, year, genre, runtime, summary, artist, cast: [], source: 'iTunes' };
@@ -1097,7 +1100,7 @@
       document.getElementById('movie-search-results-drawer').classList.add('hidden');
     };
 
-    function saveMovieObject(base, initialMode = 'watching', customId = null) {
+   function saveMovieObject(base, initialMode = 'watching', customId = null) {
       const id = customId || `movie_${normalizeTitleKey(base.title)}_${base.year || 'movie'}`;
       const isWatchlist = initialMode === 'watchlist';
       const genresList = Array.isArray(base.genres) && base.genres.length
@@ -1111,7 +1114,7 @@
         network: base.network || base.genre || 'Streaming',
         type: base.type || base.genre || 'Feature Film',
         genres: genresList,
-        runtime: Number(base.runtime || 120),
+        runtime: typeof base.runtime === 'number' && base.runtime > 0 ? Number(base.runtime) : null,
         poster: base.poster || getPlaceholderPoster(base.title),
         summary: base.summary || `${base.title} in your Couple Movie Vault.`,
         cast: Array.isArray(base.cast) && base.cast.length
@@ -1119,11 +1122,7 @@
           : (base.artist ? [{ name: base.artist, character: '' }] : []),
         rtTomatometer: base.rtTomatometer || 'N/A',
         status: isWatchlist ? 'watchlist' : 'watching',
-        watchedBy: {
-          me: !isWatchlist && (state.activeLogger === 'me' || state.activeLogger === 'together'),
-          wife: !isWatchlist && (state.activeLogger === 'wife' || state.activeLogger === 'together'),
-          together: !isWatchlist && state.activeLogger === 'together'
-        },
+        watchedBy: { me: false, wife: false, together: false },
         ratings: { me: 0, wife: 0 },
         addedAt: Date.now(),
         updatedAt: Date.now()
@@ -1175,7 +1174,7 @@
     }
 
     function getSmartPriorityRank(movie) {
-      const isWatched = movie.status === 'completed' || movie.watchedBy?.me || movie.watchedBy?.wife || movie.watchedBy?.together;
+      const isWatched = movie.status === 'completed';
       if (movie.status === 'watching' && !isWatched) return 1;
       if (movie.status === 'watchlist') return 2;
       return 3;
@@ -1226,20 +1225,23 @@
       grid.innerHTML = list.map(m => createMovieCardHTML(m)).join('');
     };
 
-    function createMovieCardHTML(movie) {
+function createMovieCardHTML(movie) {
       const { meName, wifeName } = state.settings;
       const castNames = (movie.cast || []).slice(0, 3).map(c => c.name).join(', ') || 'Details inside';
-      const isWatched = movie.status === 'completed' || movie.watchedBy?.me || movie.watchedBy?.wife || movie.watchedBy?.together;
+      const isWatched = movie.status === 'completed';
       const pct = isWatched ? 100 : 0;
+      const runtimeLabel = movie.runtime ? `${movie.runtime} min` : 'Runtime N/A';
 
       return `
         <article class="glass-panel rounded-3xl overflow-hidden border border-white/10 hover:border-neoncyan/65 transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1 shadow-xl">
           <div>
             <div class="relative h-56 overflow-hidden bg-slate-950 cursor-pointer" onclick="openMovieDetailModal('${movie.id}')">
               <img
-                src="${movie.poster || getPlaceholderPoster(movie.title)}"
+                src="${escapeHtml(movie.poster || getPlaceholderPoster(movie.title))}"
+                data-fallback="${escapeHtml(getPlaceholderPoster(movie.title))}"
                 alt="${escapeHtml(movie.title)}"
-                onerror="this.src='${getPlaceholderPoster(movie.title)}'"
+                referrerpolicy="no-referrer"
+                onerror="this.onerror=null;this.src=this.dataset.fallback"
                 class="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-90"
               />
               <div class="absolute inset-0 bg-gradient-to-t from-cybercard via-cybercard/40 to-transparent"></div>
@@ -1257,7 +1259,7 @@
               </div>
 
               <div class="absolute bottom-3 left-4 right-4">
-                <span class="text-[11px] font-bold text-neoncyan">${escapeHtml(movie.year || '')}${movie.year ? ' • ' : ''}${movie.runtime || 120} min</span>
+                <span class="text-[11px] font-bold text-neoncyan">${escapeHtml(movie.year || '')}${movie.year ? ' • ' : ''}${runtimeLabel}</span>
                 <h3 class="text-lg font-extrabold text-white truncate mt-0.5 group-hover:text-neoncyan transition">
                   ${escapeHtml(movie.title)}
                 </h3>
@@ -1302,7 +1304,7 @@
 
               <div class="space-y-1.5 pt-0.5">
                 <div class="flex items-center justify-between text-xs">
-                  <span class="text-slate-400 font-medium">${isWatched ? 'Watched' : 'Unwatched'} • ${movie.runtime || 120}m</span>
+                  <span class="text-slate-400 font-medium">${isWatched ? 'Watched' : 'Queued'} • ${runtimeLabel}</span>
                   <span class="font-display font-bold text-neoncyan">${pct}%</span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-obsidian overflow-hidden border border-white/5">
