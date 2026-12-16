@@ -242,9 +242,6 @@
       <button onclick="switchMainView('ai')" id="nav-ai" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-neonpurple/40 text-neonpurple flex items-center gap-2 cursor-pointer">
         <span>🧠 AI Taste & Picks</span>
       </button>
-      <a href="movies.html" id="nav-movies" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-neonmagenta/50 text-neonmagenta hover:bg-neonmagenta/15 flex items-center gap-2 cursor-pointer bg-cybercard/85">
-        <span>🎬 Movies</span>
-      </a>
     </nav>
 
     <!-- VIEW 1: SHOW LIBRARY GRID -->
@@ -335,7 +332,7 @@
               📊 Couple & Solo Watching Analytics
             </h2>
             <p class="text-xs sm:text-sm text-slate-300">
-              Compare solo habits vs. shows watched together—top networks, favorite genres, total binge hours, and rating agreements.
+              Compare solo habits vs. shows watched together—top networks, top artists, completed show genres, total binge hours, and rating agreements.
             </p>
           </div>
 
@@ -387,8 +384,8 @@
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h3 class="text-sm font-bold text-neoncyan">Most Watched Networks & Streaming Apps</h3>
-                <p class="text-xs text-slate-400">Ranked by episodes watched & shows tracked</p>
+                <h3 class="text-sm font-bold text-neoncyan">Most Watched Networks (by Episodes)</h3>
+                <p class="text-xs text-slate-400">Ranked by total episodes watched in scope</p>
               </div>
               <i data-lucide="tv-2" class="w-4 h-4 text-neoncyan"></i>
             </div>
@@ -400,13 +397,41 @@
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h3 class="text-sm font-bold text-neonmagenta">Favorite Show Types & Genres</h3>
-                <p class="text-xs text-slate-400">Distribution across Drama, Sci-Fi, Comedy, Thriller & more</p>
+                <h3 class="text-sm font-bold text-neonpurple">Most Watched Networks (by Shows)</h3>
+                <p class="text-xs text-slate-400">Counts 1 per show regardless of episode count</p>
+              </div>
+              <i data-lucide="layers" class="w-4 h-4 text-neonpurple"></i>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="chart-networks-shows"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-neonmagenta">Favorite Show Types & Genres (Completed Shows)</h3>
+                <p class="text-xs text-slate-400">Counts completed shows only (not episode totals)</p>
               </div>
               <i data-lucide="pie-chart" class="w-4 h-4 text-neonmagenta"></i>
             </div>
             <div class="relative h-64 w-full">
               <canvas id="chart-genres"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-neonyellow">Top 10 Most-Watched Artists & Cast</h3>
+                <p class="text-xs text-slate-400">Ranked by number of shows in vault for active scope</p>
+              </div>
+              <i data-lucide="users" class="w-4 h-4 text-neonyellow"></i>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="chart-top-artists"></canvas>
             </div>
           </div>
         </div>
@@ -415,7 +440,7 @@
           <div class="lg:col-span-6 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <div class="mb-3">
               <h3 class="text-sm font-bold text-neonlime">Me vs. Wife vs. Watched Together</h3>
-              <p class="text-xs text-slate-400">Episodes logged solo vs. shared binge sessions</p>
+              <p class="text-xs text-slate-400">Episodes watched by you, your wife, or together</p>
             </div>
             <div class="relative h-64 w-full">
               <canvas id="chart-couple-compare"></canvas>
@@ -423,11 +448,16 @@
           </div>
 
           <div class="lg:col-span-6 bg-obsidian/80 rounded-2xl p-5 border border-white/10 flex flex-col justify-between space-y-4">
-            <div>
-              <h3 class="text-sm font-bold text-neonyellow flex items-center gap-2">
-                <i data-lucide="trophy" class="w-4 h-4"></i> Couple Rating Highlights & Disagreements
-              </h3>
-              <p class="text-xs text-slate-400 mt-0.5">Your highest consensus favorites & biggest score splits</p>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-neonyellow flex items-center gap-2">
+                  <i data-lucide="trophy" class="w-4 h-4"></i> Couple Rating Highlights, Sync & Splits
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">Taste agreement, top consensus picks & score splits</p>
+              </div>
+              <span id="couple-sync-badge" class="px-2.5 py-1 rounded-full bg-neonlime/15 border border-neonlime/40 text-neonlime text-[11px] font-extrabold whitespace-nowrap">
+                Taste Sync: —
+              </span>
             </div>
             <div id="stats-leaderboard-list" class="space-y-2.5 overflow-y-auto max-h-60 pr-1"></div>
           </div>
@@ -627,7 +657,9 @@
       },
       charts: {
         networks: null,
+        networksShows: null,
         genres: null,
+        topArtists: null,
         coupleCompare: null,
         tasteRadar: null
       }
@@ -827,8 +859,8 @@
     function initFirebaseSync() {
       try {
         let raw = state.settings.firebaseConfig.trim()
-          .replace(/[\u201c\u201d]/g, '"')
-          .replace(/[\u2018\u2019]/g, "'");
+          .replace(/[“”]/g, '"')
+          .replace(/[‘’]/g, "'");
         const start = raw.indexOf('{');
         const end = raw.lastIndexOf('}');
         if (start !== -1 && end !== -1) raw = raw.slice(start, end + 1);
@@ -916,7 +948,6 @@
       if (filter) state.libraryFilter = filter;
 
       document.querySelectorAll('.main-nav-btn').forEach(btn => {
-        if (btn.id === 'nav-movies') return;
         btn.classList.remove('bg-neoncyan/20', 'text-neoncyan', 'glow-cyan', 'bg-neonmagenta/20', 'text-neonmagenta', 'glow-magenta', 'bg-neonlime/20', 'text-neonlime', 'glow-lime', 'bg-neonpurple/25', 'text-white', 'glow-purple', 'bg-neonyellow/20', 'text-neonyellow', 'glow-yellow');
         btn.classList.add('bg-cybercard/85');
       });
@@ -1062,6 +1093,7 @@
 
         const seasons = Object.values(seasonsMap).sort((a, b) => a.seasonNumber - b.seasonNumber);
         const cast = (showData._embedded?.cast || []).slice(0, 8).map(c => ({
+          personId: c.person?.id || null,
           name: c.person?.name || 'Actor',
           character: c.character?.name || '',
           image: c.person?.image?.medium || ''
@@ -1086,7 +1118,7 @@
           avgRuntime: showData.averageRuntime || showData.runtime || 45,
           poster: showData.image?.original || showData.image?.medium || getPlaceholderPoster(showData.name),
           summary: stripHtml(showData.summary || aiEnrichment?.summary || 'No synopsis available.'),
-          cast: cast.length ? cast : (aiEnrichment?.cast || []).map(n => ({ name: n, character: '', image: '' })),
+          cast: cast.length ? cast : (aiEnrichment?.cast || []).map(n => ({ personId: null, name: n, character: '', image: '' })),
           rtTomatometer: aiEnrichment?.rtTomatometer || (showData.rating?.average ? `${Math.round(showData.rating.average * 10)}%` : 'N/A'),
           rtAudience: aiEnrichment?.rtAudience || (showData.rating?.average ? `${Math.min(99, Math.round(showData.rating.average * 9.7))}%` : 'N/A'),
           status: isWatchlist ? 'watchlist' : (existing?.status || 'watching'),
@@ -1129,7 +1161,7 @@
         avgRuntime: 45,
         poster: getPlaceholderPoster(title),
         summary: ai?.summary || 'Added to Couple Vault.',
-        cast: (ai?.cast || ['Lead Cast']).map(n => ({ name: n, character: '', image: '' })),
+        cast: (ai?.cast || ['Lead Cast']).map(n => ({ personId: null, name: n, character: '', image: '' })),
         rtTomatometer: ai?.rtTomatometer || 'TBD',
         rtAudience: ai?.rtAudience || 'TBD',
         status: isWatchlist ? 'watchlist' : 'watching',
@@ -1430,19 +1462,15 @@
       const remaining = Math.max(0, prog.total - prog.watched);
       const ended = isShowSeriesEnded(show);
 
-      // 1. Nearly-finished Watching shows whose series has already ended (e.g. 1-3 episodes left)
       if (show.status === 'watching' && ended && prog.total > 0 && remaining > 0 && remaining <= 3) {
         return 1;
       }
-      // 2. Ongoing / other Watching shows
       if (show.status === 'watching') {
         return 2;
       }
-      // 3. Watchlist shows
       if (show.status === 'watchlist') {
         return 3;
       }
-      // 4. Completed / Dropped shows cleanly at bottom
       return 4;
     }
 
@@ -1796,12 +1824,20 @@
 
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${escapeHtml(show.summary || '')}</p>
 
-            <div class="flex flex-wrap gap-1.5">
-              ${(show.cast || []).map(c => `
-                <span class="px-2.5 py-1 rounded-xl bg-obsidian border border-white/10 text-xs text-slate-200">
-                  🎭 <strong>${escapeHtml(c.name)}</strong> ${c.character ? `<span class="text-slate-400">as ${escapeHtml(c.character)}</span>` : ''}
-                </span>
-              `).join('')}
+            <div class="space-y-2">
+              <div class="flex flex-wrap gap-1.5">
+                ${(show.cast || []).map(c => `
+                  <button
+                    type="button"
+                    onclick="openArtistShowsDrawer(${c.personId || 'null'}, '${escapeHtml(c.name)}')"
+                    class="px-2.5 py-1 rounded-xl bg-obsidian hover:bg-neonpurple/20 border border-white/10 hover:border-neonpurple text-xs text-slate-200 hover:text-white transition cursor-pointer"
+                    title="Click to see more shows with ${escapeHtml(c.name)}"
+                  >
+                    🎭 <strong>${escapeHtml(c.name)}</strong> ${c.character ? `<span class="text-slate-400">as ${escapeHtml(c.character)}</span>` : ''}
+                  </button>
+                `).join('')}
+              </div>
+              <div id="artist-credits-drawer" class="hidden rounded-2xl bg-obsidian/95 border border-neonpurple/50 p-4 space-y-3"></div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 pt-1">
@@ -1900,6 +1936,107 @@
         </div>
       `;
     }
+
+    window.openArtistShowsDrawer = async function (personId, actorName) {
+      const drawer = document.getElementById('artist-credits-drawer');
+      if (!drawer) return;
+      drawer.classList.remove('hidden');
+      drawer.innerHTML = `<div class="text-xs text-neonpurple font-bold">⏳ Loading more shows with ${escapeHtml(actorName)}...</div>`;
+
+      try {
+        let resolvedPersonId = personId;
+        if (!resolvedPersonId) {
+          const pRes = await fetch(`https://api.tvmaze.com/search/people?q=${encodeURIComponent(actorName)}`);
+          const pList = await pRes.json();
+          resolvedPersonId = pList?.[0]?.person?.id || null;
+        }
+
+        if (!resolvedPersonId) {
+          drawer.innerHTML = `<div class="text-xs text-slate-400">No additional TVmaze credits found for ${escapeHtml(actorName)}.</div>`;
+          return;
+        }
+
+        const cRes = await fetch(`https://api.tvmaze.com/people/${resolvedPersonId}/castcredits?embed=show`);
+        const credits = await cRes.json();
+        const uniqueShowsMap = new Map();
+
+        (credits || []).forEach(cr => {
+          const s = cr._embedded?.show;
+          if (s && s.id && !uniqueShowsMap.has(s.id)) {
+            uniqueShowsMap.set(s.id, s);
+          }
+        });
+
+        const list = Array.from(uniqueShowsMap.values()).slice(0, 8);
+
+        drawer.innerHTML = `
+          <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+            <div class="text-xs font-extrabold text-white">
+              🎬 More Shows With <span class="text-neonpurple">${escapeHtml(actorName)}</span>
+            </div>
+            <button type="button" onclick="document.getElementById('artist-credits-drawer').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white cursor-pointer">
+              Close ✕
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+            ${list.map(s => {
+              const alreadyInVault = isShowAlreadyInVault(s.name, s.id);
+              const img = s.image?.medium || s.image?.original || getPlaceholderPoster(s.name);
+              const yr = s.premiered ? s.premiered.slice(0, 4) : '';
+              const net = s.webChannel?.name || s.network?.name || 'Streaming';
+              return `
+                <div class="p-2.5 rounded-xl bg-cybercard/90 border border-white/10 flex gap-2.5 items-center">
+                  <img src="${img}" onerror="this.src='${getPlaceholderPoster(s.name)}'" class="w-11 h-16 object-cover rounded-lg shrink-0 bg-slate-900" />
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="text-xs font-bold text-white truncate">${escapeHtml(s.name)}</div>
+                    <div class="text-[10px] text-slate-400 truncate">${escapeHtml(net)}${yr ? ` • ${yr}` : ''}</div>
+                    ${alreadyInVault
+                      ? `<span class="inline-block px-2 py-0.5 rounded-md bg-neonlime/15 border border-neonlime/40 text-neonlime text-[10px] font-bold">✓ In Vault</span>`
+                      : `<div class="flex flex-wrap gap-1 pt-0.5">
+                          <button type="button" onclick="quickAddArtistShow(${s.id}, 'watching')" class="px-2 py-0.5 rounded-md bg-neoncyan/20 hover:bg-neoncyan hover:text-obsidian border border-neoncyan/50 text-neoncyan text-[10px] font-bold transition cursor-pointer">+ Watching</button>
+                          <button type="button" onclick="quickAddArtistShow(${s.id}, 'watchlist')" class="px-2 py-0.5 rounded-md bg-neonpurple/20 hover:bg-neonpurple hover:text-white border border-neonpurple/50 text-neonpurple text-[10px] font-bold transition cursor-pointer">+ Watchlist</button>
+                          <button type="button" onclick="quickAddArtistShow(${s.id}, 'completed')" class="px-2 py-0.5 rounded-md bg-neonlime/20 hover:bg-neonlime hover:text-obsidian border border-neonlime/50 text-neonlime text-[10px] font-bold transition cursor-pointer">✓ Watched</button>
+                        </div>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } catch (err) {
+        console.error(err);
+        drawer.innerHTML = `<div class="text-xs text-red-400">Could not load shows for ${escapeHtml(actorName)}.</div>`;
+      }
+    };
+
+    window.quickAddArtistShow = async function (tvmazeId, targetMode) {
+      const showId = `tvmaze_${tvmazeId}`;
+      await importFullShowFromTVMaze(tvmazeId, targetMode === 'completed' ? 'watching' : targetMode);
+      const imported = state.shows[showId];
+      if (!imported) return;
+
+      if (targetMode === 'completed') {
+        imported.status = 'completed';
+        markAllSeasonsAndEpisodesComplete(imported, state.activeLogger);
+      } else if (targetMode === 'watching') {
+        imported.status = 'watching';
+        applyWatchedFlagToShow(imported, state.activeLogger);
+      } else {
+        imported.status = 'watchlist';
+      }
+      imported.updatedAt = Date.now();
+      persistShows(showId);
+
+      const drawer = document.getElementById('artist-credits-drawer');
+      if (drawer && !drawer.classList.contains('hidden')) {
+        drawer.querySelectorAll('button').forEach(b => {
+          if (b.getAttribute('onclick')?.includes(`quickAddArtistShow(${tvmazeId},`)) {
+            b.outerHTML = `<span class="inline-block px-2 py-0.5 rounded-md bg-neonlime/15 border border-neonlime/40 text-neonlime text-[10px] font-bold">✓ Added</span>`;
+          }
+        });
+      }
+    };
 
     window.toggleSingleEpisode = function (showId, sIdx, eIdx) {
       const show = state.shows[showId];
@@ -2006,20 +2143,29 @@
       let totalMinutes = 0;
       let meRatings = [];
       let wifeRatings = [];
-      const networkCounts = {};
-      const genreCounts = {};
+      const networkEpisodeCounts = {};
+      const networkShowCounts = {};
+      const completedGenreShowCounts = {};
+      const artistShowCounts = {};
 
-      let epCountMeSolo = 0;
-      let epCountWifeSolo = 0;
+      let epCountMe = 0;
+      let epCountWife = 0;
       let epCountTogether = 0;
 
       allShows.forEach(s => {
         (s.seasons || []).forEach(sec => {
           (sec.episodes || []).forEach(ep => {
-            if (ep.watchedBy?.together) epCountTogether++;
-            else {
-              if (ep.watchedBy?.me) epCountMeSolo++;
-              if (ep.watchedBy?.wife) epCountWifeSolo++;
+            const isTogetherEp = Boolean(ep.watchedBy?.together);
+            const isMeEp = Boolean(ep.watchedBy?.me);
+            const isWifeEp = Boolean(ep.watchedBy?.wife);
+
+            if (isTogetherEp) {
+              epCountTogether++;
+              epCountMe++;
+              epCountWife++;
+            } else {
+              if (isMeEp) epCountMe++;
+              if (isWifeEp) epCountWife++;
             }
           });
         });
@@ -2027,8 +2173,9 @@
 
       scopedShows.forEach(s => {
         const net = s.network || 'Other';
-        let showWatchedEps = 0;
+        networkShowCounts[net] = (networkShowCounts[net] || 0) + 1;
 
+        let showWatchedEps = 0;
         (s.seasons || []).forEach(sec => {
           (sec.episodes || []).forEach(ep => {
             totalEpisodesAll++;
@@ -2046,12 +2193,19 @@
           });
         });
 
-        const weight = Math.max(1, showWatchedEps);
-        networkCounts[net] = (networkCounts[net] || 0) + weight;
+        networkEpisodeCounts[net] = (networkEpisodeCounts[net] || 0) + showWatchedEps;
 
-        const typesAndGenres = (s.genres && s.genres.length) ? s.genres : [s.type || 'Drama'];
-        typesAndGenres.forEach(g => {
-          genreCounts[g] = (genreCounts[g] || 0) + weight;
+        if (s.status === 'completed') {
+          const typesAndGenres = (s.genres && s.genres.length) ? s.genres : [s.type || 'Drama'];
+          typesAndGenres.forEach(g => {
+            completedGenreShowCounts[g] = (completedGenreShowCounts[g] || 0) + 1;
+          });
+        }
+
+        (s.cast || []).forEach(c => {
+          if (c?.name) {
+            artistShowCounts[c.name] = (artistShowCounts[c.name] || 0) + 1;
+          }
         });
 
         if (s.ratings?.me > 0) meRatings.push(Number(s.ratings.me));
@@ -2064,8 +2218,14 @@
       const avgWife = wifeRatings.length ? (wifeRatings.reduce((a, b) => a + b, 0) / wifeRatings.length).toFixed(1) : '-';
       const compPct = totalEpisodesAll > 0 ? Math.round((totalEpisodesWatched / totalEpisodesAll) * 100) : 0;
 
-      const sortedNetworks = Object.entries(networkCounts).sort((a, b) => b[1] - a[1]);
-      const topNetwork = sortedNetworks.length ? `${sortedNetworks[0][0]} (${sortedNetworks[0][1]} eps)` : '—';
+      const sortedNetworksByEps = Object.entries(networkEpisodeCounts).sort((a, b) => b[1] - a[1]);
+      const sortedNetworksByShows = Object.entries(networkShowCounts).sort((a, b) => b[1] - a[1]);
+      const sortedCompletedGenres = Object.entries(completedGenreShowCounts).sort((a, b) => b[1] - a[1]);
+      const sortedTopArtists = Object.entries(artistShowCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+      const topNetwork = sortedNetworksByShows.length
+        ? `${sortedNetworksByShows[0][0]} (${sortedNetworksByShows[0][1]} shows)`
+        : '—';
 
       document.getElementById('kpi-shows').textContent = scopedShows.length;
       document.getElementById('kpi-episodes').textContent = totalEpisodesWatched;
@@ -2075,23 +2235,31 @@
       document.getElementById('kpi-completion').textContent = `${compPct}%`;
       document.getElementById('kpi-top-network').textContent = topNetwork;
 
-      renderStatsCharts(sortedNetworks, genreCounts, epCountMeSolo, epCountWifeSolo, epCountTogether);
+      renderStatsCharts(
+        sortedNetworksByEps,
+        sortedNetworksByShows,
+        sortedCompletedGenres,
+        sortedTopArtists,
+        epCountMe,
+        epCountWife,
+        epCountTogether
+      );
       renderCoupleRatingLeaderboard(allShows);
     }
 
-    function renderStatsCharts(sortedNetworks, genreCounts, epMe, epWife, epTogether) {
+    function renderStatsCharts(sortedNetworksByEps, sortedNetworksByShows, sortedCompletedGenres, sortedTopArtists, epMe, epWife, epTogether) {
       const neonPalette = ['#00f5ff', '#ff007f', '#39ff14', '#ffe600', '#b829ff', '#ff6b00', '#00ffa3'];
 
       const netCtx = document.getElementById('chart-networks');
       if (state.charts.networks) state.charts.networks.destroy();
-      const topNets = sortedNetworks.slice(0, 7);
+      const topNetsEps = sortedNetworksByEps.slice(0, 7);
       state.charts.networks = new Chart(netCtx, {
         type: 'bar',
         data: {
-          labels: topNets.map(x => x[0]),
+          labels: topNetsEps.map(x => x[0]),
           datasets: [{
-            label: 'Episodes / Activity',
-            data: topNets.map(x => x[1]),
+            label: 'Episodes Watched',
+            data: topNetsEps.map(x => x[1]),
             backgroundColor: neonPalette,
             borderRadius: 8
           }]
@@ -2107,16 +2275,42 @@
         }
       });
 
+      const netShowsCtx = document.getElementById('chart-networks-shows');
+      if (state.charts.networksShows) state.charts.networksShows.destroy();
+      const topNetsShows = sortedNetworksByShows.slice(0, 7);
+      state.charts.networksShows = new Chart(netShowsCtx, {
+        type: 'bar',
+        data: {
+          labels: topNetsShows.map(x => x[0]),
+          datasets: [{
+            label: 'Shows Count',
+            data: topNetsShows.map(x => x[1]),
+            backgroundColor: '#b829ff',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(255,255,255,0.06)' } }
+          }
+        }
+      });
+
       const genCtx = document.getElementById('chart-genres');
       if (state.charts.genres) state.charts.genres.destroy();
-      const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      const topGenres = sortedCompletedGenres.slice(0, 7);
       state.charts.genres = new Chart(genCtx, {
         type: 'doughnut',
         data: {
-          labels: sortedGenres.map(x => x[0]),
+          labels: topGenres.length ? topGenres.map(x => x[0]) : ['No Completed Shows Yet'],
           datasets: [{
-            data: sortedGenres.map(x => x[1]),
-            backgroundColor: neonPalette,
+            label: 'Completed Shows',
+            data: topGenres.length ? topGenres.map(x => x[1]) : [1],
+            backgroundColor: topGenres.length ? neonPalette : ['#334155'],
             borderColor: '#070710',
             borderWidth: 2
           }]
@@ -2130,13 +2324,38 @@
         }
       });
 
+      const artistsCtx = document.getElementById('chart-top-artists');
+      if (state.charts.topArtists) state.charts.topArtists.destroy();
+      state.charts.topArtists = new Chart(artistsCtx, {
+        type: 'bar',
+        data: {
+          labels: sortedTopArtists.length ? sortedTopArtists.map(x => x[0]) : ['No Cast Data'],
+          datasets: [{
+            label: 'Shows in Vault',
+            data: sortedTopArtists.length ? sortedTopArtists.map(x => x[1]) : [0],
+            backgroundColor: '#ffe600',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(255,255,255,0.06)' } },
+            y: { ticks: { color: '#f8fafc', font: { size: 11, weight: 'bold' } }, grid: { display: false } }
+          }
+        }
+      });
+
       const cmpCtx = document.getElementById('chart-couple-compare');
       if (state.charts.coupleCompare) state.charts.coupleCompare.destroy();
       const { meName, wifeName } = state.settings;
       state.charts.coupleCompare = new Chart(cmpCtx, {
         type: 'bar',
         data: {
-          labels: [`👤 ${meName} (Solo)`, `💖 ${wifeName} (Solo)`, '💑 Watched Together'],
+          labels: [`👤 ${meName}`, `💖 ${wifeName}`, '💑 Watched Together'],
           datasets: [{
             label: 'Episodes Watched',
             data: [epMe, epWife, epTogether],
@@ -2159,7 +2378,20 @@
 
     function renderCoupleRatingLeaderboard(shows) {
       const container = document.getElementById('stats-leaderboard-list');
+      const syncBadge = document.getElementById('couple-sync-badge');
       const { meName, wifeName } = state.settings;
+
+      const bothRated = shows.filter(s => Number(s.ratings?.me) > 0 && Number(s.ratings?.wife) > 0);
+      if (syncBadge) {
+        if (bothRated.length > 0) {
+          const avgDiff = bothRated.reduce((acc, s) => acc + Math.abs(Number(s.ratings.me) - Number(s.ratings.wife)), 0) / bothRated.length;
+          const syncPct = Math.max(0, Math.min(100, Math.round((1 - avgDiff / 9) * 100)));
+          syncBadge.textContent = `Taste Sync: ${syncPct}% (${bothRated.length} shared)`;
+        } else {
+          syncBadge.textContent = 'Taste Sync: —';
+        }
+      }
+
       const rated = shows.filter(s => (s.ratings?.me > 0) || (s.ratings?.wife > 0))
         .sort((a, b) => getCoupleAvgRating(b) - getCoupleAvgRating(a));
 
