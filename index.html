@@ -879,7 +879,7 @@
           grid.innerHTML = `
             <div class="col-span-full p-4 rounded-2xl bg-obsidian/90 border border-white/10 flex flex-wrap items-center justify-between gap-3">
               <span class="text-sm text-slate-300">No TVmaze match for "<strong>${escapeHtml(query)}</strong>".</span>
-              <button onclick="createManualShow('${escapeHtml(query)}')" class="px-4 py-2 rounded-xl bg-neoncyan/20 border border-neoncyan text-neoncyan text-xs font-bold cursor-pointer">
+              <button onclick="createManualShow(${jsArg(query)})" class="px-4 py-2 rounded-xl bg-neoncyan/20 border border-neoncyan text-neoncyan text-xs font-bold cursor-pointer">
                 + Create "${escapeHtml(query)}" via AI
               </button>
             </div>`;
@@ -1532,7 +1532,7 @@
                 ${(show.cast || []).map(c => `
                   <button
                     type="button"
-                    onclick="openArtistShowsDrawer(${c.personId || 'null'}, '${escapeHtml(c.name)}')"
+                    onclick="openArtistShowsDrawer(${c.personId || 'null'}, ${jsArg(c.name)})"
                     class="px-2.5 py-1 rounded-xl bg-obsidian hover:bg-neonpurple/20 border border-white/10 hover:border-neonpurple text-xs text-slate-200 hover:text-white transition cursor-pointer"
                     title="Click to see more shows with ${escapeHtml(c.name)}"
                   >
@@ -2049,6 +2049,7 @@
     // Finds the list of shows inside ANY of: {id: show}, [show], {shows: ...}, {room: {shows: ...}}, full DB export
     function extractShowsFromAny(data) {
       const looksLikeShow = (o) => o && typeof o === 'object' && !Array.isArray(o) && (o.title || o.name) &&
+        !/^movie_/.test(String(o.id || '')) && o.network !== 'Feature Film' &&
         (o.seasons !== undefined || o.cast !== undefined || o.network !== undefined || o.genres !== undefined || o.tvmazeId !== undefined);
       const out = [];
       const seen = new Set();
@@ -2063,6 +2064,7 @@
         if (looksLikeShow(node)) { push(key, node); return; }
         const entries = Array.isArray(node) ? node.map((v, i) => [String(i), v]) : Object.entries(node);
         entries.forEach(([k, v]) => {
+          if (k === 'movies' || k === 'aiTasteSummary') return;
           if (looksLikeShow(v)) push(k, v);
           else walk(v, k, depth + 1);
         });
@@ -2939,6 +2941,7 @@
           if (!rec.image && c.image) rec.image = c.image;
           if (!rec.personId && c.personId) rec.personId = c.personId;
           rec.shows.push({ title: show.title, character: c.character });
+          rec.eff = (rec.eff || 0) + (voice ? 0.5 : 1);
           rec.eps += x.prog.watched; rec.mins += x.prog.watchedMinutes; rec.weight += weight;
           if (voice) rec.voice++;
           if (i < 2 && !voice) rec.lead = true;
@@ -2946,7 +2949,7 @@
         });
       });
       const list = [...map.values()];
-      const metricVal = (r) => metric === 'episodes' ? r.eps : metric === 'hours' ? r.mins : r.shows.length;
+      const metricVal = (r) => metric === 'episodes' ? r.eps : metric === 'hours' ? r.mins : r.eff;
       list.forEach(r => { r.score = metricVal(r) + r.weight * 0.01 + r.shows.length * 0.0001; });
       const multi = list.filter(r => r.shows.length >= 2);
       const pool = opts.relaxed ? list.filter(r => r.weight >= 0.7) : (multi.length >= 10 ? multi : [...multi, ...list.filter(r => r.shows.length === 1 && r.lead && r.voice === 0)]);
@@ -3080,7 +3083,7 @@
           const v = metric === 'episodes' ? r.eps : metric === 'hours' ? r.mins : r.shows.length;
           const titles = [...new Set(r.shows.map(s => s.title))].slice(0, 4).join(', ');
           const img = r.image ? `<img src="${escapeHtml(r.image)}" class="w-9 h-9 rounded-full object-cover shrink-0 border border-white/10" onerror="this.outerHTML='<div class=&quot;w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-xs font-black text-slate-300 shrink-0&quot;>${escapeHtml(r.name.charAt(0))}</div>'" />` : `<div class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-xs font-black text-slate-300 shrink-0">${escapeHtml(r.name.charAt(0))}</div>`;
-          return `<button onclick="openArtistShowsDrawer(${r.personId || 'null'}, '${escapeHtml(r.name).replace(/'/g, "\\'")}')" class="w-full text-left flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer">
+          return `<button onclick="openArtistShowsDrawer(${r.personId || 'null'}, ${jsArg(r.name)})" class="w-full text-left flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer">
             <span class="w-5 text-xs font-black text-slate-500">${i + 1}</span>${img}
             <span class="flex-1 min-w-0"><span class="flex items-center justify-between gap-2"><span class="text-sm font-bold text-white truncate">${escapeHtml(r.name)}${r.voice && r.voice === r.shows.length ? ' <span title="Voice role">🎙</span>' : ''}</span><span class="text-xs font-bold text-neonyellow shrink-0">${val(r)}</span></span>
               <span class="block h-1.5 rounded-full bg-white/10 mt-1"><span class="block h-1.5 rounded-full bg-neonyellow" style="width:${Math.max(6, Math.round(v / maxV * 100))}%"></span></span>
@@ -3401,7 +3404,7 @@
         }).join('');
       } else if (!recState.loading) {
         const fallback = CURATED.filter(t => !inVault(t) && !dismissed.has('t:' + normalizeTitleKey(t))).slice(0, 8);
-        html = fallback.length ? fallback.map(t => `<div class="bg-obsidian/85 rounded-2xl border border-white/10 p-4 flex items-center justify-between gap-2"><div><div class="text-sm font-bold text-white">${escapeHtml(t)}</div><div class="text-[10px] text-slate-500">Curated classic pick</div></div><div class="flex gap-2"><button onclick="importRecommendedPick('${escapeHtml(t).replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg bg-neonpurple/20 border border-neonpurple/50 text-neonpurple text-[11px] font-bold cursor-pointer">+ Add</button><button onclick="dismissRecTitle('${escapeHtml(t).replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg border border-white/10 text-slate-400 text-[11px] cursor-pointer">✕</button></div></div>`).join('')
+        html = fallback.length ? fallback.map(t => `<div class="bg-obsidian/85 rounded-2xl border border-white/10 p-4 flex items-center justify-between gap-2"><div><div class="text-sm font-bold text-white">${escapeHtml(t)}</div><div class="text-[10px] text-slate-500">Curated classic pick</div></div><div class="flex gap-2"><button onclick="importRecommendedPick(${jsArg(t)})" class="px-2.5 py-1.5 rounded-lg bg-neonpurple/20 border border-neonpurple/50 text-neonpurple text-[11px] font-bold cursor-pointer">+ Add</button><button onclick="dismissRecTitle(${jsArg(t)})" class="px-2.5 py-1.5 rounded-lg border border-white/10 text-slate-400 text-[11px] cursor-pointer">✕</button></div></div>`).join('')
           : `<div class="col-span-full p-6 text-center text-xs text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">You have seen or dismissed everything we could find. Mark more shows as watched and new picks will appear on their own.</div>`;
       }
       grid.innerHTML = html || `<div class="col-span-full p-6 text-center text-xs text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">${anchors.length ? 'Building your picks…' : 'Mark a few shows as watched (with cast info) and picks based on your favorite actors will appear here.'}</div>`;
@@ -3541,9 +3544,12 @@
       el.textContent = `${all.length} shows on this device • ${withEps} with episode lists • ${withCast} with cast • ${cloud}`;
     }
 
+    // Safe way to pass a string into an inline onclick (titles and names can contain apostrophes)
+    const jsArg = (v) => escapeHtml(JSON.stringify(String(v ?? '')));
+
 
     function getPlaceholderPoster(title) {
-      return `https://placehold.co/400x600/0d0e1c/00f5ff?text=${encodeURIComponent(title || 'TV Show')}`;
+      return `https://placehold.co/400x600/0d0e1c/00f5ff?text=${encodeURIComponent(title || 'TV Show').replace(/'/g, '%27')}`;
     }
 
     function stripHtml(html) {
