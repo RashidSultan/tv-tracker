@@ -226,32 +226,42 @@
     </section>
 
     <!-- PRIMARY NAVIGATION TABS -->
-    <nav class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-      <button onclick="switchMainView('library', 'all')" id="nav-all" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-white/10 flex items-center gap-2 cursor-pointer">
-        <span>📺 All Vault</span> <span id="badge-all" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
-      </button>
-      <button onclick="switchMainView('library', 'together')" id="nav-together" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-white/10 flex items-center gap-2 cursor-pointer">
-        <span>💑 Watched Together</span> <span id="badge-together" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
-      </button>
-      <button onclick="switchMainView('library', 'me')" id="nav-me" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-white/10 flex items-center gap-2 cursor-pointer">
-        <span>👤 <span class="me-name">Me</span></span> <span id="badge-me" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
-      </button>
-      <button onclick="switchMainView('library', 'wife')" id="nav-wife" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-white/10 flex items-center gap-2 cursor-pointer">
-        <span>💖 <span class="wife-name">Wife</span></span> <span id="badge-wife" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
-      </button>
-      <button onclick="switchMainView('library', 'watchlist')" id="nav-watchlist" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-white/10 flex items-center gap-2 cursor-pointer">
-        <span>🔮 Watchlist</span> <span id="badge-watchlist" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
-      </button>
+    <nav class="flex flex-wrap items-center gap-2 pb-1" aria-label="Main navigation">
+      <div id="vault-menu-wrap" class="relative">
+        <button id="vault-menu-btn" onclick="toggleVaultMenu()" aria-haspopup="true" aria-expanded="false" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-white/10 flex items-center gap-2 cursor-pointer">
+          <span id="vault-menu-label">📺 All Vault</span>
+          <span id="vault-menu-count" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
+          <span class="text-[10px] opacity-70">▾</span>
+        </button>
+        <div id="vault-menu" class="hidden absolute left-0 top-full mt-2 z-40 w-64 rounded-2xl bg-obsidian border border-white/15 shadow-2xl shadow-black/60 p-1.5">
+          <button data-filter="all" onclick="switchMainView('library', 'all')" id="nav-all" class="vault-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-slate-100 hover:bg-white/10 cursor-pointer">
+            <span>📺 All Vault</span><span id="badge-all" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
+          </button>
+          <button data-filter="together" onclick="switchMainView('library', 'together')" id="nav-together" class="vault-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-slate-100 hover:bg-white/10 cursor-pointer">
+            <span>💑 Watched Together</span><span id="badge-together" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
+          </button>
+          <button data-filter="me" onclick="switchMainView('library', 'me')" id="nav-me" class="vault-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-slate-100 hover:bg-white/10 cursor-pointer">
+            <span>👤 <span class="me-name">Me</span></span><span id="badge-me" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
+          </button>
+          <button data-filter="wife" onclick="switchMainView('library', 'wife')" id="nav-wife" class="vault-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-slate-100 hover:bg-white/10 cursor-pointer">
+            <span>💖 <span class="wife-name">Wife</span></span><span id="badge-wife" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
+          </button>
+          <button data-filter="watchlist" onclick="switchMainView('library', 'watchlist')" id="nav-watchlist" class="vault-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-slate-100 hover:bg-white/10 cursor-pointer">
+            <span>🔮 Watchlist</span><span id="badge-watchlist" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
+          </button>
+        </div>
+      </div>
       <button onclick="switchMainView('radar')" id="nav-radar" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-neonyellow/40 text-neonyellow flex items-center gap-2 cursor-pointer">
-        <span>📡 Daily AI Season Radar</span> <span id="badge-radar-alerts" class="px-2 py-0.5 rounded-full bg-neonyellow/20 text-neonyellow text-[11px]">0</span>
+        <span>📡 Season Radar</span> <span id="badge-radar-alerts" class="px-2 py-0.5 rounded-full bg-neonyellow/20 text-neonyellow text-[11px]">0</span>
       </button>
       <button onclick="switchMainView('stats')" id="nav-stats" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-neoncyan/40 text-neoncyan flex items-center gap-2 cursor-pointer">
         <span>📊 Couple Stats</span>
       </button>
       <button onclick="switchMainView('ai')" id="nav-ai" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-neonpurple/40 text-neonpurple flex items-center gap-2 cursor-pointer">
-        <span>🧠 AI Taste & Picks</span>
+        <span>🧠 Taste &amp; Picks</span>
       </button>
     </nav>
+
 
     <!-- VIEW 1: SHOW LIBRARY GRID -->
     <section id="view-library" class="space-y-4">
@@ -297,264 +307,196 @@
       </div>
     </section>
 
-    <!-- VIEW 2: DAILY AI SEASON, RENEWAL & CANCELLATION RADAR -->
+    <!-- VIEW 2: SEASON RADAR -->
     <section id="view-radar" class="hidden space-y-6">
-      <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-neonyellow/40 relative overflow-hidden">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7 border border-neonyellow/40 relative">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-white/10">
           <div class="space-y-1">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neonyellow/15 border border-neonyellow/40 text-neonyellow text-xs font-bold">
-              <i data-lucide="radar" class="w-3.5 h-3.5"></i> Automated 24-Hour AI Web & Episode Monitor
+              <i data-lucide="radar" class="w-3.5 h-3.5"></i> Daily schedule, Wikipedia &amp; AI monitor
             </div>
-            <h2 class="text-2xl font-display font-black text-white">
-              📡 Daily AI New Season & Cancellation Radar
-            </h2>
-            <p class="text-sm text-slate-300">
-              Monitors active shows, upcoming seasons, cancellations, and concluded series across your vault—highlighting what needs attention first.
-            </p>
+            <h2 class="text-2xl font-display font-black text-white">📡 Season Radar</h2>
+            <p class="text-sm text-slate-300">Know the moment a new season drops, a premiere date lands, or a show gets canceled. Sorted into lanes so nothing gets lost.</p>
             <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-400">
-              <span>Last AI Scan: <strong id="radar-last-checked" class="text-neoncyan">Never</strong></span>
-              <span>Next Scheduled Auto-Scan: <strong id="radar-next-countdown" class="text-neonlime">Ready</strong></span>
+              <span>Last scan: <strong id="radar-last-checked" class="text-neoncyan">Never</strong></span>
+              <span>Next auto-scan: <strong id="radar-next-countdown" class="text-neonlime">Ready</strong></span>
             </div>
           </div>
-
-          <button
-            onclick="runDailyAIRadar(true)"
-            id="run-radar-btn"
-            class="btn-neon-gradient px-6 py-3.5 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2 shrink-0 cursor-pointer"
-          >
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            <span>⚡ Run Daily AI Check Now</span>
+          <button onclick="runDailyAIRadar(true)" id="run-radar-btn" class="btn-neon-gradient px-6 py-3.5 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i><span>⚡ Scan Now</span>
           </button>
         </div>
 
-        <!-- Status Filter Pills -->
-        <div class="flex flex-wrap items-center gap-2 mt-5">
-          <button onclick="setRadarFilter('active')" id="radar-filter-active" class="radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">🔥 Active / Upcoming</button>
-          <button onclick="setRadarFilter('canceled')" id="radar-filter-canceled" class="radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">🚫 Canceled</button>
-          <button onclick="setRadarFilter('ended')" id="radar-filter-ended" class="radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">🏁 Series Ended</button>
-          <button onclick="setRadarFilter('all')" id="radar-filter-all" class="radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer">🌐 All Vault</button>
+        <div id="radar-progress" class="hidden mt-4 p-3 rounded-2xl bg-obsidian/80 border border-neonyellow/30">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <span id="radar-progress-text" class="text-xs text-slate-300 truncate">Starting…</span>
+            <button onclick="cancelRadarScan()" class="text-[11px] font-bold text-neonmagenta hover:underline cursor-pointer shrink-0">Stop</button>
+          </div>
+          <div class="h-2 rounded-full bg-white/10 overflow-hidden"><div id="radar-progress-bar" class="h-2 bg-neonyellow transition-all" style="width:0%"></div></div>
         </div>
 
-        <div id="radar-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-5"></div>
-        <div id="radar-archived-container" class="mt-6 space-y-3"></div>
+        <div id="radar-summary" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mt-5"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button class="radar-scope-btn" data-scope="followed" onclick="setRadarScope('followed')">📺 Shows we follow (<span class="cnt">0</span>)</button>
+            <button class="radar-scope-btn" data-scope="watchlist" onclick="setRadarScope('watchlist')">🔮 Watchlist (<span class="cnt">0</span>)</button>
+            <button class="radar-scope-btn" data-scope="all" onclick="setRadarScope('all')">🌐 Everything (<span class="cnt">0</span>)</button>
+          </div>
+          <input id="radar-search" oninput="renderRadarView()" placeholder="Find a show…" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/10 focus:border-neonyellow focus:outline-none text-xs text-white w-full sm:w-56" />
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">TVmaze never says "canceled", so cancellations are detected from Wikipedia (and Gemini if you add a key). Anything auto-detected is tagged <span class="text-neonyellow font-bold">VERIFY</span>. Use the ⋯ menu on a card to confirm or correct it.</p>
+
+        <div id="radar-lanes" class="space-y-7 mt-6"></div>
       </div>
     </section>
 
-    <!-- VIEW 3: COMPREHENSIVE COUPLE ANALYTICS & WATCHED STATS DASHBOARD -->
+    <!-- VIEW 3: COUPLE STATS -->
     <section id="view-stats" class="hidden space-y-6">
-      <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-neoncyan/35 space-y-6">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7 border border-neoncyan/35 space-y-6">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/10">
           <div>
-            <span class="text-xs font-bold uppercase tracking-widest text-neoncyan">Watched-Behavior Telemetry</span>
-            <h2 class="text-2xl font-display font-black text-white mt-0.5">
-              📊 Couple & Solo Watching Analytics
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300">
-              Built around episodes & shows watched by <span class="text-neoncyan font-bold me-name">Me</span>, <span class="text-neonmagenta font-bold wife-name">Wife</span>, and <span class="text-neonlime font-bold">Together</span>—no ratings required.
-            </p>
+            <span class="text-xs font-bold uppercase tracking-widest text-neoncyan">Watch-behavior telemetry</span>
+            <h2 class="text-2xl font-display font-black text-white mt-0.5">📊 Couple &amp; Solo Watching Analytics</h2>
+            <p class="text-xs sm:text-sm text-slate-300">Counts what <span class="text-neoncyan font-bold me-name">Me</span>, <span class="text-neonmagenta font-bold wife-name">Wife</span> and the two of you together actually watched.</p>
           </div>
-
-          <div class="flex items-center gap-1.5 bg-obsidian p-1.5 rounded-2xl border border-white/10 self-start">
-            <button onclick="setStatsScope('all')" id="stats-scope-all" class="stats-scope-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer">
-              🌐 All Combined
-            </button>
-            <button onclick="setStatsScope('together')" id="stats-scope-together" class="stats-scope-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer">
-              💑 Together
-            </button>
-            <button onclick="setStatsScope('me')" id="stats-scope-me" class="stats-scope-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer">
-              👤 <span class="me-name">Me</span>
-            </button>
-            <button onclick="setStatsScope('wife')" id="stats-scope-wife" class="stats-scope-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer">
-              💖 <span class="wife-name">Wife</span>
-            </button>
+          <div class="flex flex-wrap items-center gap-1.5 bg-obsidian p-1.5 rounded-2xl border border-white/10 self-start">
+            <button onclick="setStatsScope('all')" id="stats-scope-all" class="stats-scope-btn">🌐 All</button>
+            <button onclick="setStatsScope('together')" id="stats-scope-together" class="stats-scope-btn">💑 Together</button>
+            <button onclick="setStatsScope('me')" id="stats-scope-me" class="stats-scope-btn">👤 <span class="me-name">Me</span></button>
+            <button onclick="setStatsScope('wife')" id="stats-scope-wife" class="stats-scope-btn">💖 <span class="wife-name">Wife</span></button>
           </div>
         </div>
 
-        <!-- 6 Watched-Driven KPI Cards -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neoncyan">
-            <div class="text-[11px] text-slate-400 font-semibold">Shows Watched</div>
-            <div id="kpi-shows" class="text-2xl font-display font-black text-white mt-1">0</div>
-            <div id="kpi-shows-sub" class="text-[10px] text-slate-500 mt-0.5">0 completed</div>
-          </div>
-          <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neonlime">
-            <div class="text-[11px] text-slate-400 font-semibold">Episodes Watched</div>
-            <div id="kpi-episodes" class="text-2xl font-display font-black text-neonlime mt-1">0</div>
-            <div id="kpi-episodes-sub" class="text-[10px] text-slate-500 mt-0.5">in active scope</div>
-          </div>
-          <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neonmagenta">
-            <div class="text-[11px] text-slate-400 font-semibold">Total Binge Time</div>
-            <div id="kpi-hours" class="text-xl font-display font-black text-neonmagenta mt-1">0h</div>
-            <div id="kpi-days" class="text-[10px] text-slate-500 mt-0.5">0.0 days</div>
-          </div>
-          <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neonyellow">
-            <div class="text-[11px] text-slate-400 font-semibold">Show Overlap Rate</div>
-            <div id="kpi-overlap" class="text-2xl font-display font-black text-neonyellow mt-1">0%</div>
-            <div id="kpi-overlap-sub" class="text-[10px] text-slate-500 mt-0.5">shared watched shows</div>
-          </div>
-          <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neonpurple">
-            <div class="text-[11px] text-slate-400 font-semibold">Episode Completion</div>
-            <div id="kpi-completion" class="text-2xl font-display font-black text-neonpurple mt-1">0%</div>
-            <div id="kpi-almost-done" class="text-[10px] text-slate-500 mt-0.5">0 shows ≤3 eps left</div>
-          </div>
-          <div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 border-neoncyan">
-            <div class="text-[11px] text-slate-400 font-semibold">#1 Top Network</div>
-            <div id="kpi-top-network" class="text-sm font-extrabold text-neoncyan mt-1.5 truncate">—</div>
-            <div id="kpi-format-split" class="text-[10px] text-slate-500 mt-0.5 truncate">—</div>
-          </div>
-        </div>
+        <div id="stats-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
 
-        <!-- Row 1: Networks by Episodes & Networks by Shows (Capped Top 7 + Other) -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h3 class="text-sm font-bold text-neoncyan">Top Networks (by Watched Episodes)</h3>
-                <p class="text-xs text-slate-400">Top 7 + Other • Hover for watch hours</p>
-              </div>
-              <i data-lucide="tv-2" class="w-4 h-4 text-neoncyan"></i>
-            </div>
-            <div class="relative h-64 w-full">
-              <canvas id="chart-networks"></canvas>
-            </div>
-          </div>
-
-          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h3 class="text-sm font-bold text-neonpurple">Top Networks (by Watched Shows)</h3>
-                <p class="text-xs text-slate-400">Counts 1 per show regardless of episode length</p>
-              </div>
-              <i data-lucide="layers" class="w-4 h-4 text-neonpurple"></i>
-            </div>
-            <div class="relative h-64 w-full">
-              <canvas id="chart-networks-shows"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <!-- Row 2: Specific Sub-Genres & Formats (Watched Shows) + Top 10 Cast -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h3 class="text-sm font-bold text-neonmagenta">Watched Sub-Genres & Formats</h3>
-                <p class="text-xs text-slate-400">Weighted by watched shows & 30m vs 45–60m runtime</p>
-              </div>
-              <i data-lucide="pie-chart" class="w-4 h-4 text-neonmagenta"></i>
-            </div>
-            <div class="relative h-64 w-full">
-              <canvas id="chart-genres"></canvas>
-            </div>
-          </div>
-
-          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h3 class="text-sm font-bold text-neonyellow">Top 10 Most-Watched Cast & Artists</h3>
-                <p class="text-xs text-slate-400">Ranked by shows watched in active scope</p>
-              </div>
-              <i data-lucide="users" class="w-4 h-4 text-neonyellow"></i>
-            </div>
-            <div class="relative h-64 w-full">
-              <canvas id="chart-top-artists"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <!-- Row 3: True Solo vs Together Breakdown & Watch Momentum Summary -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-6 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-            <div class="mb-3">
-              <h3 class="text-sm font-bold text-neonlime">True Solo vs. Watched Together</h3>
-              <p class="text-xs text-slate-400">Separates solo watches from shared couple episodes</p>
-            </div>
-            <div class="relative h-64 w-full">
-              <canvas id="chart-couple-compare"></canvas>
-            </div>
+          <div class="lg:col-span-7 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <h3 class="text-sm font-bold text-neonlime">True Solo vs. Watched Together</h3>
+            <p class="text-xs text-slate-400 mb-3">Each show counts once, in one bucket. Time is real watch time from episode runtimes.</p>
+            <div id="stats-togetherness"></div>
           </div>
+          <div class="lg:col-span-5 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <h3 class="text-sm font-bold text-neonlime">Hours per person</h3>
+            <p class="text-xs text-slate-400 mb-3">Together hours count for both of you.</p>
+            <div class="relative h-56"><canvas id="chart-solo-together"></canvas></div>
+          </div>
+        </div>
 
-          <div class="lg:col-span-6 bg-obsidian/80 rounded-2xl p-5 border border-white/10 flex flex-col justify-between space-y-4">
-            <div class="flex items-center justify-between gap-2">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <h3 class="text-sm font-bold text-neoncyan">Networks by hours watched</h3>
+            <p class="text-xs text-slate-400 mb-3">Top 7 plus Other</p>
+            <div class="relative h-64"><canvas id="chart-networks"></canvas></div>
+          </div>
+          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <h3 class="text-sm font-bold text-neonpurple">Networks by number of shows</h3>
+            <p class="text-xs text-slate-400 mb-3">One count per show</p>
+            <div class="relative h-64"><canvas id="chart-networks-shows"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <h3 class="text-sm font-bold text-neonmagenta">Genres</h3>
+            <p class="text-xs text-slate-400 mb-3">Shows that span several genres are split between them</p>
+            <div class="relative h-64"><canvas id="chart-genres"></canvas></div>
+          </div>
+          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <h3 class="text-sm font-bold text-neonlime">Shows by decade</h3>
+            <p class="text-xs text-slate-400 mb-3">By premiere year</p>
+            <div class="relative h-64"><canvas id="chart-decades"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <h3 class="text-sm font-bold text-neonyellow">How you each rate</h3>
+            <p id="stats-rating-note" class="text-xs text-slate-400 mb-3">Rating distribution</p>
+            <div class="relative h-56"><canvas id="chart-ratings"></canvas></div>
+          </div>
+          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <h3 class="text-sm font-bold text-neoncyan">Vault growth</h3>
+            <p class="text-xs text-slate-400 mb-3">Total shows over time (needs the date each show was added)</p>
+            <div class="relative h-56"><canvas id="chart-growth"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
-                <h3 class="text-sm font-bold text-neonyellow flex items-center gap-2">
-                  <i data-lucide="flame" class="w-4 h-4"></i> Watch Momentum & Shared Highlights
-                </h3>
-                <p class="text-xs text-slate-400 mt-0.5">Shows watched together, nearly finished & top binge counts</p>
+                <h3 class="text-sm font-bold text-neonyellow">Most-watched cast &amp; artists</h3>
+                <p class="text-xs text-slate-400">Real repeat faces first. Voice roles count half. Tap a name to see more of their shows.</p>
               </div>
-              <span id="couple-sync-badge" class="px-2.5 py-1 rounded-full bg-neonlime/15 border border-neonlime/40 text-neonlime text-[11px] font-extrabold whitespace-nowrap">
-                Overlap: —
-              </span>
+              <div class="flex gap-1.5">
+                <button class="cast-metric-btn" data-metric="shows" onclick="setCastMetric('shows')">Shows</button>
+                <button class="cast-metric-btn" data-metric="episodes" onclick="setCastMetric('episodes')">Episodes</button>
+                <button class="cast-metric-btn" data-metric="hours" onclick="setCastMetric('hours')">Hours</button>
+              </div>
             </div>
-            <div id="stats-leaderboard-list" class="space-y-2.5 overflow-y-auto max-h-60 pr-1"></div>
+            <div id="stats-cast" class="space-y-1"></div>
+          </div>
+          <div class="lg:col-span-5 bg-obsidian/80 rounded-2xl p-5 border border-white/10 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-neonyellow">Momentum &amp; highlights</h3>
+              <span id="couple-sync-badge" class="px-2.5 py-1 rounded-full bg-neonlime/15 border border-neonlime/40 text-neonlime text-[11px] font-extrabold whitespace-nowrap">Overlap: —</span>
+            </div>
+            <div id="stats-leaderboard-list" class="space-y-4"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- VIEW 4: AI COUPLE TASTE ANALYZER & FUTURE WATCHLIST GENERATOR -->
+    <!-- VIEW 4: TASTE DNA, CHEMISTRY, PICKS -->
     <section id="view-ai" class="hidden space-y-6">
-      <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-neonpurple/45">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7 border border-neonpurple/45">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/10">
           <div>
-            <span class="text-xs font-bold uppercase tracking-widest text-neonmagenta">Watched-History Binge Engine</span>
-            <h2 class="text-2xl font-display font-black text-white mt-1">
-              🧠 AI Taste DNA & Smart Watchlist Generator
-            </h2>
-            <p class="text-sm text-slate-300 mt-1">
-              Analyzes what <span class="text-neoncyan font-bold me-name">Me</span>, <span class="text-neonmagenta font-bold wife-name">Wife</span>, and <span class="text-neonlime font-bold">Together</span> actually watch across networks, sub-genres, and runtimes—even without ratings.
-            </p>
+            <span class="text-xs font-bold uppercase tracking-widest text-neonmagenta">Computed live from your vault</span>
+            <h2 class="text-2xl font-display font-black text-white mt-1">🧠 Taste DNA, Chemistry &amp; Picks</h2>
+            <p id="ai-narrative" class="text-sm text-slate-300 mt-1 max-w-3xl"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              onclick="runAITasteGenerator(true)"
-              id="run-ai-taste-btn"
-              class="btn-neon-gradient px-6 py-3.5 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <i data-lucide="brain-circuit" class="w-4 h-4"></i>
-              <span>✨ Analyze Taste & Refresh Picks</span>
-            </button>
+            <span id="ai-taste-source-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-neonlime/15 text-neonlime border border-neonlime/30 font-bold">Live</span>
+            <button id="ai-narrative-btn" onclick="generateAiNarrative()" class="px-4 py-2.5 rounded-2xl border border-neonpurple/50 bg-neonpurple/15 text-neonpurple text-xs font-bold hover:bg-neonpurple/30 cursor-pointer">✨ AI write-up (Gemini)</button>
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
-          <div class="lg:col-span-5 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-            <h3 class="text-sm font-bold text-neoncyan mb-1">Sub-Genre & Format Affinity</h3>
-            <p class="text-xs text-slate-400 mb-3">Weighted by watched shows & episodes (excludes raw Drama/Comedy spikes)</p>
-            <div class="relative h-64 w-full">
-              <canvas id="chart-taste-radar"></canvas>
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+              <h3 class="text-sm font-bold text-neoncyan">Taste DNA</h3>
+              <p class="text-xs text-slate-400 mb-2">Share of watch time per genre, for each of you and together</p>
+              <div class="relative h-72"><canvas id="chart-taste-radar"></canvas></div>
+            </div>
+            <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
+              <h3 class="text-sm font-bold text-white mb-2">Your traits</h3>
+              <div id="ai-traits" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
             </div>
           </div>
-
-          <div class="lg:col-span-7 bg-obsidian/80 rounded-2xl p-6 border border-white/10 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-base font-bold text-white flex items-center gap-2">
-                <i data-lucide="heart-pulse" class="w-4 h-4 text-neonmagenta"></i> Couple Viewing Chemistry
-              </h3>
-              <span id="ai-taste-source-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-neonlime/15 text-neonlime border border-neonlime/30 font-bold">
-                AI Ready
-              </span>
-            </div>
-            <div id="ai-chemistry-badges" class="flex flex-wrap gap-2"></div>
-            <div id="ai-taste-summary-box" class="space-y-3 text-sm text-slate-300 leading-relaxed">
-              <div class="p-4 rounded-xl bg-white/5 border border-white/10">
-                Click <strong class="text-neoncyan">"✨ Analyze Taste & Refresh Picks"</strong> to generate a fresh watched-history breakdown and 6 new show recommendations!
-              </div>
-            </div>
+          <div class="lg:col-span-7 bg-obsidian/80 rounded-2xl p-5 sm:p-6 border border-white/10">
+            <h3 class="text-base font-bold text-white flex items-center gap-2 mb-4">💞 Couple Viewing Chemistry</h3>
+            <div id="ai-chemistry"></div>
           </div>
         </div>
 
         <div class="mt-8 pt-6 border-t border-white/10">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 class="text-lg font-display font-bold text-white flex items-center gap-2">
-              <span class="text-neonlime">🔮</span> Recommended Future Watchlist
-            </h3>
-            <span class="text-xs text-slate-400">Excludes shows already in your vault & previously suggested picks</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <h3 class="text-lg font-display font-bold text-white flex items-center gap-2"><span class="text-neonlime">🔮</span> Recommended Future Watchlist</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="ai-picks-shuffle" onclick="shuffleRecs()" class="px-3 py-1.5 rounded-xl border border-white/15 text-slate-300 text-xs font-bold hover:bg-white/10 cursor-pointer">🔀 Different picks</button>
+              <button onclick="askGeminiForPicks()" class="px-3 py-1.5 rounded-xl border border-neonpurple/40 text-neonpurple text-xs font-bold hover:bg-neonpurple/15 cursor-pointer">✨ Ask Gemini for ideas</button>
+            </div>
           </div>
-          <div id="ai-picks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          <p id="ai-picks-anchors" class="text-xs text-slate-400 mb-1"></p>
+          <p id="ai-picks-status" class="hidden text-xs text-neonyellow mb-3"></p>
+          <div id="ai-picks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-3"></div>
+          <div class="text-center mt-4"><button id="ai-picks-more" onclick="showMoreRecs()" class="hidden px-5 py-2 rounded-xl border border-white/15 text-slate-200 text-xs font-bold hover:bg-white/10 cursor-pointer">Show more picks</button></div>
         </div>
       </div>
     </section>
+
 
   </main>
 
@@ -627,6 +569,13 @@
             class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs font-mono text-slate-200 focus:border-neonlime focus:outline-none"
           ></textarea>
         </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-obsidian/95 border border-white/10 space-y-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-neonyellow">4. Vault Health</h3>
+        <p id="vault-health" class="text-xs text-slate-300"></p>
+        <p class="text-[11px] text-slate-500">Import accepts a backup from this app, or the <code>shows</code> / <code>rooms/your-room</code> node exported from the Firebase console. Imports merge, they never delete.</p>
+        <button onclick="repairVaultData()" class="px-3 py-1.5 rounded-lg bg-neonyellow/15 border border-neonyellow/40 text-neonyellow text-xs font-bold cursor-pointer">🛠 Repair &amp; re-sync all shows</button>
       </div>
 
       <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
@@ -827,27 +776,22 @@
       `;
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
       loadSettingsFromStorage();
-      loadShowsFromStorage();
+      await loadShowsFromStorage();
       updateNameLabels();
       setActiveLogger('together');
       switchMainView('library', 'all');
+
+      const cached = lsGetJSON(STORAGE_KEYS.AI_TASTE_CACHE, null);
+      if (cached && cached.narrative) state.aiNarrative = cached.narrative;
 
       if (state.settings.firebaseConfig && state.settings.roomId) {
         initFirebaseSync();
       } else {
         updateSyncIndicator(false, 'Local Browser Mode (Click Setup to Sync)');
       }
-
-      const cachedTaste = localStorage.getItem(STORAGE_KEYS.AI_TASTE_CACHE);
-      if (cachedTaste) {
-        try {
-          renderAITasteOutput(JSON.parse(cachedTaste));
-        } catch (e) {}
-      }
-
       startDailyRadarScheduler();
     });
 
@@ -872,105 +816,13 @@
       } catch (e) {}
     }
 
-    function loadShowsFromStorage() {
-      try {
-        state.shows = JSON.parse(localStorage.getItem(STORAGE_KEYS.SHOWS) || '{}') || {};
-      } catch (e) {
-        state.shows = {};
-      }
-      refreshAllUI();
-    }
 
-    function persistShows(changedId = null) {
-      localStorage.setItem(STORAGE_KEYS.SHOWS, JSON.stringify(state.shows));
-      if (state.firebaseConnected && state.db && state.settings.roomId) {
-        const roomKey = sanitizeRoomKey(state.settings.roomId);
-        try {
-          if (changedId && state.shows[changedId]) {
-            state.db.ref(`rooms/${roomKey}/shows/${changedId}`).set(state.shows[changedId]);
-          } else {
-            state.db.ref(`rooms/${roomKey}/shows`).set(state.shows);
-          }
-        } catch (err) {
-          console.error('Firebase write error:', err);
-        }
-      }
-      recordLastSyncedTime();
-      refreshAllUI();
-      if (state.selectedShowId && state.shows[state.selectedShowId]) {
-        renderShowDetailModal(state.selectedShowId);
-      }
-    }
 
-    function refreshAllUI() {
-      updateNavBadges();
-      populateNetworkFilterDropdown();
-      renderLibraryGrid();
-      if (state.lastAiTasteResult) renderAITasteOutput(state.lastAiTasteResult);
-      if (state.activeView === 'radar') renderRadarView();
-      if (state.activeView === 'stats') renderStatsDashboard();
-      if (state.activeView === 'ai') updateTasteRadarChart();
-    }
 
     function sanitizeRoomKey(str) {
       return (str || EMBEDDED_ROOM_ID).replace(/[^a-zA-Z0-9_-]/g, '_');
     }
 
-    function initFirebaseSync() {
-      try {
-        let raw = state.settings.firebaseConfig.trim()
-          .replace(/[“”]/g, '"')
-          .replace(/[‘’]/g, "'");
-        const start = raw.indexOf('{');
-        const end = raw.lastIndexOf('}');
-        if (start !== -1 && end !== -1) raw = raw.slice(start, end + 1);
-        const jsonStr = raw.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"');
-        const config = JSON.parse(jsonStr);
-
-        if (!config.databaseURL) {
-          updateSyncIndicator(false, 'Missing databaseURL in Config');
-          showToast('Firebase Config needs "databaseURL"!', 'error');
-          return;
-        }
-
-        if (firebase.apps.length > 0) {
-          firebase.apps.forEach(app => app.delete());
-        }
-
-        firebase.initializeApp(config);
-        state.db = firebase.database();
-        state.firebaseConnected = true;
-
-        const roomKey = sanitizeRoomKey(state.settings.roomId);
-        const showsRef = state.db.ref(`rooms/${roomKey}/shows`);
-
-        showsRef.on('value', (snapshot) => {
-          const val = snapshot.val();
-          if (val) {
-            state.shows = val;
-            localStorage.setItem(STORAGE_KEYS.SHOWS, JSON.stringify(state.shows));
-            refreshAllUI();
-            if (state.selectedShowId && state.shows[state.selectedShowId]) {
-              renderShowDetailModal(state.selectedShowId);
-            }
-          } else if (Object.keys(state.shows).length > 0) {
-            showsRef.set(state.shows);
-          }
-          updateSyncIndicator(true, `Live Synced • Room: ${state.settings.roomId}`);
-          recordLastSyncedTime();
-        }, (err) => {
-          console.error(err);
-          state.firebaseConnected = false;
-          updateSyncIndicator(false, 'Firebase Permission Denied');
-          showToast('Firebase permission denied. Check Realtime Database Rules.', 'error');
-        });
-      } catch (err) {
-        console.error('Firebase init error:', err);
-        state.firebaseConnected = false;
-        updateSyncIndicator(false, 'Invalid Firebase JSON');
-        showToast('Invalid Firebase Config JSON.', 'error');
-      }
-    }
 
     function updateSyncIndicator(connected, text) {
       const dot = document.getElementById('sync-dot');
@@ -1003,61 +855,7 @@
       if (who === 'together') active.classList.add('bg-neonlime/20', 'text-neonlime', 'glow-lime');
     };
 
-    window.switchMainView = function (view, filter = null) {
-      state.activeView = view;
-      if (filter) state.libraryFilter = filter;
 
-      document.querySelectorAll('.main-nav-btn').forEach(btn => {
-        btn.classList.remove('bg-neoncyan/20', 'text-neoncyan', 'glow-cyan', 'bg-neonmagenta/20', 'text-neonmagenta', 'glow-magenta', 'bg-neonlime/20', 'text-neonlime', 'glow-lime', 'bg-neonpurple/25', 'text-white', 'glow-purple', 'bg-neonyellow/20', 'text-neonyellow', 'glow-yellow');
-        btn.classList.add('bg-cybercard/85');
-      });
-
-      ['library', 'radar', 'stats', 'ai'].forEach(v => {
-        document.getElementById(`view-${v}`).classList.add('hidden');
-      });
-      document.getElementById(`view-${view}`).classList.remove('hidden');
-
-      if (view === 'library') {
-        const btn = document.getElementById(`nav-${state.libraryFilter}`);
-        if (btn) {
-          btn.classList.remove('bg-cybercard/85');
-          if (state.libraryFilter === 'together') btn.classList.add('bg-neonlime/20', 'text-neonlime', 'glow-lime');
-          else if (state.libraryFilter === 'wife') btn.classList.add('bg-neonmagenta/20', 'text-neonmagenta', 'glow-magenta');
-          else if (state.libraryFilter === 'watchlist') btn.classList.add('bg-neonpurple/25', 'text-white', 'glow-purple');
-          else btn.classList.add('bg-neoncyan/20', 'text-neoncyan', 'glow-cyan');
-        }
-        renderLibraryGrid();
-      } else if (view === 'radar') {
-        const btn = document.getElementById('nav-radar');
-        btn.classList.remove('bg-cybercard/85');
-        btn.classList.add('bg-neonyellow/20', 'text-neonyellow', 'glow-yellow');
-        renderRadarView();
-      } else if (view === 'stats') {
-        const btn = document.getElementById('nav-stats');
-        btn.classList.remove('bg-cybercard/85');
-        btn.classList.add('bg-neoncyan/20', 'text-neoncyan', 'glow-cyan');
-        renderStatsDashboard();
-      } else if (view === 'ai') {
-        const btn = document.getElementById('nav-ai');
-        btn.classList.remove('bg-cybercard/85');
-        btn.classList.add('bg-neonpurple/25', 'text-white', 'glow-purple');
-        updateTasteRadarChart();
-      }
-      window.scrollTo({ top: document.documentElement.scrollTop || 0, behavior: 'instant' });
-      lucide.createIcons();
-    };
-
-    function updateNavBadges() {
-      const all = Object.values(state.shows);
-      document.getElementById('badge-all').textContent = all.length;
-      document.getElementById('badge-together').textContent = all.filter(s => s.watchedBy?.together).length;
-      document.getElementById('badge-me').textContent = all.filter(s => s.watchedBy?.me).length;
-      document.getElementById('badge-wife').textContent = all.filter(s => s.watchedBy?.wife).length;
-      document.getElementById('badge-watchlist').textContent = all.filter(s => s.status === 'watchlist').length;
-
-      const alertsCount = all.filter(s => ['NEW_SEASON', 'RENEWED', 'CANCELED'].includes(s.radarInfo?.code)).length;
-      document.getElementById('badge-radar-alerts').textContent = alertsCount;
-    }
 
     window.handleSearchSubmit = async function (e) {
       e.preventDefault();
@@ -1328,16 +1126,6 @@
       };
     }
 
-    function startDailyRadarScheduler() {
-      updateRadarCountdownLabel();
-      setInterval(updateRadarCountdownLabel, 60000);
-
-      const lastRun = Number(localStorage.getItem(STORAGE_KEYS.RADAR_LAST_RUN) || 0);
-      const showsCount = Object.keys(state.shows).length;
-      if (showsCount > 0 && (Date.now() - lastRun >= TWENTY_FOUR_HOURS_MS)) {
-        runDailyAIRadar(false);
-      }
-    }
 
     function updateRadarCountdownLabel() {
       const lastRun = Number(localStorage.getItem(STORAGE_KEYS.RADAR_LAST_RUN) || 0);
@@ -1362,211 +1150,9 @@
       if (nextEl) nextEl.textContent = remainingMs === 0 ? 'Running soon...' : `in ${hrs}h ${mins}m`;
     }
 
-    window.runDailyAIRadar = async function (manualTrigger = true) {
-      const showsList = Object.values(state.shows);
-      if (showsList.length === 0) {
-        if (manualTrigger) showToast('Add shows to your vault first so AI Radar can monitor them!', 'info');
-        return;
-      }
 
-      const btn = document.getElementById('run-radar-btn');
-      const orig = btn ? btn.innerHTML : '';
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<span>📡 Scanning Web & Episode Feeds...</span>`;
-      }
 
-      if (manualTrigger) showToast('Daily AI Radar scanning all shows for new seasons, dates & cancellations...', 'info');
 
-      let newSeasonsDetected = 0;
-
-      for (const show of showsList) {
-        try {
-          if (show.tvmazeId) {
-            const [sRes, epRes] = await Promise.all([
-              fetch(`https://api.tvmaze.com/shows/${show.tvmazeId}`),
-              fetch(`https://api.tvmaze.com/shows/${show.tvmazeId}/episodes`)
-            ]);
-            if (sRes.ok && epRes.ok) {
-              const liveShow = await sRes.json();
-              const liveEps = await epRes.json();
-              show.tvStatus = liveShow.status || show.tvStatus;
-
-              const existingSeasonsMap = {};
-              (show.seasons || []).forEach(s => { existingSeasonsMap[s.seasonNumber] = s; });
-
-              const updatedSeasonsMap = {};
-              liveEps.forEach(ep => {
-                const sNum = ep.season || 1;
-                if (!updatedSeasonsMap[sNum]) {
-                  updatedSeasonsMap[sNum] = { seasonNumber: sNum, episodes: [] };
-                }
-                const prevEp = existingSeasonsMap[sNum]?.episodes?.find(e => e.number === ep.number);
-                updatedSeasonsMap[sNum].episodes.push({
-                  id: `s${sNum}e${ep.number || ep.id}`,
-                  number: ep.number || 0,
-                  name: ep.name || `Episode ${ep.number}`,
-                  airdate: ep.airdate || '',
-                  runtime: ep.runtime || show.avgRuntime || 45,
-                  watchedBy: prevEp?.watchedBy || { me: false, wife: false, together: false }
-                });
-              });
-
-              const newSeasonsArr = Object.values(updatedSeasonsMap).sort((a, b) => a.seasonNumber - b.seasonNumber);
-              if (newSeasonsArr.length > (show.seasons?.length || 0)) {
-                newSeasonsDetected++;
-                show.radarInfo = {
-                  code: 'NEW_SEASON',
-                  headline: `🎉 New Season ${newSeasonsArr.length} Episodes Added!`,
-                  releaseDate: 'Available Now',
-                  newsSnippet: `Season ${newSeasonsArr.length} has been automatically unlocked in your episode tracker!`,
-                  checkedAt: Date.now()
-                };
-              }
-              show.seasons = newSeasonsArr;
-            }
-          }
-
-          const aiCheck = await fetchGeminiShowEnrichment(show.title, show.year, show.tvStatus);
-          if (aiCheck?.radarInfo) {
-            if (show.radarInfo?.code !== 'NEW_SEASON') {
-              show.radarInfo = aiCheck.radarInfo;
-            }
-            if (aiCheck.rtTomatometer && aiCheck.rtTomatometer !== 'N/A') {
-              show.rtTomatometer = aiCheck.rtTomatometer;
-            }
-          } else if (!show.radarInfo) {
-            show.radarInfo = buildFallbackRadarInfo(show.tvStatus, show.seasons?.length || 1);
-          }
-          show.radarInfo.checkedAt = Date.now();
-        } catch (err) {
-          console.warn(`Radar check skipped for ${show.title}:`, err);
-        }
-      }
-
-      localStorage.setItem(STORAGE_KEYS.RADAR_LAST_RUN, String(Date.now()));
-      updateRadarCountdownLabel();
-      persistShows();
-
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = orig;
-      }
-
-      const msg = newSeasonsDetected > 0
-        ? `AI Radar complete! Found ${newSeasonsDetected} new season(s)!`
-        : `Daily AI Radar scan complete across ${showsList.length} shows!`;
-      showToast(msg, 'success');
-    };
-
-    window.setRadarFilter = function (filterKey) {
-      state.radarFilter = filterKey;
-      renderRadarView();
-    };
-
-    function renderRadarView() {
-      const grid = document.getElementById('radar-cards-grid');
-      const archivedBox = document.getElementById('radar-archived-container');
-      const shows = Object.values(state.shows);
-
-      document.querySelectorAll('.radar-filter-btn').forEach(btn => {
-        btn.className = 'radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-white/10 bg-obsidian/80 text-slate-400 hover:text-white transition cursor-pointer';
-      });
-      const activeBtn = document.getElementById(`radar-filter-${state.radarFilter}`);
-      if (activeBtn) {
-        activeBtn.className = 'radar-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-neonyellow bg-neonyellow/20 text-neonyellow transition cursor-pointer';
-      }
-
-      if (shows.length === 0) {
-        grid.innerHTML = `<div class="col-span-full p-8 text-center text-sm text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">Add shows to your vault to monitor new seasons, premiere dates, and cancellations!</div>`;
-        archivedBox.innerHTML = '';
-        return;
-      }
-
-      const enriched = shows.map(show => {
-        const info = show.radarInfo || buildFallbackRadarInfo(show.tvStatus, show.seasons?.length || 1);
-        return { show, info };
-      });
-
-      const activeItems = enriched.filter(x => ['NEW_SEASON', 'RENEWED', 'RUNNING'].includes(x.info.code));
-      const canceledItems = enriched.filter(x => x.info.code === 'CANCELED');
-      const endedItems = enriched.filter(x => x.info.code === 'ENDED');
-
-      const priority = { NEW_SEASON: 1, RENEWED: 2, RUNNING: 3, CANCELED: 4, ENDED: 5 };
-      const sortByPriority = (a, b) => (priority[a.info.code] || 9) - (priority[b.info.code] || 9);
-
-      let mainList = [];
-      if (state.radarFilter === 'active') mainList = activeItems.sort(sortByPriority);
-      else if (state.radarFilter === 'canceled') mainList = canceledItems.sort(sortByPriority);
-      else if (state.radarFilter === 'ended') mainList = endedItems.sort(sortByPriority);
-      else mainList = enriched.sort(sortByPriority);
-
-      if (mainList.length === 0) {
-        grid.innerHTML = `<div class="col-span-full p-6 text-center text-xs text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">No shows match the "${state.radarFilter}" filter yet. Try switching filters or running a fresh AI scan.</div>`;
-      } else {
-        grid.innerHTML = mainList.map(({ show, info }) => {
-          const badgeStyle = getRadarCodeBadge(info.code);
-          const checkedTime = info.checkedAt ? new Date(info.checkedAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Pending';
-
-          return `
-            <div class="bg-obsidian/90 rounded-2xl p-3.5 border border-white/10 hover:border-neonyellow/50 transition flex gap-3.5 items-start">
-              <img src="${show.poster || getPlaceholderPoster(show.title)}" onerror="this.src='${getPlaceholderPoster(show.title)}'" class="w-14 h-20 object-cover rounded-xl shrink-0 border border-white/10" />
-              <div class="flex-1 min-w-0 space-y-1">
-                <div class="flex items-start justify-between gap-2">
-                  <h4 class="text-sm font-extrabold text-white truncate">${escapeHtml(show.title)}</h4>
-                  ${renderNetworkBadge(show.network)}
-                </div>
-
-                <div class="flex flex-wrap items-center gap-1.5">
-                  ${badgeStyle}
-                  <span class="text-[11px] font-bold text-neoncyan">📅 ${escapeHtml(info.releaseDate || 'TBA')}</span>
-                </div>
-
-                <p class="text-xs font-semibold text-white truncate">${escapeHtml(info.headline || '')}</p>
-                <p class="text-[11px] text-slate-400 line-clamp-2 leading-snug">${escapeHtml(info.newsSnippet || '')}</p>
-
-                <div class="pt-1 flex items-center justify-between text-[10px] text-slate-500">
-                  <span>${show.seasons?.length || 0}S • ${checkedTime}</span>
-                  <button onclick="openShowDetailModal('${show.id}')" class="text-neoncyan hover:underline font-bold cursor-pointer">Episodes →</button>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      if (state.radarFilter === 'active' && (canceledItems.length > 0 || endedItems.length > 0)) {
-        archivedBox.innerHTML = `
-          <details class="bg-obsidian/70 rounded-2xl border border-white/10 overflow-hidden">
-            <summary class="px-4 py-3 text-xs font-bold text-slate-300 cursor-pointer hover:bg-white/5 flex items-center justify-between">
-              <span>📦 Concluded & Canceled Shows (${canceledItems.length} Canceled • ${endedItems.length} Series Ended)</span>
-              <span class="text-neoncyan">Expand / Collapse</span>
-            </summary>
-            <div class="p-4 border-t border-white/10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${[...canceledItems, ...endedItems].map(({ show, info }) => `
-                <div class="p-3 rounded-xl bg-cybercard/80 border border-white/10 flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="text-xs font-bold text-white truncate">${escapeHtml(show.title)}</div>
-                    <div class="mt-1">${getRadarCodeBadge(info.code)}</div>
-                  </div>
-                  <button onclick="openShowDetailModal('${show.id}')" class="text-[11px] text-neoncyan font-bold hover:underline shrink-0 cursor-pointer">View</button>
-                </div>
-              `).join('')}
-            </div>
-          </details>
-        `;
-      } else {
-        archivedBox.innerHTML = '';
-      }
-    }
-
-    function getRadarCodeBadge(code) {
-      if (code === 'NEW_SEASON') return `<span class="px-2 py-0.5 rounded-full bg-neonlime/20 border border-neonlime text-neonlime text-[10px] font-black uppercase">🎉 NEW SEASON</span>`;
-      if (code === 'RENEWED') return `<span class="px-2 py-0.5 rounded-full bg-neoncyan/20 border border-neoncyan text-neoncyan text-[10px] font-black uppercase">✨ RENEWED</span>`;
-      if (code === 'CANCELED') return `<span class="px-2 py-0.5 rounded-full bg-neonmagenta/20 border border-neonmagenta text-neonmagenta text-[10px] font-black uppercase">🚫 CANCELED</span>`;
-      if (code === 'ENDED') return `<span class="px-2 py-0.5 rounded-full bg-slate-700/50 border border-slate-500 text-slate-300 text-[10px] font-black uppercase">🏁 ENDED</span>`;
-      return `<span class="px-2 py-0.5 rounded-full bg-neonyellow/15 border border-neonyellow/60 text-neonyellow text-[10px] font-black uppercase">📡 RUNNING</span>`;
-    }
 
     function populateNetworkFilterDropdown() {
       const select = document.getElementById('library-network-filter');
@@ -1580,10 +1166,6 @@
         Array.from(networks).sort().map(n => `<option value="${escapeHtml(n)}" ${current === n ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
     }
 
-    function isShowSeriesEnded(show) {
-      const st = String(show.tvStatus || '').toLowerCase();
-      return st === 'ended' || show.radarInfo?.code === 'ENDED';
-    }
 
     function getSmartPriorityRank(show) {
       const prog = getShowProgress(show);
@@ -1669,7 +1251,7 @@
       const prog = getShowProgress(show);
       const { meName, wifeName } = state.settings;
       const castNames = (show.cast || []).slice(0, 3).map(c => c.name).join(', ') || 'Cast details inside';
-      const radarCode = show.radarInfo?.code;
+      const radarCode = legacyRadarCode(show);
       const finishBadge = shouldShowFinishSeriesBadge(show);
 
       return `
@@ -1897,7 +1479,7 @@
       const show = state.shows[showId];
       if (!show) return;
       delete state.shows[showId];
-      localStorage.setItem(STORAGE_KEYS.SHOWS, JSON.stringify(state.shows));
+      scheduleCacheSave();
       if (state.firebaseConnected && state.db) {
         state.db.ref(`rooms/${sanitizeRoomKey(state.settings.roomId)}/shows/${showId}`).remove();
       }
@@ -2235,10 +1817,6 @@
       showToast(`Added Season ${nextNum}`, 'success');
     };
 
-    window.setStatsScope = function (scope) {
-      state.statsScope = scope;
-      renderStatsDashboard();
-    };
 
     function isShowWatchedInScope(show, scope) {
       const prog = getShowProgress(show);
@@ -2248,674 +1826,14 @@
       return prog.watched > 0 || Boolean(show.watchedBy?.me || show.watchedBy?.wife || show.watchedBy?.together);
     }
 
-    function renderStatsDashboard() {
-      const scope = state.statsScope;
-      document.querySelectorAll('.stats-scope-btn').forEach(b => {
-        b.className = 'stats-scope-btn px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white cursor-pointer';
-      });
-      const activeScopeBtn = document.getElementById(`stats-scope-${scope}`);
-      if (activeScopeBtn) {
-        activeScopeBtn.classList.remove('text-slate-400');
-        activeScopeBtn.classList.add('bg-neoncyan/20', 'text-neoncyan', 'glow-cyan');
-      }
 
-      const allShows = Object.values(state.shows);
-      const scopedShows = allShows.filter(s => isShowWatchedInScope(s, scope));
 
-      let totalEpisodesWatched = 0;
-      let totalEpisodesAll = 0;
-      let totalMinutes = 0;
-      let completedInScope = 0;
-      let almostDoneCount = 0;
-      let shortFormatShows = 0;
-      let longFormatShows = 0;
 
-      const networkEpisodeCounts = {};
-      const networkMinutesCounts = {};
-      const networkShowCounts = {};
-      const watchedGenreCounts = {};
-      const artistShowCounts = {};
 
-      let soloMeEps = 0;
-      let soloWifeEps = 0;
-      let togetherEps = 0;
 
-      let meWatchedShows = new Set();
-      let wifeWatchedShows = new Set();
 
-      allShows.forEach(s => {
-        const hasMe = Boolean(s.watchedBy?.me) || (s.seasons || []).some(sec => (sec.episodes || []).some(ep => ep.watchedBy?.me));
-        const hasWife = Boolean(s.watchedBy?.wife) || (s.seasons || []).some(sec => (sec.episodes || []).some(ep => ep.watchedBy?.wife));
-        if (hasMe) meWatchedShows.add(s.id);
-        if (hasWife) wifeWatchedShows.add(s.id);
 
-        (s.seasons || []).forEach(sec => {
-          (sec.episodes || []).forEach(ep => {
-            const isTogether = Boolean(ep.watchedBy?.together);
-            const isMe = Boolean(ep.watchedBy?.me);
-            const isWife = Boolean(ep.watchedBy?.wife);
-            if (isTogether) {
-              togetherEps++;
-            } else {
-              if (isMe) soloMeEps++;
-              if (isWife) soloWifeEps++;
-            }
-          });
-        });
-      });
 
-      scopedShows.forEach(s => {
-        const net = s.network || 'Other';
-        networkShowCounts[net] = (networkShowCounts[net] || 0) + 1;
-
-        const avgRt = Number(s.avgRuntime || 45);
-        if (avgRt <= 35) shortFormatShows++;
-        else longFormatShows++;
-
-        const prog = getShowProgress(s);
-        const remaining = Math.max(0, prog.total - prog.watched);
-        if (s.status === 'completed' || (prog.total > 0 && prog.watched === prog.total)) {
-          completedInScope++;
-        } else if (prog.total > 0 && remaining > 0 && remaining <= 3) {
-          almostDoneCount++;
-        }
-
-        let showWatchedEps = 0;
-        let showMinutes = 0;
-        (s.seasons || []).forEach(sec => {
-          (sec.episodes || []).forEach(ep => {
-            totalEpisodesAll++;
-            let matched = false;
-            if (scope === 'all') matched = ep.watchedBy?.me || ep.watchedBy?.wife || ep.watchedBy?.together;
-            else if (scope === 'together') matched = ep.watchedBy?.together;
-            else if (scope === 'me') matched = ep.watchedBy?.me;
-            else if (scope === 'wife') matched = ep.watchedBy?.wife;
-
-            if (matched) {
-              totalEpisodesWatched++;
-              showWatchedEps++;
-              const mins = Number(ep.runtime || s.avgRuntime || 45);
-              totalMinutes += mins;
-              showMinutes += mins;
-            }
-          });
-        });
-
-        networkEpisodeCounts[net] = (networkEpisodeCounts[net] || 0) + showWatchedEps;
-        networkMinutesCounts[net] = (networkMinutesCounts[net] || 0) + showMinutes;
-
-        const specificGenres = (s.genres || []).filter(g => !['Drama', 'Comedy'].includes(g));
-        const tagSource = specificGenres.length ? specificGenres : ((s.genres && s.genres.length) ? s.genres : [s.type || 'Series']);
-        tagSource.forEach(g => {
-          watchedGenreCounts[g] = (watchedGenreCounts[g] || 0) + 1;
-        });
-
-        (s.cast || []).forEach(c => {
-          if (c?.name) {
-            artistShowCounts[c.name] = (artistShowCounts[c.name] || 0) + 1;
-          }
-        });
-      });
-
-      const hours = Math.round(totalMinutes / 60);
-      const days = (hours / 24).toFixed(1);
-      const compPct = totalEpisodesAll > 0 ? Math.round((totalEpisodesWatched / totalEpisodesAll) * 100) : 0;
-
-      const unionShows = new Set([...meWatchedShows, ...wifeWatchedShows]);
-      const sharedShowsCount = Array.from(meWatchedShows).filter(id => wifeWatchedShows.has(id)).length;
-      const overlapPct = unionShows.size > 0 ? Math.round((sharedShowsCount / unionShows.size) * 100) : 0;
-
-      const sortedNetworksByEps = Object.entries(networkEpisodeCounts).sort((a, b) => b[1] - a[1]);
-      const sortedNetworksByShows = Object.entries(networkShowCounts).sort((a, b) => b[1] - a[1]);
-      const sortedWatchedGenres = Object.entries(watchedGenreCounts).sort((a, b) => b[1] - a[1]);
-      const sortedTopArtists = Object.entries(artistShowCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
-
-      const topNetwork = sortedNetworksByShows.length
-        ? `${sortedNetworksByShows[0][0]} (${sortedNetworksByShows[0][1]})`
-        : '—';
-
-      document.getElementById('kpi-shows').textContent = scopedShows.length;
-      document.getElementById('kpi-shows-sub').textContent = `${completedInScope} completed`;
-      document.getElementById('kpi-episodes').textContent = totalEpisodesWatched;
-      document.getElementById('kpi-hours').textContent = `${hours}h`;
-      document.getElementById('kpi-days').textContent = `${days} full days`;
-      document.getElementById('kpi-overlap').textContent = `${overlapPct}%`;
-      document.getElementById('kpi-overlap-sub').textContent = `${sharedShowsCount}/${unionShows.size} shows`;
-      document.getElementById('kpi-completion').textContent = `${compPct}%`;
-      document.getElementById('kpi-almost-done').textContent = `${almostDoneCount} shows ≤3 eps left`;
-      document.getElementById('kpi-top-network').textContent = topNetwork;
-      document.getElementById('kpi-format-split').textContent = `${shortFormatShows} short (≤35m) • ${longFormatShows} long`;
-
-      renderStatsCharts(
-        sortedNetworksByEps,
-        networkMinutesCounts,
-        sortedNetworksByShows,
-        sortedWatchedGenres,
-        sortedTopArtists,
-        soloMeEps,
-        soloWifeEps,
-        togetherEps
-      );
-      renderWatchHighlightsList(allShows, sharedShowsCount, unionShows.size, overlapPct);
-    }
-
-    function renderStatsCharts(sortedNetworksByEps, networkMinutesCounts, sortedNetworksByShows, sortedWatchedGenres, sortedTopArtists, soloMe, soloWife, togetherEps) {
-      const neonPalette = ['#00f5ff', '#ff007f', '#39ff14', '#ffe600', '#b829ff', '#ff6b00', '#00ffa3', '#64748b'];
-
-      const netCtx = document.getElementById('chart-networks');
-      if (state.charts.networks) state.charts.networks.destroy();
-      const topNetsEps = groupTopNWithOther(sortedNetworksByEps, 7, 'Other Networks');
-      state.charts.networks = new Chart(netCtx, {
-        type: 'bar',
-        data: {
-          labels: topNetsEps.map(x => x[0]),
-          datasets: [{
-            label: 'Episodes Watched',
-            data: topNetsEps.map(x => x[1]),
-            backgroundColor: neonPalette,
-            borderRadius: 8
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                afterLabel: (ctx) => {
-                  const netLabel = ctx.label;
-                  const mins = networkMinutesCounts[netLabel] || 0;
-                  return mins ? `Watch Time: ${Math.round(mins / 60)}h (${mins.toLocaleString()}m)` : '';
-                }
-              }
-            }
-          },
-          scales: {
-            x: { ticks: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
-            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
-          }
-        }
-      });
-
-      const netShowsCtx = document.getElementById('chart-networks-shows');
-      if (state.charts.networksShows) state.charts.networksShows.destroy();
-      const topNetsShows = groupTopNWithOther(sortedNetworksByShows, 7, 'Other Networks');
-      state.charts.networksShows = new Chart(netShowsCtx, {
-        type: 'bar',
-        data: {
-          labels: topNetsShows.map(x => x[0]),
-          datasets: [{
-            label: 'Shows Watched',
-            data: topNetsShows.map(x => x[1]),
-            backgroundColor: '#b829ff',
-            borderRadius: 8
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
-            y: { ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(255,255,255,0.06)' } }
-          }
-        }
-      });
-
-      const genCtx = document.getElementById('chart-genres');
-      if (state.charts.genres) state.charts.genres.destroy();
-      const topGenres = groupTopNWithOther(sortedWatchedGenres, 7, 'Other Genres');
-      state.charts.genres = new Chart(genCtx, {
-        type: 'doughnut',
-        data: {
-          labels: topGenres.length ? topGenres.map(x => x[0]) : ['No Watched Shows Yet'],
-          datasets: [{
-            label: 'Watched Shows',
-            data: topGenres.length ? topGenres.map(x => x[1]) : [1],
-            backgroundColor: topGenres.length ? neonPalette : ['#334155'],
-            borderColor: '#070710',
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'right', labels: { color: '#f8fafc', font: { size: 11, weight: 'bold' } } }
-          }
-        }
-      });
-
-      const artistsCtx = document.getElementById('chart-top-artists');
-      if (state.charts.topArtists) state.charts.topArtists.destroy();
-      state.charts.topArtists = new Chart(artistsCtx, {
-        type: 'bar',
-        data: {
-          labels: sortedTopArtists.length ? sortedTopArtists.map(x => x[0]) : ['No Cast Data'],
-          datasets: [{
-            label: 'Shows Watched',
-            data: sortedTopArtists.length ? sortedTopArtists.map(x => x[1]) : [0],
-            backgroundColor: '#ffe600',
-            borderRadius: 8
-          }]
-        },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(255,255,255,0.06)' } },
-            y: { ticks: { color: '#f8fafc', font: { size: 11, weight: 'bold' } }, grid: { display: false } }
-          }
-        }
-      });
-
-      const cmpCtx = document.getElementById('chart-couple-compare');
-      if (state.charts.coupleCompare) state.charts.coupleCompare.destroy();
-      const { meName, wifeName } = state.settings;
-      state.charts.coupleCompare = new Chart(cmpCtx, {
-        type: 'bar',
-        data: {
-          labels: [`👤 ${meName} Solo`, `💖 ${wifeName} Solo`, '💑 Watched Together'],
-          datasets: [{
-            label: 'Episodes',
-            data: [soloMe, soloWife, togetherEps],
-            backgroundColor: ['#00f5ff', '#ff007f', '#39ff14'],
-            borderRadius: 10
-          }]
-        },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } },
-            y: { ticks: { color: '#f8fafc', font: { size: 12, weight: 'bold' } }, grid: { display: false } }
-          }
-        }
-      });
-    }
-
-    function renderWatchHighlightsList(shows, sharedCount, unionCount, overlapPct) {
-      const container = document.getElementById('stats-leaderboard-list');
-      const syncBadge = document.getElementById('couple-sync-badge');
-
-      if (syncBadge) {
-        syncBadge.textContent = unionCount > 0
-          ? `Overlap: ${overlapPct}% (${sharedCount}/${unionCount})`
-          : 'Overlap: —';
-      }
-
-      const rankedByWatched = shows
-        .map(s => ({ show: s, prog: getShowProgress(s) }))
-        .filter(item => item.prog.watched > 0)
-        .sort((a, b) => b.prog.watched - a.prog.watched)
-        .slice(0, 6);
-
-      if (rankedByWatched.length === 0) {
-        container.innerHTML = `<div class="p-4 rounded-xl bg-white/5 text-xs text-slate-400">Mark episodes or seasons as watched to see your top binge counts, shared couple picks & almost-finished shows!</div>`;
-        return;
-      }
-
-      container.innerHTML = rankedByWatched.map(({ show, prog }) => {
-        const isShared = Boolean(show.watchedBy?.together) || ((Boolean(show.watchedBy?.me) && Boolean(show.watchedBy?.wife)));
-        const rem = Math.max(0, prog.total - prog.watched);
-        const tag = rem > 0 && rem <= 3
-          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 font-bold">🔥 ${rem} ep left</span>`
-          : isShared
-            ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-neonlime/20 text-neonlime font-bold">💑 Shared</span>`
-            : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-neoncyan/15 text-neoncyan font-bold">${prog.percent}%</span>`;
-
-        return `
-          <div onclick="openShowDetailModal('${show.id}')" class="p-2.5 rounded-xl bg-cybercard/90 border border-white/10 hover:border-neoncyan/50 flex items-center justify-between gap-2 cursor-pointer transition">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white truncate">${escapeHtml(show.title)}</div>
-              <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
-                <span class="text-neonlime font-bold">${prog.watched}/${prog.total} eps</span>
-                <span>• ${Math.round(prog.watchedMinutes / 60)}h</span>
-                <span>• ${escapeHtml(show.network || 'Streaming')}</span>
-              </div>
-            </div>
-            ${tag}
-          </div>
-        `;
-      }).join('');
-    }
-
-    function updateTasteRadarChart() {
-      const ctx = document.getElementById('chart-taste-radar');
-      if (!ctx) return;
-
-      const shows = Object.values(state.shows);
-      const subGenreScoresMe = {};
-      const subGenreScoresWife = {};
-      const candidateGenres = new Set(['Sci-Fi', 'Thriller', 'Crime', 'Mystery', 'Animation', 'Action', 'Adventure']);
-
-      shows.forEach(s => {
-        const prog = getShowProgress(s);
-        const weight = Math.max(1, Math.min(20, Math.round(prog.watched / 5) || (prog.watched > 0 ? 2 : 1)));
-        const meActive = Boolean(s.watchedBy?.me || s.watchedBy?.together);
-        const wifeActive = Boolean(s.watchedBy?.wife || s.watchedBy?.together);
-
-        const filtered = (s.genres || []).filter(g => !['Drama', 'Comedy'].includes(g));
-        const tags = filtered.length ? filtered : [s.type || 'Series'];
-
-        tags.forEach(g => {
-          candidateGenres.add(g);
-          if (meActive) subGenreScoresMe[g] = (subGenreScoresMe[g] || 0) + weight;
-          if (wifeActive) subGenreScoresWife[g] = (subGenreScoresWife[g] || 0) + weight;
-        });
-      });
-
-      const labels = Array.from(candidateGenres).slice(0, 7);
-      if (state.charts.tasteRadar) state.charts.tasteRadar.destroy();
-
-      state.charts.tasteRadar = new Chart(ctx, {
-        type: 'radar',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: `${state.settings.meName} (Watched)`,
-              data: labels.map(l => subGenreScoresMe[l] || 0),
-              borderColor: '#00f5ff',
-              backgroundColor: 'rgba(0, 245, 255, 0.2)',
-              pointBackgroundColor: '#00f5ff'
-            },
-            {
-              label: `${state.settings.wifeName} (Watched)`,
-              data: labels.map(l => subGenreScoresWife[l] || 0),
-              borderColor: '#ff007f',
-              backgroundColor: 'rgba(255, 0, 127, 0.2)',
-              pointBackgroundColor: '#ff007f'
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            r: {
-              angleLines: { color: 'rgba(255,255,255,0.1)' },
-              grid: { color: 'rgba(255,255,255,0.1)' },
-              pointLabels: { color: '#e2e8f0', font: { size: 11, weight: 'bold' } },
-              ticks: { display: false }
-            }
-          },
-          plugins: {
-            legend: { labels: { color: '#ffffff', font: { size: 12, weight: 'bold' } } }
-          }
-        }
-      });
-    }
-
-    function computeWatchedChemistryMetrics(shows) {
-      let togetherShows = 0;
-      let meOnlyShows = 0;
-      let wifeOnlyShows = 0;
-      const networkCounts = {};
-      const genreCounts = {};
-
-      shows.forEach(s => {
-        const prog = getShowProgress(s);
-        const isTogether = Boolean(s.watchedBy?.together);
-        const isMe = Boolean(s.watchedBy?.me);
-        const isWife = Boolean(s.watchedBy?.wife);
-
-        if (isTogether) togetherShows++;
-        else if (isMe && !isWife) meOnlyShows++;
-        else if (isWife && !isMe) wifeOnlyShows++;
-
-        if (prog.watched > 0 || isMe || isWife || isTogether) {
-          if (s.network) networkCounts[s.network] = (networkCounts[s.network] || 0) + 1;
-          (s.genres || []).filter(g => !['Drama', 'Comedy'].includes(g)).forEach(g => {
-            genreCounts[g] = (genreCounts[g] || 0) + 1;
-          });
-        }
-      });
-
-      const topNet = Object.entries(networkCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Multi-Platform';
-      const topGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
-      const ratioLabel = `${togetherShows} Together • ${meOnlyShows} ${state.settings.meName} • ${wifeOnlyShows} ${state.settings.wifeName}`;
-
-      return { togetherShows, meOnlyShows, wifeOnlyShows, topNet, topGenres, ratioLabel };
-    }
-
-    window.runAITasteGenerator = async function (forceFresh = true) {
-      const shows = Object.values(state.shows);
-      if (shows.length === 0) {
-        showToast('Add shows to your vault first!', 'info');
-        return;
-      }
-
-      const btn = document.getElementById('run-ai-taste-btn');
-      const orig = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = `<span>🧠 Analyzing Watched DNA...</span>`;
-
-      updateTasteRadarChart();
-      const { meName, wifeName, geminiKey } = state.settings;
-      const lenses = [
-        'Shared Binge DNA & Sub-Genre Sweet Spot',
-        'Solo vs. Together Watching Contrast',
-        'Network & Runtime Pacing Patterns',
-        'Fresh Hidden Gems Beyond Current Vault'
-      ];
-      const activeLens = lenses[state.aiLensIndex % lenses.length];
-      state.aiLensIndex++;
-
-      const excludeTitles = shows.map(s => s.title);
-      const seenSet = getSeenPickSet();
-      const chemistry = computeWatchedChemistryMetrics(shows);
-      let result = null;
-
-      if (geminiKey && geminiKey.trim()) {
-        try {
-          const topWatchedSummary = shows
-            .map(s => ({
-              title: s.title,
-              network: s.network,
-              genres: s.genres,
-              avgRuntime: s.avgRuntime,
-              watchedEps: getShowProgress(s).watched,
-              status: s.status,
-              watchedBy: s.watchedBy
-            }))
-            .sort((a, b) => b.watchedEps - a.watchedEps)
-            .slice(0, 30);
-
-          const prompt = `You are a TV recommendation engine for ${meName} and ${wifeName}. Base your analysis on their WATCHED episodes, show counts, networks, sub-genres, and runtimes (ratings are optional).
-Analytical Lens for this run: "${activeLens}" (nonce: ${Date.now()}).
-Top watched shows sample (out of ${shows.length} total vault shows): ${JSON.stringify(topWatchedSummary)}.
-STRICT EXCLUSION LIST — DO NOT RECOMMEND ANY OF THESE TITLES: ${JSON.stringify(excludeTitles.slice(0, 150))}.
-
-Return ONLY valid JSON (no markdown fences):
-{
-  "source": "Gemini 3.5 Flash-Lite • ${activeLens}",
-  "summary": "2-3 sentences tailored to ${meName}, ${wifeName}, and their watched shows under lens '${activeLens}'.",
-  "sweetSpot": ["Sub-Genre/Vibe 1", "Sub-Genre/Vibe 2", "Sub-Genre/Vibe 3"],
-  "picks": [
-    {
-      "title": "Unique Show Title not in exclusion list",
-      "network": "Netflix or Apple TV+ or HBO or Hulu or FX",
-      "type": "e.g. Thriller / Mystery",
-      "rtScore": "94%",
-      "match": "97% Watch Match",
-      "why": "1 concise sentence tied to what they watch"
-    }
-  ]
-} (Provide 8 distinct candidate shows).`;
-
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(geminiKey.trim())}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              tools: [{ google_search: {} }]
-            })
-          });
-          const data = await res.json();
-          const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-          const cleaned = txt.replace(/```json/gi, '').replace(/```/g, '').trim();
-          const sIdx = cleaned.indexOf('{');
-          const eIdx = cleaned.lastIndexOf('}');
-          if (sIdx !== -1 && eIdx !== -1) {
-            const parsed = JSON.parse(cleaned.slice(sIdx, eIdx + 1));
-            const uniquePicks = (parsed.picks || [])
-              .filter(p => p?.title && !isShowAlreadyInVault(p.title) && (!forceFresh || !seenSet.has(normalizeTitleKey(p.title))))
-              .slice(0, 6);
-            result = {
-              source: parsed.source || `Gemini 3.5 Flash-Lite • ${activeLens}`,
-              summary: parsed.summary,
-              sweetSpot: parsed.sweetSpot || chemistry.topGenres,
-              chemistryBadges: [
-                `Top Network: ${chemistry.topNet}`,
-                `Mix: ${chemistry.ratioLabel}`,
-                `Lens: ${activeLens}`
-              ],
-              picks: uniquePicks
-            };
-          }
-        } catch (err) {
-          console.warn('Gemini taste fallback:', err);
-        }
-      }
-
-      if (!result || !result.picks || result.picks.length === 0) {
-        result = buildLocalCoupleTasteAnalysis(shows, chemistry, activeLens, forceFresh ? seenSet : new Set());
-      }
-
-      addSeenPicks(result.picks.map(p => p.title));
-      localStorage.setItem(STORAGE_KEYS.AI_TASTE_CACHE, JSON.stringify(result));
-      renderAITasteOutput(result);
-      btn.disabled = false;
-      btn.innerHTML = orig;
-      showToast('Fresh Taste Analysis & 6 Watchlist Picks Ready!', 'success');
-    };
-
-    function buildLocalCoupleTasteAnalysis(shows, chemistry, activeLens, seenSet) {
-      const { meName, wifeName } = state.settings;
-      const topGenres = chemistry.topGenres.length ? chemistry.topGenres : ['Thriller', 'Mystery', 'Sci-Fi'];
-
-      const pool = [
-        { title: 'Severance', network: 'Apple TV+', type: 'Sci-Fi / Mystery', rtScore: '97%', match: '98% Watch Match', why: 'High-concept mystery with tight pacing that rewards shared episode-by-episode watching.' },
-        { title: 'The White Lotus', network: 'HBO', type: 'Dark Comedy / Mystery', rtScore: '93%', match: '96% Watch Match', why: 'Sharp ensemble dynamics and weekly twists that keep both viewers hooked.' },
-        { title: 'Silo', network: 'Apple TV+', type: 'Sci-Fi / Thriller', rtScore: '92%', match: '95% Watch Match', why: 'Propulsive underground world-building with steady season-long momentum.' },
-        { title: 'Shrinking', network: 'Apple TV+', type: 'Comedy / Drama', rtScore: '94%', match: '95% Watch Match', why: 'Fast, warm 30-minute episodes that pair easily alongside heavier dramas.' },
-        { title: 'Only Murders in the Building', network: 'Hulu', type: 'Crime / Mystery', rtScore: '97%', match: '97% Watch Match', why: 'Playful whodunit tone and brisk episodes tailored for easy shared nights.' },
-        { title: 'Slow Horses', network: 'Apple TV+', type: 'Espionage / Thriller', rtScore: '98%', match: '95% Watch Match', why: 'Snappy spy thrillers with dry wit and zero filler.' },
-        { title: 'The Bear', network: 'FX', type: 'Drama / Thriller', rtScore: '96%', match: '96% Watch Match', why: 'Intense, kinetic storytelling with standout performances.' },
-        { title: 'Dark Matter', network: 'Apple TV+', type: 'Sci-Fi / Thriller', rtScore: '82%', match: '94% Watch Match', why: 'Bingeable alternate-reality thriller built around high-stakes choices.' },
-        { title: 'Pachinko', network: 'Apple TV+', type: 'Historical / Saga', rtScore: '97%', match: '95% Watch Match', why: 'Sweeping multi-generational drama with rich character arcs.' },
-        { title: 'For All Mankind', network: 'Apple TV+', type: 'Alternate History / Sci-Fi', rtScore: '90%', match: '94% Watch Match', why: 'Alternate-timeline space race drama with big season leaps.' },
-        { title: 'Task', network: 'HBO', type: 'Crime / Thriller', rtScore: '92%', match: '93% Watch Match', why: 'Gritty investigative tension with character-driven stakes.' },
-        { title: 'Platonic', network: 'Apple TV+', type: 'Comedy', rtScore: '91%', match: '93% Watch Match', why: 'Easygoing, banter-heavy comedy that fits quick evening watch slots.' }
-      ];
-
-      let candidates = pool.filter(p => !isShowAlreadyInVault(p.title) && !seenSet.has(normalizeTitleKey(p.title)));
-      if (candidates.length < 6) {
-        candidates = pool.filter(p => !isShowAlreadyInVault(p.title));
-      }
-
-      const picks = candidates.slice(0, 6);
-      const totalWatchedEps = shows.reduce((sum, s) => sum + getShowProgress(s).watched, 0);
-
-      return {
-        source: `Watched DNA Engine • ${activeLens}`,
-        summary: `Across ${shows.length} vault shows (${totalWatchedEps.toLocaleString()} episodes logged), ${meName} and ${wifeName} gravitate toward ${topGenres.join(', ')} on platforms like ${chemistry.topNet}. Focus (${activeLens}): balancing solo catches (${chemistry.meOnlyShows + chemistry.wifeOnlyShows}) with shared episodes (${chemistry.togetherShows} together shows).`,
-        sweetSpot: topGenres,
-        chemistryBadges: [
-          `Top Network: ${chemistry.topNet}`,
-          `Mix: ${chemistry.ratioLabel}`,
-          `Lens: ${activeLens}`
-        ],
-        picks
-      };
-    }
-
-    function renderAITasteOutput(data) {
-      if (!data) return;
-      state.lastAiTasteResult = data;
-      const filteredPicks = (data.picks || []).filter(p => !isShowAlreadyInVault(p.title)).slice(0, 6);
-      data.picks = filteredPicks;
-
-      document.getElementById('ai-taste-source-badge').textContent = data.source || 'AI Ready';
-
-      const badgesContainer = document.getElementById('ai-chemistry-badges');
-      if (badgesContainer) {
-        const badges = data.chemistryBadges || [];
-        badgesContainer.innerHTML = badges.map(b =>
-          `<span class="px-2.5 py-1 rounded-xl bg-white/5 border border-white/15 text-[11px] font-bold text-slate-200">${escapeHtml(b)}</span>`
-        ).join('');
-      }
-
-      document.getElementById('ai-taste-summary-box').innerHTML = `
-        <p class="text-slate-200">${escapeHtml(data.summary || '')}</p>
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-          <span class="text-xs font-bold text-slate-400">Watched Sub-Genre Sweet Spot:</span>
-          ${(data.sweetSpot || []).map(g => `<span class="px-3 py-1 rounded-full bg-neoncyan/15 border border-neoncyan/45 text-neoncyan text-xs font-bold">${escapeHtml(g)}</span>`).join('')}
-        </div>
-      `;
-
-      document.getElementById('ai-picks-grid').innerHTML = filteredPicks.map(p => {
-        const safePoster = getPlaceholderPoster(p.title);
-        return `
-          <div class="bg-obsidian/95 rounded-2xl p-4 border border-white/10 hover:border-neonlime/60 transition flex flex-col justify-between gap-3">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-full bg-neonlime/15 border border-neonlime/45 text-neonlime text-[10px] font-black">
-                  ${escapeHtml(p.match || '96% Watch Match')}
-                </span>
-                <span class="text-xs font-bold text-white">🍅 ${escapeHtml(p.rtScore || '92%')}</span>
-              </div>
-              <div class="flex items-center gap-3">
-                <img src="${safePoster}" alt="${escapeHtml(p.title)}" class="w-10 h-14 object-cover rounded-lg border border-white/10 shrink-0" />
-                <div class="min-w-0">
-                  <h4 class="text-base font-extrabold text-white truncate">${escapeHtml(p.title)}</h4>
-                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                    ${renderNetworkBadge(p.network)}
-                    <span class="text-[11px] text-neonmagenta font-semibold truncate">${escapeHtml(p.type || '')}</span>
-                  </div>
-                </div>
-              </div>
-              <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(p.why || '')}</p>
-            </div>
-
-            <button
-              onclick="importRecommendedPick('${escapeHtml(p.title)}')"
-              class="w-full py-2.5 px-3 rounded-xl bg-neonpurple/20 hover:bg-neonpurple hover:text-white border border-neonpurple/50 text-neonpurple text-xs font-bold transition cursor-pointer"
-            >
-              + Import Show, Poster & Episodes to Watchlist
-            </button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.importRecommendedPick = async function (title) {
-      if (state.lastAiTasteResult?.picks) {
-        state.lastAiTasteResult.picks = state.lastAiTasteResult.picks.filter(
-          p => normalizeTitleKey(p.title) !== normalizeTitleKey(title)
-        );
-        renderAITasteOutput(state.lastAiTasteResult);
-      }
-
-      showToast(`Fetching "${title}" poster, network & episode guide...`, 'info');
-      try {
-        const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(title)}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data?.id) {
-            await importFullShowFromTVMaze(data.id, 'watchlist');
-            return;
-          }
-        }
-      } catch (e) {}
-      await createManualShow(title);
-    };
 
     window.openSetupModal = function () {
       document.getElementById('cfg-me-name').value = state.settings.meName || 'Rashid';
@@ -2924,6 +1842,7 @@ Return ONLY valid JSON (no markdown fences):
       document.getElementById('cfg-room-id').value = state.settings.roomId || EMBEDDED_ROOM_ID;
       document.getElementById('cfg-firebase-json').value = state.settings.firebaseConfig || JSON.stringify(EMBEDDED_FIREBASE_CONFIG, null, 2);
       document.getElementById('setup-modal').classList.remove('hidden');
+      paintVaultHealth();
     };
 
     window.closeSetupModal = function () {
@@ -2950,33 +1869,7 @@ Return ONLY valid JSON (no markdown fences):
       }
     };
 
-    window.exportBackupJSON = function () {
-      const blob = new Blob([JSON.stringify(state.shows, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `rststream-couple-vault-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Backup JSON exported!', 'success');
-    };
 
-    window.importBackupJSON = function (e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          state.shows = { ...state.shows, ...parsed };
-          persistShows();
-          showToast('Backup JSON imported!', 'success');
-        } catch (err) {
-          showToast('Invalid JSON backup file.', 'error');
-        }
-      };
-      reader.readAsText(file);
-    };
 
     window.loadSampleCoupleShows = async function () {
       showToast('Importing 4 sample couple shows with real posters, networks & episodes...', 'info');
@@ -3010,6 +1903,1644 @@ Return ONLY valid JSON (no markdown fences):
       }
       persistShows();
     };
+
+    // =====================================================================
+    // CORE: local cache (IndexedDB), data normalization, safe merge, sync
+    // =====================================================================
+    const $ = (id) => document.getElementById(id);
+    const DAY_MS = 86400000;
+    const SHOW_STATUSES = ['watching', 'completed', 'watchlist', 'dropped'];
+
+    // ---- IndexedDB key/value cache (a 170-show vault is ~5 MB: too big for localStorage) ----
+    function idbOpen() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('rststream_cache', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('kv');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function idbGet(key) {
+      try {
+        const db = await idbOpen();
+        return await new Promise((resolve, reject) => {
+          const r = db.transaction('kv').objectStore('kv').get(key);
+          r.onsuccess = () => resolve(r.result);
+          r.onerror = () => reject(r.error);
+        });
+      } catch (e) { return undefined; }
+    }
+    async function idbSet(key, val) {
+      try {
+        const db = await idbOpen();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(val, key);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+        return true;
+      } catch (e) { return false; }
+    }
+    function lsGetJSON(key, fallback) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+    }
+    function lsSetJSON(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
+    }
+
+    let cacheTimer = null;
+    let cacheWarned = false;
+    function scheduleCacheSave() {
+      clearTimeout(cacheTimer);
+      cacheTimer = setTimeout(async () => {
+        const ok = await idbSet('shows', state.shows);
+        if (ok) {
+          try { localStorage.removeItem(STORAGE_KEYS.SHOWS); } catch (e) {}
+        } else if (!lsSetJSON(STORAGE_KEYS.SHOWS, state.shows) && !cacheWarned) {
+          cacheWarned = true;
+          showToast('Browser cache is full, so this device relies on Firebase sync for storage.', 'error');
+        }
+      }, 400);
+    }
+
+    async function loadShowsFromStorage() {
+      let data = await idbGet('shows');
+      if (!data || !Object.keys(data).length) data = lsGetJSON(STORAGE_KEYS.SHOWS, {});
+      state.shows = {};
+      mergeShowsIn(extractShowsFromAny(data));
+      refreshAllUI();
+    }
+
+    // ---- Normalization: makes old exports, arrays, legacy fields and odd casing all behave ----
+    function slugify(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+    function normalizeShow(raw, keyHint) {
+      if (!raw || typeof raw !== 'object') return null;
+      const s = raw;
+      s.title = s.title || s.name || '';
+      if (!s.title) return null;
+
+      let id = s.id != null && s.id !== '' ? String(s.id) : (keyHint != null ? String(keyHint) : '');
+      let tv = s.tvmazeId != null && s.tvmazeId !== '' ? Number(s.tvmazeId) : null;
+      if (!tv) {
+        const m = /^tvmaze_(\d+)$/.exec(id);
+        if (m) tv = Number(m[1]);
+        else if (/^\d+$/.test(id)) tv = Number(id);
+      }
+      if (tv) s.tvmazeId = tv;
+      if (!id) id = tv ? `tvmaze_${tv}` : `custom_${slugify(s.title)}`;
+      s.id = id;
+
+      const st = String(s.status || '').toLowerCase().trim();
+      s.status = SHOW_STATUSES.includes(st) ? st : (/^(complete|finished|done)/.test(st) ? 'completed' : 'watching');
+
+      s.cast = (Array.isArray(s.cast) ? s.cast : Object.values(s.cast || {})).map(c => {
+        if (typeof c === 'string') return { personId: null, name: c, character: '', image: '' };
+        const person = c.person;
+        const name = c.name || (typeof person === 'string' ? person : person?.name) || '';
+        const character = typeof c.character === 'object' ? (c.character?.name || '') : (c.character || '');
+        return { personId: c.personId || (typeof person === 'object' ? person?.id : null) || null, name, character, image: c.image || '' };
+      }).filter(c => c.name);
+
+      s.genres = Array.isArray(s.genres) ? s.genres : Object.values(s.genres || {});
+      s.network = s.network || 'Streaming';
+      s.tvStatus = s.tvStatus || s.seriesStatus || (/ended/i.test(s.radarNote || '') ? 'Ended' : '');
+      s.year = s.year || (s.premiered ? String(s.premiered).slice(0, 4) : '');
+      s.rtTomatometer = s.rtTomatometer || s.rtScore || 'N/A';
+      s.ratings = {
+        me: Number(s.ratings?.me ?? s.ratingMe ?? 0) || 0,
+        wife: Number(s.ratings?.wife ?? s.ratingWife ?? 0) || 0
+      };
+
+      const seasonsRaw = Array.isArray(s.seasons) ? s.seasons : Object.values(s.seasons || {});
+      let runtimeSum = 0, runtimeN = 0;
+      s.seasons = seasonsRaw.map((se, i) => {
+        se.seasonNumber = Number(se.seasonNumber ?? se.number ?? i + 1);
+        se.episodes = Array.isArray(se.episodes) ? se.episodes : Object.values(se.episodes || {});
+        se.episodes.forEach((ep, j) => {
+          ep.number = ep.number ?? j + 1;
+          ep.id = ep.id ?? `s${se.seasonNumber}e${ep.number}`;
+          const w = ep.watchedBy || {};
+          ep.watchedBy = { me: !!(w.me || ep.watchedMe), wife: !!(w.wife || ep.watchedWife), together: !!w.together };
+          if (Number(ep.runtime) > 0) { runtimeSum += Number(ep.runtime); runtimeN++; }
+        });
+        return se;
+      });
+      s.avgRuntime = Number(s.avgRuntime) || Number(s.runtime) || (runtimeN ? Math.round(runtimeSum / runtimeN) : 45);
+      s.seasons.forEach(se => se.episodes.forEach(ep => { ep.runtime = Number(ep.runtime) || s.avgRuntime; }));
+
+      const wb = s.watchedBy;
+      if (!wb || typeof wb !== 'object') {
+        const eps = s.seasons.flatMap(se => se.episodes);
+        const anyMe = eps.some(e => e.watchedBy.me), anyWife = eps.some(e => e.watchedBy.wife), anyTog = eps.some(e => e.watchedBy.together);
+        s.watchedBy = { me: anyMe || anyTog, wife: anyWife || anyTog, together: anyTog || (anyMe && anyWife) };
+      } else {
+        s.watchedBy = { me: !!wb.me, wife: !!wb.wife, together: !!wb.together };
+      }
+      if (s.watchedBy.together) { s.watchedBy.me = true; s.watchedBy.wife = true; }
+
+      if (!s.radar || typeof s.radar !== 'object') s.radar = {};
+      s.addedAt = Number(s.addedAt) || Number(s.updatedAt) || 0;
+      s.updatedAt = Number(s.updatedAt) || s.addedAt || 0;
+      return s;
+    }
+
+    // Finds the list of shows inside ANY of: {id: show}, [show], {shows: ...}, {room: {shows: ...}}, full DB export
+    function extractShowsFromAny(data) {
+      const looksLikeShow = (o) => o && typeof o === 'object' && !Array.isArray(o) && (o.title || o.name) &&
+        (o.seasons !== undefined || o.cast !== undefined || o.network !== undefined || o.genres !== undefined || o.tvmazeId !== undefined);
+      const out = [];
+      const seen = new Set();
+      const push = (key, show) => {
+        const k = show.id != null && show.id !== '' ? String(show.id) : String(key ?? '');
+        if (seen.has(k + '|' + show.title)) return;
+        seen.add(k + '|' + show.title);
+        out.push([k, show]);
+      };
+      const walk = (node, key, depth) => {
+        if (depth > 7 || !node || typeof node !== 'object') return;
+        if (looksLikeShow(node)) { push(key, node); return; }
+        const entries = Array.isArray(node) ? node.map((v, i) => [String(i), v]) : Object.entries(node);
+        entries.forEach(([k, v]) => {
+          if (looksLikeShow(v)) push(k, v);
+          else walk(v, k, depth + 1);
+        });
+      };
+      walk(data, '', 0);
+      return out;
+    }
+
+    // Newer copy wins per show. Never deletes anything.
+    function mergeShowsIn(pairs, opts = {}) {
+      let added = 0, updated = 0, skipped = 0;
+      pairs.forEach(([key, raw]) => {
+        const incoming = normalizeShow(raw, key);
+        if (!incoming) { skipped++; return; }
+        let existingKey = incoming.id;
+        if (!state.shows[existingKey] && incoming.tvmazeId) {
+          const dup = Object.values(state.shows).find(x => x.tvmazeId && Number(x.tvmazeId) === Number(incoming.tvmazeId));
+          if (dup) existingKey = dup.id;
+        }
+        const cur = state.shows[existingKey];
+        if (!cur) { state.shows[incoming.id] = incoming; added++; return; }
+        const curStamp = Math.max(cur.updatedAt || 0, cur.syncedAt || 0);
+        const inStamp = Math.max(incoming.updatedAt || 0, incoming.syncedAt || 0);
+        if (opts.forceReplace || inStamp > curStamp) { state.shows[existingKey] = { ...incoming, id: existingKey }; updated++; }
+        else skipped++;
+      });
+      return { added, updated, skipped };
+    }
+
+    function stampShow(id) {
+      if (state.shows[id]) state.shows[id].syncedAt = Date.now();
+    }
+
+    // ---- persist: local cache first (never throws), then Firebase per-show ----
+    function persistShows(changed = null) {
+      const ids = changed == null ? null : (Array.isArray(changed) ? changed : [changed]);
+      (ids || Object.keys(state.shows)).forEach(stampShow);
+      scheduleCacheSave();
+      fbPush(ids);
+      recordLastSyncedTime();
+      refreshAllUI();
+      if (state.selectedShowId && state.shows[state.selectedShowId]) {
+        renderShowDetailModal(state.selectedShowId);
+      }
+    }
+
+    // Quiet variant used during long background scans (no modal/UI thrash)
+    function persistShowsQuiet(ids) {
+      ids.forEach(stampShow);
+      scheduleCacheSave();
+      fbPush(ids);
+    }
+
+    async function fbPush(ids) {
+      if (!(state.firebaseConnected && state.db && state.fbReady && state.settings.roomId)) return;
+      const roomKey = sanitizeRoomKey(state.settings.roomId);
+      const list = ids ? ids.filter(id => state.shows[id]) : Object.keys(state.shows);
+      if (!list.length) return;
+      try {
+        for (let i = 0; i < list.length; i += 25) {
+          const batch = {};
+          list.slice(i, i + 25).forEach(id => { batch[id] = JSON.parse(JSON.stringify(state.shows[id])); });
+          await state.db.ref(`rooms/${roomKey}/shows`).update(batch);
+        }
+      } catch (err) {
+        console.error('Firebase write error:', err);
+        updateSyncIndicator(false, 'Sync write failed (saved on this device)');
+      }
+    }
+
+    let refreshTimer = null;
+    function scheduleRefresh() {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        scheduleCacheSave();
+        refreshAllUI();
+        if (state.selectedShowId && state.shows[state.selectedShowId]) renderShowDetailModal(state.selectedShowId);
+      }, 180);
+    }
+
+    function refreshAllUI() {
+      updateNavBadges();
+      populateNetworkFilterDropdown();
+      if (state.activeView === 'library') renderLibraryGrid();
+      if (state.activeView === 'radar') renderRadarView();
+      if (state.activeView === 'stats') renderStatsDashboard();
+      if (state.activeView === 'ai') renderTasteView();
+    }
+
+    // ---- Firebase: merge instead of overwrite, child-level listeners ----
+    function initFirebaseSync() {
+      try {
+        let raw = state.settings.firebaseConfig.trim()
+          .replace(/[“”]/g, '"')
+          .replace(/[‘’]/g, "'");
+        const start = raw.indexOf('{');
+        const end = raw.lastIndexOf('}');
+        if (start !== -1 && end !== -1) raw = raw.slice(start, end + 1);
+        const jsonStr = raw.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"');
+        const config = JSON.parse(jsonStr);
+
+        if (!config.databaseURL) {
+          updateSyncIndicator(false, 'Missing databaseURL in Config');
+          showToast('Firebase Config needs "databaseURL"!', 'error');
+          return;
+        }
+
+        if (state.fbShowsRef) { try { state.fbShowsRef.off(); } catch (e) {} }
+        if (firebase.apps.length > 0) firebase.apps.forEach(app => app.delete());
+
+        firebase.initializeApp(config);
+        state.db = firebase.database();
+        state.firebaseConnected = true;
+        state.fbReady = false;
+        updateSyncIndicator(false, 'Connecting to Firebase…');
+
+        const roomKey = sanitizeRoomKey(state.settings.roomId);
+        const showsRef = state.db.ref(`rooms/${roomKey}/shows`);
+        state.fbShowsRef = showsRef;
+
+        const onRemoteChild = (snap) => {
+          const incoming = normalizeShow(snap.val(), snap.key);
+          if (!incoming) return;
+          const cur = state.shows[incoming.id] || state.shows[snap.key];
+          const curStamp = cur ? Math.max(cur.updatedAt || 0, cur.syncedAt || 0) : -1;
+          const inStamp = Math.max(incoming.updatedAt || 0, incoming.syncedAt || 0);
+          if (cur && inStamp <= curStamp) return;
+          state.shows[incoming.id] = incoming;
+          scheduleRefresh();
+        };
+
+        showsRef.once('value').then(async (snap) => {
+          const remoteVal = snap.val();
+          const remotePairs = remoteVal ? extractShowsFromAny(remoteVal) : [];
+          const remoteMap = {};
+          remotePairs.forEach(([k, v]) => { remoteMap[v.id != null ? String(v.id) : k] = v; });
+          const result = mergeShowsIn(remotePairs);
+
+          // push anything this device has that the cloud lacks or has older
+          const up = [];
+          Object.values(state.shows).forEach(s => {
+            const r = remoteMap[s.id];
+            if (!r || Math.max(s.updatedAt || 0, s.syncedAt || 0) > Math.max(Number(r.updatedAt) || 0, Number(r.syncedAt) || 0)) up.push(s.id);
+          });
+          state.fbReady = true;
+          if (up.length) await fbPush(up);
+
+          showsRef.on('child_added', onRemoteChild);
+          showsRef.on('child_changed', onRemoteChild);
+          showsRef.on('child_removed', (s) => {
+            Object.keys(state.shows).forEach(k => { if (k === s.key) delete state.shows[k]; });
+            scheduleRefresh();
+          });
+
+          updateSyncIndicator(true, `Live Synced • Room: ${state.settings.roomId} • ${Object.keys(state.shows).length} shows`);
+          recordLastSyncedTime();
+          scheduleCacheSave();
+          refreshAllUI();
+          if (result.added || result.updated) console.info('Firebase merge:', result);
+          maybeAutoRadarScan();
+        }).catch((err) => {
+          console.error(err);
+          state.firebaseConnected = false;
+          updateSyncIndicator(false, 'Firebase Permission Denied');
+          showToast('Firebase permission denied. Check Realtime Database Rules.', 'error');
+        });
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        state.firebaseConnected = false;
+        updateSyncIndicator(false, 'Invalid Firebase JSON');
+        showToast('Invalid Firebase Config JSON.', 'error');
+      }
+    }
+
+    // =====================================================================
+    // NAVIGATION: wrap-friendly bar + "Vault" dropdown
+    // =====================================================================
+    function filterLabels() {
+      const { meName, wifeName } = state.settings;
+      return { all: '📺 All Vault', together: '💑 Watched Together', me: `👤 ${meName}`, wife: `💖 ${wifeName}`, watchlist: '🔮 Watchlist' };
+    }
+
+    window.toggleVaultMenu = function (force) {
+      const m = $('vault-menu');
+      if (!m) return;
+      const open = force !== undefined ? force : m.classList.contains('hidden');
+      m.classList.toggle('hidden', !open);
+      $('vault-menu-btn')?.setAttribute('aria-expanded', String(open));
+    };
+    document.addEventListener('click', (e) => { if (!e.target.closest('#vault-menu-wrap')) toggleVaultMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleVaultMenu(false); });
+
+    window.switchMainView = function (view, filter = null) {
+      state.activeView = view;
+      if (filter) state.libraryFilter = filter;
+      toggleVaultMenu(false);
+
+      const HILITE = ['bg-neoncyan/20', 'text-neoncyan', 'glow-cyan', 'bg-neonmagenta/20', 'text-neonmagenta', 'glow-magenta', 'bg-neonlime/20', 'text-neonlime', 'glow-lime', 'bg-neonpurple/25', 'text-white', 'glow-purple', 'bg-neonyellow/20', 'text-neonyellow', 'glow-yellow'];
+      document.querySelectorAll('.main-nav-btn').forEach(btn => {
+        btn.classList.remove(...HILITE);
+        btn.classList.add('bg-cybercard/85');
+      });
+      ['library', 'radar', 'stats', 'ai'].forEach(v => $(`view-${v}`).classList.add('hidden'));
+      $(`view-${view}`).classList.remove('hidden');
+
+      const hi = (id, ...cls) => { const b = $(id); if (!b) return; b.classList.remove('bg-cybercard/85'); b.classList.add(...cls); };
+      if (view === 'library') {
+        const f = state.libraryFilter;
+        if (f === 'together') hi('vault-menu-btn', 'bg-neonlime/20', 'text-neonlime', 'glow-lime');
+        else if (f === 'wife') hi('vault-menu-btn', 'bg-neonmagenta/20', 'text-neonmagenta', 'glow-magenta');
+        else if (f === 'watchlist') hi('vault-menu-btn', 'bg-neonpurple/25', 'text-white', 'glow-purple');
+        else hi('vault-menu-btn', 'bg-neoncyan/20', 'text-neoncyan', 'glow-cyan');
+        renderLibraryGrid();
+      } else if (view === 'radar') {
+        hi('nav-radar', 'bg-neonyellow/20', 'text-neonyellow', 'glow-yellow');
+        renderRadarView();
+      } else if (view === 'stats') {
+        hi('nav-stats', 'bg-neoncyan/20', 'text-neoncyan', 'glow-cyan');
+        renderStatsDashboard();
+      } else if (view === 'ai') {
+        hi('nav-ai', 'bg-neonpurple/25', 'text-white', 'glow-purple');
+        renderTasteView();
+      }
+      document.querySelectorAll('.vault-item').forEach(it => {
+        it.classList.toggle('bg-white/10', view === 'library' && it.dataset.filter === state.libraryFilter);
+      });
+      const lbl = $('vault-menu-label');
+      if (lbl) lbl.textContent = filterLabels()[state.libraryFilter] || '📺 All Vault';
+      window.scrollTo({ top: document.documentElement.scrollTop || 0, behavior: 'instant' });
+      lucide.createIcons();
+    };
+
+    function updateNavBadges() {
+      const all = Object.values(state.shows);
+      const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+      set('badge-all', all.length);
+      set('badge-together', all.filter(s => s.watchedBy?.together).length);
+      set('badge-me', all.filter(s => s.watchedBy?.me).length);
+      set('badge-wife', all.filter(s => s.watchedBy?.wife).length);
+      set('badge-watchlist', all.filter(s => s.status === 'watchlist').length);
+      set('vault-menu-count', all.length);
+
+      let alerts = 0;
+      all.forEach(s => {
+        if (!isFollowedShow(s)) return;
+        const lane = classifyShow(s).lane;
+        if (lane === 'new' || lane === 'canceled') alerts++;
+      });
+      set('badge-radar-alerts', alerts);
+    }
+
+    // =====================================================================
+    // SEASON RADAR: smart classification + throttled multi-source scan
+    // =====================================================================
+    const RADAR_TUNING = { tvmazeGap: 520, wikiGap: 350, geminiCap: 25, wikiRecheckDays: 45 };
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const fmtDay = (ts) => ts ? new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+    function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+    function parseDay(s) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+      return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : null;
+    }
+
+    function isFollowedShow(s) { return s.status === 'watching' || s.status === 'completed'; }
+
+    const LANES = [
+      { key: 'new',      icon: '🎉', title: 'New season ready to watch', hint: 'A season aired after the last one you watched.', text: 'text-neonlime',    border: 'border-neonlime/45',    bg: 'bg-neonlime/10' },
+      { key: 'soon',     icon: '📅', title: 'Coming soon',               hint: 'Premiere or renewal date is known.',            text: 'text-neoncyan',    border: 'border-neoncyan/45',    bg: 'bg-neoncyan/10' },
+      { key: 'airing',   icon: '📺', title: 'Airing now',                hint: 'New episodes are on the schedule.',             text: 'text-neonyellow',  border: 'border-neonyellow/45',  bg: 'bg-neonyellow/10' },
+      { key: 'waiting',  icon: '⏳', title: 'Waiting for news',          hint: 'No date yet. Renewal still undecided or on hiatus.', text: 'text-neonpurple', border: 'border-neonpurple/45', bg: 'bg-neonpurple/10' },
+      { key: 'canceled', icon: '🚫', title: 'Canceled',                  hint: 'Confirmed or very likely canceled.',            text: 'text-neonmagenta', border: 'border-neonmagenta/45', bg: 'bg-neonmagenta/10' },
+      { key: 'ended',    icon: '🏁', title: 'Finished / Ended',          hint: 'The story concluded.',                          text: 'text-slate-300',   border: 'border-slate-500/50',   bg: 'bg-slate-500/10' }
+    ];
+    const LANE_BY_KEY = Object.fromEntries(LANES.map(l => [l.key, l]));
+    const LANE_TO_LEGACY = { new: 'NEW_SEASON', soon: 'RENEWED', airing: 'RUNNING', waiting: 'RUNNING', canceled: 'CANCELED', ended: 'ENDED' };
+
+    function scheduleFacts(show) {
+      const today = startOfToday();
+      const r = show.radar || {};
+      const seasons = {};
+      let lastAired = 0, nextFuture = null, lastWatchedSeason = 0;
+      (show.seasons || []).forEach(se => {
+        const n = se.seasonNumber;
+        const info = seasons[n] = seasons[n] || { aired: 0, future: 0, watched: 0, firstAired: Infinity, total: 0 };
+        (se.episodes || []).forEach(ep => {
+          info.total++;
+          const t = parseDay(ep.airdate);
+          const w = ep.watchedBy || {};
+          if (w.me || w.wife || w.together) { info.watched++; lastWatchedSeason = Math.max(lastWatchedSeason, n); }
+          if (t == null) return;
+          if (t <= today) { info.aired++; info.firstAired = Math.min(info.firstAired, t); lastAired = Math.max(lastAired, t); }
+          else { info.future++; if (!nextFuture || t < nextFuture.t) nextFuture = { t, season: n, number: ep.number, name: ep.name }; }
+        });
+      });
+      const nt = parseDay(r.next?.airdate);
+      if (nt != null) {
+        if (nt >= today) { if (!nextFuture || nt < nextFuture.t) nextFuture = { t: nt, season: r.next.season, number: r.next.number, name: r.next.name }; }
+        else lastAired = Math.max(lastAired, nt);
+      }
+      const pt = parseDay(r.prev?.airdate);
+      if (pt != null && pt <= today) lastAired = Math.max(lastAired, pt);
+      return { today, seasons, lastAired, nextFuture, lastWatchedSeason, silenceDays: lastAired ? Math.round((today - lastAired) / DAY_MS) : null };
+    }
+
+    const classCache = new WeakMap();
+    function classifyShow(show) {
+      const r = show.radar || {};
+      const sig = [show.updatedAt, show.syncedAt, r.checkedAt, r.override?.at, r.dismissedSeason, show.status, show.tvStatus, Math.floor(Date.now() / DAY_MS)].join('|');
+      const hit = classCache.get(show);
+      if (hit && hit.sig === sig) return hit.val;
+      const val = computeClass(show);
+      classCache.set(show, { sig, val });
+      return val;
+    }
+
+    function computeClass(show) {
+      const r = show.radar || {};
+      const f = scheduleFacts(show);
+      const status = String(show.tvStatus || '').toLowerCase();
+      const seasonCount = Math.max(show.seasons?.length || 0, 1);
+      const mk = (lane, headline, detail, extra = {}) => ({ lane, code: LANE_TO_LEGACY[lane], headline, detail, source: 'TVmaze', date: null, likely: false, ...extra });
+
+      // 1. You said so
+      const ov = r.override?.code;
+      if (ov === 'CANCELED') return mk('canceled', `Canceled after ${seasonCount} season${seasonCount > 1 ? 's' : ''}`, r.override.note || 'You marked this as canceled.', { source: 'You marked' });
+      if (ov === 'ENDED') return mk('ended', `Ended after ${seasonCount} season${seasonCount > 1 ? 's' : ''}`, r.override.note || 'You marked this as a finished series.', { source: 'You marked' });
+      if (ov === 'RETURNING') return mk('waiting', 'Coming back, date TBA', r.override.note || 'You marked this as returning.', { source: 'You marked' });
+
+      // 2. A season you have not started has already aired
+      if (isFollowedShow(show) && f.lastWatchedSeason > 0) {
+        const fresh = Object.entries(f.seasons)
+          .map(([n, i]) => ({ n: +n, ...i }))
+          .filter(x => x.n > f.lastWatchedSeason && x.aired > 0 && x.n > (r.dismissedSeason || 0) && x.firstAired >= f.today - 400 * DAY_MS)
+          .sort((a, b) => a.n - b.n);
+        if (fresh.length) {
+          const s = fresh[0];
+          return mk('new', `Season ${s.n} is out${s.aired < s.total ? ` (${s.aired} of ${s.total} episodes so far)` : ` (${s.aired} episodes)`}`,
+            `Premiered ${fmtDay(s.firstAired)}. You have not started it yet.`, { date: s.firstAired, season: s.n, source: 'Episode schedule' });
+        }
+      }
+
+      // 3. Future episode on the calendar
+      if (f.nextFuture) {
+        const nf = f.nextFuture;
+        const days = Math.round((nf.t - f.today) / DAY_MS);
+        const when = days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+        const si = f.seasons[nf.season];
+        if (!si || si.aired === 0) {
+          return mk('soon', `Season ${nf.season} premieres ${fmtDay(nf.t)}`, `That is ${when}.`, { date: nf.t, season: nf.season, source: 'TVmaze schedule' });
+        }
+        return mk('airing', `S${nf.season}E${nf.number ?? '?'} airs ${fmtDay(nf.t)}`, `Next episode ${when}${nf.name ? `: ${nf.name}` : ''}.`, { date: nf.t, season: nf.season, source: 'TVmaze schedule' });
+      }
+
+      // 4. Cancellation signals
+      const ai = r.ai && (Date.now() - (r.ai.checkedAt || 0) < 150 * DAY_MS) ? r.ai : null;
+      if (ai?.code === 'CANCELED') {
+        return mk('canceled', ai.headline || 'Canceled', ai.newsSnippet || '', { source: 'Gemini (verify)' });
+      }
+      const wiki = r.wiki;
+      const hotRun = status === 'running' && f.silenceDays != null && f.silenceDays < 200;
+      if (wiki?.canceled && !wiki.revived && !hotRun) {
+        return mk('canceled', `Canceled after ${seasonCount} season${seasonCount > 1 ? 's' : ''}`, wiki.snippet || 'Wikipedia says the show was canceled.', { source: 'Wikipedia (verify)', link: wiki.url, likely: true });
+      }
+      if (ai && (ai.code === 'RENEWED' || ai.code === 'NEW_SEASON') && status !== 'ended') {
+        return mk('soon', ai.headline || 'Renewed', `${ai.releaseDate && ai.releaseDate !== 'TBA' ? `Expected ${ai.releaseDate}. ` : ''}${ai.newsSnippet || ''}`, { source: 'Gemini (verify)' });
+      }
+
+      // 5. Status plus how long it has been quiet
+      if (status === 'ended' || ai?.code === 'ENDED') {
+        const when = r.endedDate ? ` in ${r.endedDate.slice(0, 4)}` : '';
+        return mk('ended', `Series concluded${when}`, `${seasonCount} season${seasonCount > 1 ? 's' : ''}.`);
+      }
+      if (status === 'in development') return mk('waiting', 'In development', 'Not scheduled yet.');
+      const sil = f.silenceDays;
+      if (status === 'to be determined') {
+        if (sil != null && sil > 540) return mk('canceled', 'Likely canceled', `No episodes for ${Math.round(sil / 30)} months and no renewal on record. Verify, then confirm with the ⋯ menu.`, { likely: true, source: 'TVmaze (no activity)' });
+        return mk('waiting', 'Awaiting renewal decision', sil != null ? `Last episode ${Math.round(sil / 30)} months ago.` : 'No renewal decision yet.');
+      }
+      if (sil == null) return mk('airing', 'Running', 'No episode dates on file yet. Run a scan to pull the schedule.');
+      if (sil <= 30) return mk('airing', 'Currently airing', `Last episode ${sil} day${sil === 1 ? '' : 's'} ago. Next date not announced yet.`);
+      if (sil > 900) return mk('waiting', 'Long hiatus', `Last episode ${Math.round(sil / 365 * 10) / 10} years ago. Still listed as running.`, { likely: false });
+      return mk('waiting', 'Between seasons', `Last episode ${sil > 60 ? Math.round(sil / 30) + ' months' : sil + ' days'} ago. No date announced.`);
+    }
+
+    function legacyRadarCode(show) { return classifyShow(show).code; }
+    function isShowSeriesEnded(show) { const l = classifyShow(show).lane; return l === 'ended' || l === 'canceled'; }
+
+    // ---------------------------------------------------------------------
+    // Scan
+    // ---------------------------------------------------------------------
+    let radarScan = { running: false, cancel: false, done: 0, total: 0, current: '' };
+    let lastTvmazeCall = 0;
+
+    async function tvmazeGet(path, retries = 3) {
+      for (let i = 0; i <= retries; i++) {
+        const wait = Math.max(0, lastTvmazeCall + RADAR_TUNING.tvmazeGap - Date.now());
+        if (wait) await sleep(wait);
+        lastTvmazeCall = Date.now();
+        let res;
+        try { res = await fetch('https://api.tvmaze.com' + path); }
+        catch (e) { if (i === retries) throw e; await sleep(1200 * (i + 1)); continue; }
+        if (res.status === 429) { await sleep(2500 * (i + 1)); continue; }
+        if (res.status === 404) return null;
+        if (!res.ok) { if (i === retries) throw new Error('TVmaze HTTP ' + res.status); await sleep(900 * (i + 1)); continue; }
+        return res.json();
+      }
+      throw new Error('TVmaze rate limit');
+    }
+
+    function hasEpisode(show, season, number) {
+      return (show.seasons || []).some(se => se.seasonNumber === season && se.episodes.some(e => e.number === number));
+    }
+
+    function mergeLiveEpisodes(show, liveEps) {
+      const prev = {};
+      (show.seasons || []).forEach(se => se.episodes.forEach(e => { prev[`${se.seasonNumber}:${e.number}`] = e; }));
+      const bySeason = {};
+      liveEps.forEach((ep, idx) => {
+        const sNum = ep.season || 1;
+        const num = ep.number ?? (1000 + idx);
+        const old = prev[`${sNum}:${num}`];
+        (bySeason[sNum] = bySeason[sNum] || { seasonNumber: sNum, episodes: [] }).episodes.push({
+          id: `s${sNum}e${num}`, number: num, name: ep.name || `Episode ${num}`, airdate: ep.airdate || '',
+          runtime: ep.runtime || old?.runtime || show.avgRuntime || 45,
+          watchedBy: old?.watchedBy || { me: false, wife: false, together: false }
+        });
+      });
+      // keep seasons TVmaze no longer lists if they hold watch history
+      (show.seasons || []).forEach(se => { if (!bySeason[se.seasonNumber] && se.episodes.some(e => e.watchedBy.me || e.watchedBy.wife || e.watchedBy.together)) bySeason[se.seasonNumber] = se; });
+      const next = Object.values(bySeason).sort((a, b) => a.seasonNumber - b.seasonNumber);
+      const before = JSON.stringify((show.seasons || []).map(s => [s.seasonNumber, s.episodes.length, s.episodes.map(e => e.airdate).join()]));
+      const after = JSON.stringify(next.map(s => [s.seasonNumber, s.episodes.length, s.episodes.map(e => e.airdate).join()]));
+      show.seasons = next;
+      return before !== after;
+    }
+
+    async function wikiCheck(show) {
+      const q = `${show.title} ${show.year || ''} television series`;
+      const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=extracts%7Cinfo&inprop=url&exintro=1&explaintext=1&exchars=2000`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Wikipedia HTTP ' + res.status);
+      const json = await res.json();
+      const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+      const tk = normalizeTitleKey(show.title);
+      const page = pages.find(p => {
+        const pk = normalizeTitleKey(String(p.title || '').replace(/\(.*?\)/g, ''));
+        return tk && pk && (pk === tk || pk.startsWith(tk) || tk.startsWith(pk)) &&
+          /television|tv series|web series|sitcom|animated series|miniseries|streaming|drama series|anime|series/i.test(p.extract || '');
+      });
+      const out = { checkedAt: Date.now(), found: !!page, canceled: false, revived: false };
+      if (!page) return out;
+      const sentences = String(page.extract || '').split(/(?<=[.!?])\s+/);
+      const cancelRe = /\b(cancel(?:l)?ed|cancell?ation|axed|not renewed|discontinued|scrapped)\b/i;
+      const negRe = /\b(not|never|no)\b.{0,15}\b(cancel(?:l)?ed|cancell?ation)\b/i;
+      const idx = sentences.findIndex(s => cancelRe.test(s) && !negRe.test(s));
+      out.title = page.title; out.url = page.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(page.title)}`;
+      if (idx >= 0) {
+        out.canceled = true;
+        out.snippet = sentences[idx].slice(0, 260);
+        const strong = /\b(revived|revival|picked up|saved by|continued on|resumed|moved to|reboot(?:ed)?)\b/i;
+        out.revived = strong.test(sentences[idx]) || sentences.slice(idx + 1).some(s => /\b(revived|revival|picked up|saved by|continued on|resumed|renewed)\b/i.test(s));
+      }
+      return out;
+    }
+
+    async function scanOneShow(show, ctx) {
+      show.radar = show.radar || {};
+      const r = show.radar;
+      let changed = false;
+      const tvId = show.tvmazeId || (/^tvmaze_(\d+)$/.exec(show.id || '') || [])[1];
+
+      if (tvId) {
+        const live = await tvmazeGet(`/shows/${tvId}?embed[]=nextepisode&embed[]=previousepisode`);
+        if (live) {
+          if (live.status && live.status !== show.tvStatus) { show.tvStatus = live.status; changed = true; }
+          if (!show.tvmazeId) show.tvmazeId = Number(tvId);
+          if (!show.poster && live.image?.medium) { show.poster = live.image.medium; changed = true; }
+          const nx = live._embedded?.nextepisode, pv = live._embedded?.previousepisode;
+          const slim = (e) => e ? { season: e.season, number: e.number, name: e.name, airdate: e.airdate } : null;
+          const nNext = JSON.stringify(slim(nx)), nPrev = JSON.stringify(slim(pv));
+          if (nNext !== JSON.stringify(r.next || null) || nPrev !== JSON.stringify(r.prev || null)) changed = true;
+          r.next = slim(nx); r.prev = slim(pv);
+          r.endedDate = live.ended || '';
+          const needEps = !(show.seasons || []).length || (pv && !hasEpisode(show, pv.season, pv.number)) || (nx && !hasEpisode(show, nx.season, nx.number));
+          if (needEps) {
+            const eps = await tvmazeGet(`/shows/${tvId}/episodes`);
+            if (Array.isArray(eps) && eps.length) {
+              const before = (show.seasons || []).length;
+              if (mergeLiveEpisodes(show, eps)) changed = true;
+              if (show.seasons.length > before && before > 0) ctx.newSeasons++;
+            }
+          }
+        }
+      }
+
+      const cls = classifyShowFresh(show);
+      const needsWiki = ['ended', 'waiting', 'canceled', 'airing'].includes(cls.lane) && cls.source !== 'You marked' &&
+        (String(show.tvStatus).toLowerCase() !== 'running' || cls.lane === 'waiting') &&
+        (!r.wiki || (Date.now() - (r.wiki.checkedAt || 0) > RADAR_TUNING.wikiRecheckDays * DAY_MS));
+      if (needsWiki) {
+        try {
+          await sleep(RADAR_TUNING.wikiGap);
+          const w = await wikiCheck(show);
+          if (w.canceled !== r.wiki?.canceled || w.found !== r.wiki?.found) changed = true;
+          r.wiki = w;
+          if (w.canceled && !w.revived) ctx.wikiCanceled++;
+        } catch (e) { ctx.wikiErrors++; }
+      }
+
+      if (state.settings.geminiKey?.trim() && ctx.geminiUsed < RADAR_TUNING.geminiCap) {
+        const cl = classifyShowFresh(show);
+        const aiStale = !r.ai || (Date.now() - (r.ai.checkedAt || 0) > 30 * DAY_MS);
+        if (aiStale && ['waiting', 'canceled', 'ended'].includes(cl.lane) && cl.source !== 'You marked') {
+          ctx.geminiUsed++;
+          const g = await fetchGeminiShowEnrichment(show.title, show.year, show.tvStatus);
+          if (g?.radarInfo?.code) {
+            r.ai = { code: g.radarInfo.code, headline: g.radarInfo.headline, releaseDate: g.radarInfo.releaseDate, newsSnippet: g.radarInfo.newsSnippet, checkedAt: Date.now() };
+            if (g.rtTomatometer && g.rtTomatometer !== 'N/A') show.rtTomatometer = g.rtTomatometer;
+            changed = true;
+          }
+        }
+      }
+
+      r.checkedAt = Date.now();
+      const fin = classifyShowFresh(show);
+      show.radarInfo = { code: fin.code, headline: fin.headline, releaseDate: fin.date ? fmtDay(fin.date) : (fin.lane === 'ended' ? 'Ended' : fin.lane === 'canceled' ? 'Canceled' : 'TBA'), newsSnippet: fin.detail, checkedAt: Date.now() };
+      if (changed) show.updatedAt = Date.now();
+      return changed;
+    }
+
+    function classifyShowFresh(show) { classCache.delete(show); return classifyShow(show); }
+
+    function paintRadarProgress() {
+      const wrap = $('radar-progress'); if (!wrap) return;
+      const p = radarScan;
+      wrap.classList.toggle('hidden', !p.running);
+      if (!p.running) return;
+      const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+      $('radar-progress-bar').style.width = pct + '%';
+      $('radar-progress-text').textContent = `Checking ${p.done + 1 > p.total ? p.total : p.done + 1} of ${p.total}: ${p.current}`;
+    }
+
+    window.cancelRadarScan = function () { radarScan.cancel = true; showToast('Stopping the scan after this show…', 'info'); };
+
+    window.runDailyAIRadar = async function (manualTrigger = true) {
+      if (radarScan.running) { if (manualTrigger) showToast('A scan is already running.', 'info'); return; }
+      const list = Object.values(state.shows).filter(s => s.status !== 'dropped')
+        .sort((a, b) => (isFollowedShow(b) ? 1 : 0) - (isFollowedShow(a) ? 1 : 0));
+      if (!list.length) { if (manualTrigger) showToast('Add shows to your vault first so the radar has something to watch.', 'info'); return; }
+
+      const btn = $('run-radar-btn');
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>📡 Scanning…</span>'; }
+      radarScan = { running: true, cancel: false, done: 0, total: list.length, current: '' };
+      const ctx = { newSeasons: 0, wikiCanceled: 0, wikiErrors: 0, geminiUsed: 0, errors: 0 };
+      const changedIds = new Set();
+      if (manualTrigger) showToast(`Scanning ${list.length} shows. This takes a minute or two, and you can keep browsing.`, 'info');
+      paintRadarProgress();
+
+      for (const show of list) {
+        if (radarScan.cancel) break;
+        radarScan.current = show.title;
+        paintRadarProgress();
+        try { if (await scanOneShow(show, ctx)) changedIds.add(show.id); else changedIds.add(show.id); }
+        catch (err) { ctx.errors++; console.warn('Radar skipped', show.title, err); }
+        radarScan.done++;
+        if (radarScan.done % 10 === 0) { persistShowsQuiet([...changedIds]); changedIds.clear(); if (state.activeView === 'radar') renderRadarView(); }
+      }
+
+      const cancelled = radarScan.cancel;
+      radarScan.running = false;
+      if (!cancelled) { try { localStorage.setItem(STORAGE_KEYS.RADAR_LAST_RUN, String(Date.now())); } catch (e) {} }
+      updateRadarCountdownLabel();
+      persistShows([...changedIds]);
+      paintRadarProgress();
+      if (btn) { btn.disabled = false; btn.innerHTML = origHtml; lucide.createIcons(); }
+
+      const alerts = Object.values(state.shows).filter(s => isFollowedShow(s) && classifyShow(s).lane === 'new').length;
+      const bits = [];
+      if (alerts) bits.push(`${alerts} new season${alerts > 1 ? 's' : ''} to watch`);
+      if (ctx.wikiCanceled) bits.push(`${ctx.wikiCanceled} possible cancellation${ctx.wikiCanceled > 1 ? 's' : ''} found`);
+      if (ctx.errors) bits.push(`${ctx.errors} skipped (network)`);
+      showToast(cancelled ? 'Scan stopped. Progress so far is saved.' : `Scan done for ${list.length} shows${bits.length ? ': ' + bits.join(', ') : '.'}`, ctx.errors > list.length / 2 ? 'error' : 'success');
+    };
+
+    let autoRadarStarted = false;
+    function maybeAutoRadarScan() {
+      if (autoRadarStarted || radarScan.running) return;
+      const lastRun = Number(localStorage.getItem(STORAGE_KEYS.RADAR_LAST_RUN) || 0);
+      if (Object.keys(state.shows).length > 0 && Date.now() - lastRun >= TWENTY_FOUR_HOURS_MS) {
+        autoRadarStarted = true;
+        runDailyAIRadar(false);
+      }
+    }
+
+    function startDailyRadarScheduler() {
+      updateRadarCountdownLabel();
+      setInterval(updateRadarCountdownLabel, 60000);
+      setTimeout(maybeAutoRadarScan, 9000); // fallback if cloud sync is off or slow
+    }
+
+    // ---------------------------------------------------------------------
+    // Radar actions
+    // ---------------------------------------------------------------------
+    window.setRadarFilter = function (laneKey) { state.radarLane = laneKey; renderRadarView(); };
+    window.setRadarScope = function (scope) { state.radarScope = scope; renderRadarView(); };
+
+    window.setRadarOverride = function (showId, code) {
+      const s = state.shows[showId]; if (!s) return;
+      s.radar = s.radar || {};
+      if (code) s.radar.override = { code, at: Date.now() }; else delete s.radar.override;
+      s.updatedAt = Date.now();
+      const c = classifyShowFresh(s);
+      s.radarInfo = { code: c.code, headline: c.headline, releaseDate: c.date ? fmtDay(c.date) : 'TBA', newsSnippet: c.detail, checkedAt: Date.now() };
+      persistShows(showId);
+      const msg = { CANCELED: 'marked as canceled', ENDED: 'marked as ended', RETURNING: 'marked as returning', null: 'back on auto-detect' }[code];
+      showToast(`"${s.title}" ${msg}.`, 'success');
+    };
+
+    window.dismissRadarSeason = function (showId) {
+      const s = state.shows[showId]; if (!s) return;
+      const c = classifyShow(s);
+      s.radar = s.radar || {};
+      s.radar.dismissedSeason = Math.max(s.radar.dismissedSeason || 0, c.season || 0);
+      s.updatedAt = Date.now();
+      persistShows(showId);
+      showToast(`Skipped season ${c.season} of "${s.title}".`, 'info');
+    };
+
+    function radarActionMenu(show, c) {
+      const item = (label, fn) => `<button onclick="this.closest('details').removeAttribute('open');${fn}" class="w-full text-left px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10 cursor-pointer">${label}</button>`;
+      const id = escapeHtml(show.id).replace(/'/g, "\\'");
+      return `
+        <details class="relative">
+          <summary class="list-none cursor-pointer px-2 py-0.5 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 text-xs font-bold select-none" title="Correct this show's status">⋯</summary>
+          <div class="absolute right-0 bottom-7 z-30 w-48 rounded-xl bg-obsidian border border-white/15 shadow-2xl py-1">
+            ${c.lane !== 'canceled' ? item('🚫 Mark as canceled', `setRadarOverride('${id}','CANCELED')`) : ''}
+            ${c.lane !== 'ended' ? item('🏁 Mark as ended', `setRadarOverride('${id}','ENDED')`) : ''}
+            ${c.lane !== 'waiting' ? item('🔁 Mark as returning (TBA)', `setRadarOverride('${id}','RETURNING')`) : ''}
+            ${c.lane === 'new' ? item('🙈 Skip this season', `dismissRadarSeason('${id}')`) : ''}
+            ${show.radar?.override ? item('↩️ Back to auto-detect', `setRadarOverride('${id}',null)`) : ''}
+            ${show.radar?.wiki?.url ? `<a href="${escapeHtml(show.radar.wiki.url)}" target="_blank" rel="noopener" class="block px-3 py-1.5 text-[11px] font-semibold text-neoncyan hover:bg-white/10">🔗 Open Wikipedia</a>` : ''}
+          </div>
+        </details>`;
+    }
+
+    function radarCardHTML(show, c) {
+      const L = LANE_BY_KEY[c.lane];
+      const poster = show.poster || getPlaceholderPoster(show.title);
+      const prog = getShowProgress(show);
+      const tag = c.likely ? `<span class="px-1.5 py-0.5 rounded bg-neonyellow/15 border border-neonyellow/40 text-neonyellow text-[9px] font-black uppercase">verify</span>` : '';
+      return `
+        <div class="bg-obsidian/90 rounded-2xl p-3 border ${L.border} hover:brightness-110 transition flex gap-3 items-start">
+          <img src="${poster}" onerror="this.src='${getPlaceholderPoster(show.title)}'" loading="lazy" class="w-14 h-20 object-cover rounded-xl shrink-0 border border-white/10" />
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="text-sm font-extrabold text-white truncate">${escapeHtml(show.title)}</h4>
+              ${renderNetworkBadge(show.network)}
+            </div>
+            <p class="text-xs font-bold ${L.text} leading-snug">${escapeHtml(c.headline)} ${tag}</p>
+            <p class="text-[11px] text-slate-400 leading-snug line-clamp-3">${escapeHtml(c.detail || '')}</p>
+            <div class="pt-1 flex items-center justify-between gap-2 text-[10px] text-slate-500">
+              <span class="truncate">${show.seasons?.length || 0}S • ${prog.watched}/${prog.total} eps • ${escapeHtml(c.source)}</span>
+              <span class="flex items-center gap-2 shrink-0">
+                <button onclick="openShowDetailModal('${show.id}')" class="text-neoncyan hover:underline font-bold cursor-pointer">Episodes</button>
+                ${radarActionMenu(show, c)}
+              </span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function laneSort(key) {
+      const byDate = (a, b) => (a.c.date || 9e15) - (b.c.date || 9e15);
+      if (key === 'new') return (a, b) => (b.c.date || 0) - (a.c.date || 0);
+      if (key === 'soon' || key === 'airing') return byDate;
+      if (key === 'canceled') return (a, b) => (a.c.likely ? 1 : 0) - (b.c.likely ? 1 : 0) || a.show.title.localeCompare(b.show.title);
+      return (a, b) => a.show.title.localeCompare(b.show.title);
+    }
+
+    function renderRadarView() {
+      const root = $('radar-lanes'); if (!root) return;
+      if (!state.radarScope) state.radarScope = 'followed';
+      if (!state.radarLane || state.radarLane === 'active') state.radarLane = 'all';
+      const q = ($('radar-search')?.value || '').trim().toLowerCase();
+
+      const all = Object.values(state.shows);
+      const inScope = (s) => state.radarScope === 'all' ? true : state.radarScope === 'watchlist' ? s.status === 'watchlist' : isFollowedShow(s);
+      const scopeCounts = { followed: all.filter(isFollowedShow).length, watchlist: all.filter(s => s.status === 'watchlist').length, all: all.length };
+      document.querySelectorAll('.radar-scope-btn').forEach(b => {
+        const on = b.dataset.scope === state.radarScope;
+        b.className = `radar-scope-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${on ? 'border-neonyellow bg-neonyellow/20 text-neonyellow' : 'border-white/10 bg-obsidian/80 text-slate-400 hover:text-white'}`;
+        const cnt = b.querySelector('.cnt'); if (cnt) cnt.textContent = scopeCounts[b.dataset.scope];
+      });
+
+      const items = all.filter(inScope).filter(s => !q || s.title.toLowerCase().includes(q) || String(s.network || '').toLowerCase().includes(q))
+        .map(show => ({ show, c: classifyShow(show) }));
+      const counts = Object.fromEntries(LANES.map(l => [l.key, 0]));
+      items.forEach(x => counts[x.c.lane]++);
+
+      $('radar-summary').innerHTML = LANES.map(l => {
+        const on = state.radarLane === l.key;
+        return `<button onclick="setRadarFilter('${on ? 'all' : l.key}')" class="text-left p-3 rounded-2xl border ${l.border} ${on ? l.bg + ' ring-2 ring-white/30' : 'bg-obsidian/70'} hover:brightness-125 transition cursor-pointer" title="${escapeHtml(l.hint)}">
+            <div class="text-xl font-black ${l.text}">${counts[l.key]}</div>
+            <div class="text-[11px] font-bold text-slate-200 leading-tight">${l.icon} ${l.title}</div>
+          </button>`;
+      }).join('');
+
+      if (!all.length) {
+        root.innerHTML = `<div class="p-8 text-center text-sm text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">Add shows to your vault and the radar will track new seasons, premiere dates and cancellations for you.</div>`;
+        return;
+      }
+      if (!items.length) {
+        root.innerHTML = `<div class="p-8 text-center text-sm text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">${q ? 'No shows match that search.' : 'Nothing here yet. Try the "Everything" view.'}</div>`;
+        return;
+      }
+
+      const visible = state.radarLane === 'all' ? LANES : LANES.filter(l => l.key === state.radarLane);
+      root.innerHTML = visible.map(l => {
+        const rows = items.filter(x => x.c.lane === l.key).sort(laneSort(l.key));
+        if (!rows.length) return state.radarLane === l.key ? `<div class="p-6 text-center text-xs text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">Nothing in "${l.title}" right now.</div>` : '';
+        const body = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mt-3">${rows.map(x => radarCardHTML(x.show, x.c)).join('')}</div>`;
+        const head = `<div class="flex items-baseline gap-2"><h3 class="text-base font-black ${l.text}">${l.icon} ${l.title}</h3><span class="text-xs text-slate-500">${rows.length} • ${escapeHtml(l.hint)}</span></div>`;
+        if (l.key === 'ended' && state.radarLane === 'all') {
+          return `<details class="rounded-2xl border border-white/10 bg-obsidian/40 p-4"><summary class="cursor-pointer list-none">${head}</summary>${body}</details>`;
+        }
+        return `<section>${head}${body}</section>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // =====================================================================
+    // ANALYTICS: one source of truth for stats, taste and chemistry
+    // =====================================================================
+    const NEON = ['#00f5ff', '#ff007f', '#39ff14', '#ffe600', '#b829ff', '#ff6b00', '#00ffa3', '#64748b'];
+    const C_ME = '#00f5ff', C_WIFE = '#ff007f', C_TOG = '#39ff14';
+    const VOICE_RE = /animation|anime/i;
+    const NON_SCRIPTED = /talk|news|variety|reality|game show|sports|panel|award/i;
+
+    function showWatchers(show) {
+      const wb = show.watchedBy || {};
+      if (wb.me || wb.wife || wb.together) return { me: !!(wb.me || wb.together), wife: !!(wb.wife || wb.together), together: !!wb.together };
+      let me = false, wife = false, tog = false;
+      (show.seasons || []).forEach(se => (se.episodes || []).forEach(e => {
+        const w = e.watchedBy || {};
+        if (w.me) me = true; if (w.wife) wife = true; if (w.together) tog = true;
+      }));
+      return { me: me || tog, wife: wife || tog, together: tog };
+    }
+    function watchCategory(show) {
+      const w = showWatchers(show);
+      if (w.together) return 'together';
+      if (w.me && w.wife) return 'both';
+      if (w.me) return 'me';
+      if (w.wife) return 'wife';
+      return 'none';
+    }
+    // Episodes watched and minutes, treating "Completed" shows with no episode ticks as fully watched
+    function effectiveProgress(show) {
+      const p = getShowProgress(show);
+      if (p.watched === 0 && p.total > 0 && show.status === 'completed' && watchCategory(show) !== 'none') {
+        let minutes = 0;
+        (show.seasons || []).forEach(se => (se.episodes || []).forEach(e => { minutes += Number(e.runtime || show.avgRuntime || 45); }));
+        return { total: p.total, watched: p.total, watchedMinutes: minutes, percent: 100 };
+      }
+      return p;
+    }
+
+    function genreBucketsOf(show) {
+      const txt = [...(show.genres || []), show.type || ''].join(' ').toLowerCase();
+      const out = [];
+      const T = (re) => re.test(txt);
+      if (T(/crime|mystery|detective|legal|police/)) out.push('Crime & Mystery');
+      if (T(/thriller|horror|suspense/)) out.push('Thriller & Horror');
+      if (T(/science|sci-fi|fantasy|supernatural/)) out.push('Sci-Fi & Fantasy');
+      if (T(/comedy|sitcom/)) out.push('Comedy');
+      if (T(/action|adventure|war|western/)) out.push('Action & Adventure');
+      if (T(/romance|family|music/)) out.push('Romance & Family');
+      if (T(/history|documentary|biograph|nature|medical/)) out.push('History & Real Life');
+      if (T(/animation|anime/)) out.push('Animation');
+      if (T(/drama/) || !out.length) out.push('Drama');
+      return out;
+    }
+    const BUCKETS = ['Crime & Mystery', 'Thriller & Horror', 'Sci-Fi & Fantasy', 'Comedy', 'Drama', 'Action & Adventure', 'Romance & Family', 'History & Real Life', 'Animation'];
+
+    function computeVaultAnalytics(scope = 'all') {
+      const { meName, wifeName } = state.settings;
+      const all = Object.values(state.shows);
+      const entries = all.map(show => ({ show, cat: watchCategory(show), w: showWatchers(show), prog: effectiveProgress(show) }))
+        .filter(x => x.cat !== 'none');
+      const scoped = entries.filter(x => scope === 'all' ? true : scope === 'together' ? x.cat === 'together' : scope === 'me' ? x.w.me : x.w.wife);
+
+      const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+      const mins = (x) => x.prog.watchedMinutes;
+      const byCat = { together: [], both: [], me: [], wife: [] };
+      entries.forEach(x => byCat[x.cat].push(x));
+      const catStat = (arr) => ({ shows: arr.length, eps: sum(arr, x => x.prog.watched), mins: sum(arr, mins) });
+      const split = { together: catStat(byCat.together), both: catStat(byCat.both), me: catStat(byCat.me), wife: catStat(byCat.wife) };
+      const unionMins = split.together.mins + split.both.mins + split.me.mins + split.wife.mins;
+      const personMins = { me: split.together.mins + split.both.mins + split.me.mins, wife: split.together.mins + split.both.mins + split.wife.mins };
+      const meShows = entries.filter(x => x.w.me).length, wifeShows = entries.filter(x => x.w.wife).length;
+      const bothShows = entries.filter(x => x.w.me && x.w.wife).length;
+      const overlapPct = entries.length ? Math.round(bothShows / entries.length * 100) : 0;
+      const togetherShare = unionMins ? Math.round(split.together.mins / unionMins * 100) : 0;
+
+      // networks, genres, decades
+      const netEps = {}, netMins = {}, netShows = {}, genreShows = {}, genreMins = {}, decades = {};
+      scoped.forEach(x => {
+        const n = x.show.network || 'Other';
+        netEps[n] = (netEps[n] || 0) + x.prog.watched;
+        netMins[n] = (netMins[n] || 0) + x.prog.watchedMinutes;
+        netShows[n] = (netShows[n] || 0) + 1;
+        const b = genreBucketsOf(x.show);
+        b.forEach(g => { genreShows[g] = (genreShows[g] || 0) + 1 / b.length; genreMins[g] = (genreMins[g] || 0) + x.prog.watchedMinutes / b.length; });
+        const y = parseInt(x.show.year, 10);
+        if (y > 1950) { const d = Math.floor(y / 10) * 10 + 's'; decades[d] = (decades[d] || 0) + 1; }
+      });
+      const sortDesc = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
+
+      // ratings
+      const hist = { me: Array(10).fill(0), wife: Array(10).fill(0) };
+      const rated = { me: [], wife: [], both: [] };
+      all.forEach(s => {
+        const r = s.ratings || {};
+        if (r.me > 0) { hist.me[Math.min(10, Math.round(r.me)) - 1]++; rated.me.push(r.me); }
+        if (r.wife > 0) { hist.wife[Math.min(10, Math.round(r.wife)) - 1]++; rated.wife.push(r.wife); }
+        if (r.me > 0 && r.wife > 0) rated.both.push({ show: s, me: r.me, wife: r.wife });
+      });
+      const avg = (a) => a.length ? Math.round(sum(a, v => v) / a.length * 10) / 10 : null;
+      const avgGap = rated.both.length ? sum(rated.both, x => Math.abs(x.me - x.wife)) / rated.both.length : null;
+
+      // growth
+      const growth = {};
+      all.forEach(s => { if (s.addedAt > 1e12) { const d = new Date(s.addedAt); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; growth[k] = (growth[k] || 0) + 1; } });
+
+      // highlight lists
+      const nowMs = Date.now();
+      const remaining = (x) => x.prog.total - x.prog.watched;
+      const closest = scoped.filter(x => x.show.status === 'watching' && remaining(x) > 0 && remaining(x) <= 6).sort((a, b) => remaining(a) - remaining(b)).slice(0, 5);
+      const stalled = scoped.filter(x => x.show.status === 'watching' && remaining(x) > 0 && x.prog.watched > 0 && (nowMs - (x.show.updatedAt || 0)) > 45 * DAY_MS)
+        .sort((a, b) => (a.show.updatedAt || 0) - (b.show.updatedAt || 0)).slice(0, 5);
+      const topHours = [...scoped].sort((a, b) => mins(b) - mins(a)).slice(0, 5);
+      const topTogether = [...byCat.together].sort((a, b) => mins(b) - mins(a)).slice(0, 5);
+      const topMe = [...byCat.me].sort((a, b) => mins(b) - mins(a)).slice(0, 4);
+      const topWife = [...byCat.wife].sort((a, b) => mins(b) - mins(a)).slice(0, 4);
+
+      return {
+        meName, wifeName, entries, scoped, split, unionMins, personMins, meShows, wifeShows, bothShows, overlapPct, togetherShare,
+        totals: { shows: scoped.length, completed: scoped.filter(x => x.show.status === 'completed').length, eps: sum(scoped, x => x.prog.watched), mins: sum(scoped, mins),
+          almostDone: scoped.filter(x => x.show.status === 'watching' && remaining(x) > 0 && remaining(x) <= 3).length,
+          epsAll: sum(scoped, x => x.prog.total) },
+        netEps: sortDesc(netEps), netMins, netShows: sortDesc(netShows), genreShows: sortDesc(genreShows), genreMins, decades: Object.entries(decades).sort((a, b) => a[0].localeCompare(b[0])),
+        hist, avgMe: avg(rated.me), avgWife: avg(rated.wife), ratedBoth: rated.both, avgGap, growth: Object.entries(growth).sort((a, b) => a[0].localeCompare(b[0])),
+        closest, stalled, topHours, topTogether, topMe, topWife,
+        vault: { total: all.length, watchlist: all.filter(s => s.status === 'watchlist').length, dropped: all.filter(s => s.status === 'dropped').length }
+      };
+    }
+
+    // ---------------------------------------------------------------------
+    // Cast ranking: distinct shows first, billing and voice-awareness to break ties
+    // ---------------------------------------------------------------------
+    function rankCast(entries, metric = 'shows', opts = {}) {
+      const map = new Map();
+      entries.forEach(x => {
+        const show = x.show;
+        const voice = (show.genres || []).concat(show.type || '').some(g => VOICE_RE.test(g));
+        (show.cast || []).forEach((c, i) => {
+          if (!c.name) return;
+          const key = c.personId ? `p${c.personId}` : normalizeTitleKey(c.name);
+          const billing = i < 2 ? 1 : i < 5 ? 0.7 : 0.4;
+          const weight = billing * (voice ? 0.5 : 1);
+          const rec = map.get(key) || { key, name: c.name, personId: c.personId || null, image: c.image || '', shows: [], eps: 0, mins: 0, weight: 0, voice: 0, lead: false };
+          if (!rec.image && c.image) rec.image = c.image;
+          if (!rec.personId && c.personId) rec.personId = c.personId;
+          rec.shows.push({ title: show.title, character: c.character });
+          rec.eps += x.prog.watched; rec.mins += x.prog.watchedMinutes; rec.weight += weight;
+          if (voice) rec.voice++;
+          if (i < 2 && !voice) rec.lead = true;
+          map.set(key, rec);
+        });
+      });
+      const list = [...map.values()];
+      const metricVal = (r) => metric === 'episodes' ? r.eps : metric === 'hours' ? r.mins : r.shows.length;
+      list.forEach(r => { r.score = metricVal(r) + r.weight * 0.01 + r.shows.length * 0.0001; });
+      const multi = list.filter(r => r.shows.length >= 2);
+      const pool = opts.relaxed ? list.filter(r => r.weight >= 0.7) : (multi.length >= 10 ? multi : [...multi, ...list.filter(r => r.shows.length === 1 && r.lead && r.voice === 0)]);
+      return pool.sort((a, b) => b.score - a.score).slice(0, opts.limit || 10);
+    }
+
+    // ---------------------------------------------------------------------
+    // Rendering
+    // ---------------------------------------------------------------------
+    function mkChart(id, config) {
+      const el = $(id); if (!el || typeof Chart === 'undefined') return;
+      if (state.charts[id]) { try { state.charts[id].destroy(); } catch (e) {} }
+      state.charts[id] = new Chart(el, config);
+    }
+    function chartBase(extra = {}) {
+      return { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, ...extra };
+    }
+    const AX = { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.06)' } };
+    const AXX = { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } };
+    const hrs = (m) => Math.round(m / 6) / 10; // minutes -> hours, 1 decimal
+    const fmtHrs = (m) => m >= 600 ? `${Math.round(m / 60)}h` : `${hrs(m)}h`;
+
+    window.setStatsScope = function (scope) { state.statsScope = scope; renderStatsDashboard(); };
+    window.setCastMetric = function (m) { state.castMetric = m; renderStatsDashboard(); };
+
+    function kpiTile(color, label, value, sub) {
+      return `<div class="bg-obsidian/85 rounded-2xl p-4 border-l-4 ${color}">
+        <div class="text-[11px] text-slate-400 font-semibold">${label}</div>
+        <div class="text-2xl font-display font-black text-white mt-1 leading-tight">${value}</div>
+        <div class="text-[10px] text-slate-500 mt-0.5 truncate">${sub}</div></div>`;
+    }
+
+    function renderStatsDashboard() {
+      const kpiBox = $('stats-kpis'); if (!kpiBox) return;
+      const scope = state.statsScope || 'all';
+      const A = computeVaultAnalytics(scope);
+      const { meName, wifeName } = A;
+
+      document.querySelectorAll('.stats-scope-btn').forEach(b => {
+        const on = b.id === `stats-scope-${scope}`;
+        b.className = `stats-scope-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${on ? 'bg-neoncyan/25 text-neoncyan border border-neoncyan/60' : 'text-slate-400 hover:text-white border border-transparent'}`;
+      });
+
+      const topNet = A.netMins && Object.entries(A.netMins).sort((a, b) => b[1] - a[1])[0];
+      const tw = A.totals;
+      kpiBox.innerHTML = [
+        kpiTile('border-neoncyan', 'Shows watched', tw.shows, `${tw.completed} completed • ${A.vault.total} in vault`),
+        kpiTile('border-neonlime', 'Episodes watched', tw.eps.toLocaleString(), tw.epsAll ? `${Math.round(tw.eps / Math.max(1, tw.epsAll) * 100)}% of their episodes` : '—'),
+        kpiTile('border-neonmagenta', 'Watch time', fmtHrs(tw.mins), `${(tw.mins / 1440).toFixed(1)} days of TV`),
+        kpiTile('border-neonlime', 'Together share', `${A.togetherShare}%`, `${fmtHrs(A.split.together.mins)} on the couch together`),
+        kpiTile('border-neonyellow', 'Show overlap', `${A.overlapPct}%`, `${A.bothShows} of ${A.entries.length} shows watched by both`),
+        kpiTile('border-neonpurple', 'Avg rating', `${A.avgMe ?? '–'} <span class="text-slate-500 text-base">/</span> ${A.avgWife ?? '–'}`, `${meName} / ${wifeName}`),
+        kpiTile('border-neoncyan', '#1 network', `<span class="text-lg">${escapeHtml(topNet ? topNet[0] : '—')}</span>`, topNet ? `${fmtHrs(topNet[1])} watched` : '—'),
+        kpiTile('border-neonyellow', 'Nearly finished', A.totals.almostDone, `${A.vault.watchlist} on watchlist • ${A.vault.dropped} dropped`)
+      ].join('');
+
+      // ---- Solo vs Together
+      const S = A.split;
+      const soloMe = S.me, soloWife = S.wife, sep = S.both;
+      const togBox = $('stats-togetherness');
+      if (togBox) {
+        const row = (label, color, value, sub) => `<div class="flex items-center justify-between gap-2 py-1.5 border-b border-white/5"><span class="flex items-center gap-2 text-xs text-slate-300"><span class="w-2.5 h-2.5 rounded-full" style="background:${color}"></span>${label}</span><span class="text-xs font-bold text-white">${value} <span class="text-slate-500 font-normal">${sub}</span></span></div>`;
+        const list = (arr, empty) => arr.length ? arr.map(x => `<button onclick="openShowDetailModal('${x.show.id}')" class="w-full flex items-center justify-between gap-2 text-left text-xs py-1 hover:text-neoncyan cursor-pointer"><span class="truncate text-slate-200">${escapeHtml(x.show.title)}</span><span class="text-slate-500 shrink-0">${fmtHrs(x.prog.watchedMinutes)}</span></button>`).join('') : `<div class="text-[11px] text-slate-500 py-1">${empty}</div>`;
+        togBox.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div>${row('Watched together', C_TOG, S.together.shows + ' shows', `${S.together.eps} eps • ${fmtHrs(S.together.mins)}`)}
+              ${row(`${meName} solo`, C_ME, soloMe.shows + ' shows', `${soloMe.eps} eps • ${fmtHrs(soloMe.mins)}`)}
+              ${row(`${wifeName} solo`, C_WIFE, soloWife.shows + ' shows', `${soloWife.eps} eps • ${fmtHrs(soloWife.mins)}`)}
+              ${row('Both, but separately', '#ffe600', sep.shows + ' shows', `${sep.eps} eps • ${fmtHrs(sep.mins)}`)}
+            </div>
+            <div class="relative h-40"><canvas id="chart-share-donut"></canvas></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><div class="text-[11px] font-bold text-neonlime mb-1">Top together</div>${list(A.topTogether, 'Nothing marked as watched together yet')}</div>
+            <div><div class="text-[11px] font-bold text-neoncyan mb-1">${escapeHtml(meName)} solo</div>${list(A.topMe, 'No solo shows')}</div>
+            <div><div class="text-[11px] font-bold text-neonmagenta mb-1">${escapeHtml(wifeName)} solo</div>${list(A.topWife, 'No solo shows')}</div>
+          </div>`;
+      }
+      mkChart('chart-share-donut', { type: 'doughnut',
+        data: { labels: ['Together', `${meName} solo`, `${wifeName} solo`, 'Both, separately'], datasets: [{ data: [S.together.mins, soloMe.mins, soloWife.mins, sep.mins].map(m => hrs(m)), backgroundColor: [C_TOG, C_ME, C_WIFE, '#ffe600'], borderColor: '#0d0e1c', borderWidth: 3 }] },
+        options: { ...chartBase({ cutout: '62%' }), plugins: { legend: { display: true, position: 'right', labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } } }, tooltip: { callbacks: { label: c => `${c.label}: ${c.raw}h` } } } } });
+      mkChart('chart-solo-together', { type: 'bar',
+        data: { labels: [meName, wifeName], datasets: [
+          { label: 'Together', data: [S.together.mins, S.together.mins].map(hrs), backgroundColor: C_TOG, borderRadius: 6 },
+          { label: 'Both, separately', data: [sep.mins, sep.mins].map(hrs), backgroundColor: '#ffe600', borderRadius: 6 },
+          { label: 'Solo', data: [soloMe.mins, soloWife.mins].map(hrs), backgroundColor: [C_ME, C_WIFE], borderRadius: 6 }] },
+        options: { ...chartBase({ indexAxis: 'y' }), plugins: { legend: { display: true, labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw}h` } } }, scales: { x: { ...AX, stacked: true, title: { display: true, text: 'hours', color: '#64748b' } }, y: { ...AXX, stacked: true } } } });
+
+      // ---- Networks
+      const topN = (entries, n, other) => { const top = entries.slice(0, n); const rest = entries.slice(n).reduce((a, e) => a + e[1], 0); return rest > 0 ? [...top, [other, rest]] : top; };
+      const netMinList = topN(Object.entries(A.netMins).sort((a, b) => b[1] - a[1]), 7, 'Other');
+      mkChart('chart-networks', { type: 'bar', data: { labels: netMinList.map(x => x[0]), datasets: [{ data: netMinList.map(x => hrs(x[1])), backgroundColor: NEON, borderRadius: 8 }] },
+        options: { ...chartBase(), plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.raw} hours watched` } } }, scales: { x: AXX, y: AX } } });
+      const netShowList = topN(A.netShows, 7, 'Other');
+      mkChart('chart-networks-shows', { type: 'doughnut', data: { labels: netShowList.map(x => x[0]), datasets: [{ data: netShowList.map(x => x[1]), backgroundColor: NEON, borderColor: '#0d0e1c', borderWidth: 3 }] },
+        options: { ...chartBase({ cutout: '55%' }), plugins: { legend: { display: true, position: 'right', labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } } } } } });
+
+      // ---- Genres, decades
+      const gl = topN(A.genreShows.map(([k, v]) => [k, Math.round(v * 10) / 10]), 8, 'Other');
+      mkChart('chart-genres', { type: 'bar', data: { labels: gl.map(x => x[0]), datasets: [{ data: gl.map(x => x[1]), backgroundColor: NEON, borderRadius: 8 }] },
+        options: { ...chartBase({ indexAxis: 'y' }), scales: { x: AX, y: AXX } } });
+      mkChart('chart-decades', { type: 'bar', data: { labels: A.decades.map(x => x[0]), datasets: [{ data: A.decades.map(x => x[1]), backgroundColor: C_TOG, borderRadius: 6 }] },
+        options: { ...chartBase(), scales: { x: AXX, y: { ...AX, ticks: { ...AX.ticks, precision: 0 } } } } });
+
+      // ---- Ratings
+      mkChart('chart-ratings', { type: 'bar', data: { labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], datasets: [
+          { label: meName, data: A.hist.me, backgroundColor: C_ME, borderRadius: 4 }, { label: wifeName, data: A.hist.wife, backgroundColor: C_WIFE, borderRadius: 4 }] },
+        options: { ...chartBase(), plugins: { legend: { display: true, labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } } } }, scales: { x: AXX, y: { ...AX, ticks: { ...AX.ticks, precision: 0 } } } } });
+      const ratingNote = $('stats-rating-note');
+      if (ratingNote) ratingNote.textContent = A.ratedBoth.length >= 3 ? `You two rated ${A.ratedBoth.length} shows. Average gap: ${A.avgGap.toFixed(1)} points.` : 'Rate shows on their detail pages to unlock taste agreement stats.';
+
+      // ---- Growth
+      let cum = 0; const gro = A.growth.map(([k, v]) => [k, cum += v]);
+      const gWrap = $('chart-growth')?.parentElement;
+      if (gWrap) gWrap.classList.toggle('opacity-40', gro.length < 2);
+      mkChart('chart-growth', { type: 'line', data: { labels: gro.map(x => x[0]), datasets: [{ data: gro.map(x => x[1]), borderColor: C_ME, backgroundColor: 'rgba(0,245,255,0.15)', fill: true, tension: 0.3, pointRadius: 2 }] },
+        options: { ...chartBase(), scales: { x: { ...AXX, ticks: { ...AXX.ticks, maxTicksLimit: 8 } }, y: { ...AX, ticks: { ...AX.ticks, precision: 0 } } } } });
+
+      // ---- Cast
+      const metric = state.castMetric || 'shows';
+      const cast = rankCast(A.scoped, metric);
+      const castBox = $('stats-cast');
+      document.querySelectorAll('.cast-metric-btn').forEach(b => {
+        const on = b.dataset.metric === metric;
+        b.className = `cast-metric-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${on ? 'border-neonyellow bg-neonyellow/20 text-neonyellow' : 'border-white/10 text-slate-400 hover:text-white'}`;
+      });
+      if (castBox) {
+        const val = (r) => metric === 'episodes' ? `${r.eps} eps` : metric === 'hours' ? fmtHrs(r.mins) : `${r.shows.length} show${r.shows.length > 1 ? 's' : ''}`;
+        const maxV = Math.max(1, ...cast.map(r => metric === 'episodes' ? r.eps : metric === 'hours' ? r.mins : r.shows.length));
+        castBox.innerHTML = cast.length ? cast.map((r, i) => {
+          const v = metric === 'episodes' ? r.eps : metric === 'hours' ? r.mins : r.shows.length;
+          const titles = [...new Set(r.shows.map(s => s.title))].slice(0, 4).join(', ');
+          const img = r.image ? `<img src="${escapeHtml(r.image)}" class="w-9 h-9 rounded-full object-cover shrink-0 border border-white/10" onerror="this.outerHTML='<div class=&quot;w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-xs font-black text-slate-300 shrink-0&quot;>${escapeHtml(r.name.charAt(0))}</div>'" />` : `<div class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-xs font-black text-slate-300 shrink-0">${escapeHtml(r.name.charAt(0))}</div>`;
+          return `<button onclick="openArtistShowsDrawer(${r.personId || 'null'}, '${escapeHtml(r.name).replace(/'/g, "\\'")}')" class="w-full text-left flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer">
+            <span class="w-5 text-xs font-black text-slate-500">${i + 1}</span>${img}
+            <span class="flex-1 min-w-0"><span class="flex items-center justify-between gap-2"><span class="text-sm font-bold text-white truncate">${escapeHtml(r.name)}${r.voice && r.voice === r.shows.length ? ' <span title="Voice role">🎙</span>' : ''}</span><span class="text-xs font-bold text-neonyellow shrink-0">${val(r)}</span></span>
+              <span class="block h-1.5 rounded-full bg-white/10 mt-1"><span class="block h-1.5 rounded-full bg-neonyellow" style="width:${Math.max(6, Math.round(v / maxV * 100))}%"></span></span>
+              <span class="block text-[10px] text-slate-500 truncate mt-0.5">${escapeHtml(titles)}</span></span></button>`;
+        }).join('') : `<div class="p-4 text-xs text-slate-400 bg-white/5 rounded-xl">Once you watch a few shows with overlapping actors, your most-watched cast will show up here. Voice actors count half so animated shows do not take over.</div>`;
+      }
+
+      // ---- Highlights
+      const hl = $('stats-leaderboard-list');
+      if (hl) {
+        const block = (title, color, arr, fmt) => `<div><div class="text-[11px] font-bold ${color} mb-1">${title}</div>${arr.length ? arr.map(x => `<button onclick="openShowDetailModal('${x.show.id}')" class="w-full flex items-center justify-between gap-2 text-left py-1 text-xs hover:text-neoncyan cursor-pointer"><span class="truncate text-slate-200">${escapeHtml(x.show.title)}</span><span class="text-slate-500 shrink-0">${fmt(x)}</span></button>`).join('') : '<div class="text-[11px] text-slate-500">Nothing here. Nice.</div>'}</div>`;
+        hl.innerHTML = block('🏁 Closest to finishing', 'text-neonlime', A.closest, x => `${x.prog.total - x.prog.watched} left`) +
+          block('💤 Stalled for 45+ days', 'text-neonpurple', A.stalled, x => `${Math.round((Date.now() - x.show.updatedAt) / DAY_MS)}d ago`) +
+          block('⏱ Most hours invested', 'text-neonyellow', A.topHours, x => fmtHrs(x.prog.watchedMinutes));
+      }
+      const badge = $('couple-sync-badge');
+      if (badge) badge.textContent = `Overlap: ${A.overlapPct}% (${A.bothShows}/${A.entries.length})`;
+      lucide.createIcons();
+    }
+
+    // =====================================================================
+    // TASTE DNA, CHEMISTRY, RECOMMENDATIONS
+    // =====================================================================
+    function genreVectors(A) {
+      const v = { me: {}, wife: {}, together: {} };
+      BUCKETS.forEach(b => { v.me[b] = 0; v.wife[b] = 0; v.together[b] = 0; });
+      A.entries.forEach(x => {
+        const b = genreBucketsOf(x.show);
+        const share = x.prog.watchedMinutes / b.length;
+        b.forEach(g => {
+          if (x.w.me) v.me[g] += share;
+          if (x.w.wife) v.wife[g] += share;
+          if (x.cat === 'together') v.together[g] += share;
+        });
+      });
+      return v;
+    }
+    const vecSum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+    function cosine(a, b) {
+      let dot = 0, na = 0, nb = 0;
+      BUCKETS.forEach(k => { dot += a[k] * b[k]; na += a[k] * a[k]; nb += b[k] * b[k]; });
+      return na && nb ? dot / Math.sqrt(na * nb) : null;
+    }
+
+    function computeTraits(A) {
+      const traits = [];
+      const tot = A.unionMins;
+      if (!A.entries.length) return traits;
+      const nets = Object.entries(A.entries.reduce((m, x) => { m[x.show.network || 'Other'] = (m[x.show.network || 'Other'] || 0) + x.prog.watchedMinutes; return m; }, {})).sort((a, b) => b[1] - a[1]);
+      if (nets[0] && tot && nets[0][1] / tot >= 0.35) traits.push(['📺', `${nets[0][0]} loyalists`, `${Math.round(nets[0][1] / tot * 100)}% of your watch time`]);
+      const runtimes = A.entries.map(x => x.show.avgRuntime).filter(Boolean);
+      const avgRt = runtimes.length ? runtimes.reduce((a, b) => a + b, 0) / runtimes.length : 0;
+      if (avgRt && avgRt <= 35) traits.push(['⚡', 'Short & sweet', `average episode is ${Math.round(avgRt)} min`]);
+      else if (avgRt >= 52) traits.push(['🎬', 'Prestige-length lovers', `average episode is ${Math.round(avgRt)} min`]);
+      const all = Object.values(state.shows);
+      const started = all.filter(s => ['completed', 'watching', 'dropped'].includes(s.status));
+      const finishedPct = started.length ? all.filter(s => s.status === 'completed').length / started.length : 0;
+      const droppedPct = started.length ? all.filter(s => s.status === 'dropped').length / started.length : 0;
+      if (started.length >= 5 && finishedPct >= 0.6) traits.push(['🏁', 'Finishers', `${Math.round(finishedPct * 100)}% of started shows completed`]);
+      if (started.length >= 5 && droppedPct >= 0.2) traits.push(['✂️', 'Quick to bail', `${Math.round(droppedPct * 100)}% of started shows dropped`]);
+      const years = A.entries.map(x => parseInt(x.show.year, 10)).filter(y => y > 1950);
+      if (years.length >= 5) {
+        const modern = years.filter(y => y >= 2015).length / years.length;
+        const classic = years.filter(y => y < 2005).length / years.length;
+        if (modern >= 0.6) traits.push(['🆕', 'Modern bingers', `${Math.round(modern * 100)}% of shows are 2015 or newer`]);
+        else if (classic >= 0.35) traits.push(['📼', 'Classic TV fans', `${Math.round(classic * 100)}% of shows are pre-2005`]);
+      }
+      if (tot && A.togetherShare >= 55) traits.push(['🛋️', 'Couch couple', `${A.togetherShare}% of watch time is together`]);
+      else if (tot && A.togetherShare <= 20 && A.entries.length >= 5) traits.push(['🎧', 'Parallel watchers', `only ${A.togetherShare}% of watch time is together`]);
+      const v = genreVectors(A), all3 = {};
+      BUCKETS.forEach(b => { all3[b] = v.me[b] + v.wife[b]; });
+      const topG = Object.entries(all3).sort((a, b) => b[1] - a[1]);
+      if (topG[0] && topG[0][1] > 0) traits.push(['🎯', `${topG[0][0]} first`, `${Math.round(topG[0][1] / Math.max(1, vecSum(all3)) * 100)}% of everything you watch`]);
+      if (A.avgMe && A.avgWife && Math.abs(A.avgMe - A.avgWife) >= 0.7) {
+        const harsher = A.avgMe < A.avgWife ? A.meName : A.wifeName;
+        traits.push(['🧐', `${harsher} is the tougher critic`, `avg ${Math.min(A.avgMe, A.avgWife)} vs ${Math.max(A.avgMe, A.avgWife)}`]);
+      }
+      return traits;
+    }
+
+    function computeChemistry(A) {
+      const v = genreVectors(A);
+      const sim = cosine(v.me, v.wife);
+      const parts = [];
+      if (A.entries.length) parts.push(['overlap', A.overlapPct, 25]);
+      if (A.unionMins) parts.push(['together', A.togetherShare, 25]);
+      if (sim != null) parts.push(['genre', Math.round(sim * 100), 30]);
+      if (A.ratedBoth.length >= 3 && A.avgGap != null) parts.push(['ratings', Math.max(0, Math.round(100 - A.avgGap * 14)), 20]);
+      const wsum = parts.reduce((a, p) => a + p[2], 0);
+      const score = wsum ? Math.round(parts.reduce((a, p) => a + p[1] * p[2], 0) / wsum) : null;
+      const label = score == null ? 'Not enough data yet' : score >= 85 ? 'Soulmates on the couch' : score >= 70 ? 'Great chemistry' : score >= 55 ? 'Opposites attract' : 'Separate remotes';
+      const sharedFaves = A.ratedBoth.filter(x => x.me >= 8 && x.wife >= 8).sort((a, b) => (b.me + b.wife) - (a.me + a.wife)).slice(0, 5);
+      const fights = A.ratedBoth.filter(x => Math.abs(x.me - x.wife) >= 3).sort((a, b) => Math.abs(b.me - b.wife) - Math.abs(a.me - a.wife)).slice(0, 4);
+
+      const next = [];
+      Object.values(state.shows).forEach(s => {
+        const cat = watchCategory(s), r = s.ratings || {};
+        if (s.status === 'dropped') return;
+        if (cat === 'me' && r.me >= 8) next.push({ show: s, why: `${A.meName} rated it ${r.me}/10. ${A.wifeName} has not seen it.`, pri: r.me });
+        else if (cat === 'wife' && r.wife >= 8) next.push({ show: s, why: `${A.wifeName} rated it ${r.wife}/10. ${A.meName} has not seen it.`, pri: r.wife });
+        else if (s.status === 'watchlist' && cat === 'none') next.push({ show: s, why: 'On your watchlist.', pri: parseInt(s.rtTomatometer, 10) / 10 || 5 });
+        else if (s.status === 'watching' && cat !== 'none') {
+          const p = effectiveProgress(s); const left = p.total - p.watched;
+          if (left > 0 && left <= 6 && cat === 'together') next.push({ show: s, why: `${left} episode${left > 1 ? 's' : ''} left together.`, pri: 8 });
+        }
+      });
+      next.sort((a, b) => b.pri - a.pri);
+      return { score, label, sim, parts, sharedFaves, fights, next: next.slice(0, 6) };
+    }
+
+    function buildNarrative(A, traits, chem) {
+      if (!A.entries.length) return 'Mark a few shows as watched and your taste profile will appear here.';
+      const v = genreVectors(A);
+      const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).filter(x => x[1] > 0).slice(0, 2).map(x => x[0]);
+      const meTop = top(v.me), wifeTop = top(v.wife), togTop = top(v.together);
+      const bits = [];
+      if (meTop.length) bits.push(`${A.meName} leans toward ${meTop.join(' and ')}.`);
+      if (wifeTop.length) bits.push(`${A.wifeName} leans toward ${wifeTop.join(' and ')}.`);
+      if (togTop.length) bits.push(`When you share the couch, it is mostly ${togTop.join(' and ')}.`);
+      if (chem.score != null) bits.push(`Chemistry score ${chem.score}/100 (${chem.label.toLowerCase()}).`);
+      return bits.join(' ');
+    }
+
+    function meter(label, pct, color) {
+      return `<div><div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>${label}</span><span class="font-bold text-white">${pct}%</span></div><div class="h-2 rounded-full bg-white/10"><div class="h-2 rounded-full" style="width:${Math.max(2, pct)}%;background:${color}"></div></div></div>`;
+    }
+
+    function renderTasteView() {
+      if (!$('ai-chemistry')) return;
+      const A = computeVaultAnalytics('all');
+      const { meName, wifeName } = A;
+      const v = genreVectors(A);
+      const share = (o) => { const t = vecSum(o) || 1; return BUCKETS.map(b => Math.round(o[b] / t * 1000) / 10); };
+      mkChart('chart-taste-radar', { type: 'radar', data: { labels: BUCKETS, datasets: [
+          { label: meName, data: share(v.me), borderColor: C_ME, backgroundColor: 'rgba(0,245,255,0.15)', pointRadius: 2 },
+          { label: wifeName, data: share(v.wife), borderColor: C_WIFE, backgroundColor: 'rgba(255,0,127,0.15)', pointRadius: 2 },
+          { label: 'Together', data: share(v.together), borderColor: C_TOG, backgroundColor: 'rgba(57,255,20,0.12)', pointRadius: 2, borderDash: [4, 3] }] },
+        options: { ...chartBase(), plugins: { legend: { display: true, labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw}% of watch time` } } },
+          scales: { r: { suggestedMin: 0, angleLines: { color: 'rgba(255,255,255,0.1)' }, grid: { color: 'rgba(255,255,255,0.1)' }, pointLabels: { color: '#cbd5e1', font: { size: 10 } }, ticks: { display: false } } } } });
+
+      const traits = computeTraits(A);
+      $('ai-traits').innerHTML = traits.length ? traits.map(t => `<div class="px-3 py-2 rounded-xl bg-white/5 border border-white/10" title="${escapeHtml(t[2])}"><div class="text-xs font-bold text-white">${t[0]} ${escapeHtml(t[1])}</div><div class="text-[10px] text-slate-400">${escapeHtml(t[2])}</div></div>`).join('') : `<div class="text-xs text-slate-400">Watch a few more shows to unlock your traits.</div>`;
+
+      const chem = computeChemistry(A);
+      state.lastChemistry = chem;
+      const C = 2 * Math.PI * 52, pct = chem.score == null ? 0 : chem.score;
+      const names = { overlap: 'Same shows', together: 'Couch time together', genre: 'Genre match', ratings: 'Rating harmony' };
+      const cols = { overlap: '#ffe600', together: C_TOG, genre: '#b829ff', ratings: '#ff6b00' };
+      const li = (arr, f, empty) => arr.length ? arr.map(f).join('') : `<div class="text-[11px] text-slate-500">${empty}</div>`;
+      const showBtn = (s, inner) => `<button onclick="openShowDetailModal('${s.id}')" class="w-full text-left py-1 text-xs hover:text-neoncyan cursor-pointer">${inner}</button>`;
+      $('ai-chemistry').innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-5 items-center">
+          <div class="relative w-36 h-36 shrink-0">
+            <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
+              <circle cx="60" cy="60" r="52" fill="none" stroke="url(#chemGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}"/>
+              <defs><linearGradient id="chemGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00f5ff"/><stop offset="1" stop-color="#ff007f"/></linearGradient></defs></svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center"><div class="text-3xl font-display font-black text-white">${chem.score == null ? '–' : chem.score}</div><div class="text-[10px] text-slate-400">of 100</div></div>
+          </div>
+          <div class="flex-1 w-full space-y-2.5">
+            <div class="text-base font-black text-white">${escapeHtml(chem.label)}</div>
+            ${chem.parts.map(p => meter(names[p[0]], p[1], cols[p[0]])).join('') || '<div class="text-xs text-slate-400">Mark shows as watched to measure chemistry.</div>'}
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+          <div><div class="text-[11px] font-bold text-neonlime mb-1">💞 Shared favorites</div>${li(chem.sharedFaves, x => showBtn(x.show, `<span class="text-slate-200">${escapeHtml(x.show.title)}</span> <span class="text-slate-500">${x.me}/${x.wife}</span>`), 'Rate shows 8+ together to fill this.')}</div>
+          <div><div class="text-[11px] font-bold text-neonyellow mb-1">⚔️ Biggest disagreements</div>${li(chem.fights, x => showBtn(x.show, `<span class="text-slate-200">${escapeHtml(x.show.title)}</span> <span class="text-slate-500">${escapeHtml(meName)} ${x.me} vs ${escapeHtml(wifeName)} ${x.wife}</span>`), 'No big fights yet.')}</div>
+          <div><div class="text-[11px] font-bold text-neoncyan mb-1">🍿 Next up together</div>${li(chem.next, x => showBtn(x.show, `<span class="text-slate-200">${escapeHtml(x.show.title)}</span><span class="block text-[10px] text-slate-500">${escapeHtml(x.why)}</span>`), 'Add shows to your watchlist.')}</div>
+        </div>`;
+
+      const narrative = state.aiNarrative || buildNarrative(A, traits, chem);
+      $('ai-narrative').textContent = narrative;
+      const src = $('ai-taste-source-badge'); if (src) src.textContent = state.aiNarrative ? 'Written by Gemini' : 'Live from your vault';
+      renderRecs(A);
+    }
+
+    // ---- optional Gemini narrative ----
+    window.generateAiNarrative = async function () {
+      const key = state.settings.geminiKey?.trim();
+      if (!key) { showToast('Add a Gemini key in Setup to unlock the AI write-up. Everything else here works without it.', 'info'); return; }
+      const A = computeVaultAnalytics('all'); const traits = computeTraits(A); const chem = computeChemistry(A);
+      const btn = $('ai-narrative-btn'); if (btn) btn.disabled = true;
+      try {
+        const prompt = `You are a warm, witty TV-taste analyst. In 4 short sentences, describe this couple's viewing personality. No lists.\nPeople: ${A.meName} and ${A.wifeName}.\nTraits: ${traits.map(t => t[1] + ' (' + t[2] + ')').join('; ')}.\nChemistry ${chem.score}/100 (${chem.label}).\nTop shows by hours: ${A.topHours.map(x => x.show.title).join(', ')}.\nShared favorites: ${chem.sharedFaves.map(x => x.show.title).join(', ') || 'none yet'}.`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+        if (text) { state.aiNarrative = text; lsSetJSON(STORAGE_KEYS.AI_TASTE_CACHE, { narrative: text, at: Date.now() }); renderTasteView(); }
+        else showToast('Gemini did not return text. Check the key in Setup.', 'error');
+      } catch (e) { showToast('Could not reach Gemini.', 'error'); }
+      if (btn) btn.disabled = false;
+    };
+
+    // ---------------------------------------------------------------------
+    // Recommendations: built from the actors you actually watch, scored, never "stuck"
+    // ---------------------------------------------------------------------
+    const REC_KEYS = { dismissed: 'neonstream_v2_rec_dismissed', shown: 'neonstream_v2_rec_shown' };
+    let recState = { sig: '', pool: [], loading: false, status: '', page: 0, anchors: [], failed: false, pending: new Set() };
+    const CURATED = ['Severance', 'Slow Horses', 'Shogun', 'Andor', 'The Bear', 'Succession', 'Fargo', 'Better Call Saul', 'Ted Lasso', 'Reacher', 'Foundation', 'Silo', 'Only Murders in the Building', 'Abbott Elementary', 'What We Do in the Shadows', 'The Last of Us', 'Black Mirror', 'Mr. Robot', 'Barry', 'Dark'];
+
+    const recDismissed = () => new Set(lsGetJSON(REC_KEYS.dismissed, []));
+    const recShown = () => lsGetJSON(REC_KEYS.shown, {});
+
+    function slimShow(sh) {
+      return { id: sh.id, name: sh.name, year: sh.premiered ? sh.premiered.slice(0, 4) : '', genres: sh.genres || [], network: sh.network?.name || sh.webChannel?.name || '',
+        image: String(sh.image?.medium || '').replace('http://', 'https://'), rating: sh.rating?.average || null, type: sh.type || '', status: sh.status || '',
+        summary: String(sh.summary || '').replace(/<[^>]+>/g, '').slice(0, 170) };
+    }
+
+    async function creditsForActor(actor) {
+      let pid = actor.personId;
+      if (!pid) {
+        const cached = await idbGet('pid:' + actor.key);
+        if (cached !== undefined) pid = cached;
+        else {
+          const res = await tvmazeGet('/search/people?q=' + encodeURIComponent(actor.name));
+          const hit = (res || []).find(r => normalizeTitleKey(r.person?.name) === normalizeTitleKey(actor.name));
+          pid = hit?.person?.id || 0;
+          await idbSet('pid:' + actor.key, pid);
+        }
+      }
+      if (!pid) return [];
+      const cached = await idbGet('credits:' + pid);
+      if (cached && Date.now() - cached.at < 7 * DAY_MS) return cached.items;
+      const data = await tvmazeGet(`/people/${pid}/castcredits?embed=show`);
+      const items = (data || []).map(c => c._embedded?.show).filter(Boolean).map(slimShow);
+      await idbSet('credits:' + pid, { at: Date.now(), items });
+      return items;
+    }
+
+    async function loadRecPool(anchors, sig) {
+      recState.loading = true; recState.failed = false; recState.status = `Finding shows with your favorite actors (0/${anchors.length})…`;
+      const byId = new Map();
+      let ok = 0, failStreak = 0;
+      for (let i = 0; i < anchors.length; i++) {
+        if (failStreak >= 2) break; // network is down, stop hammering
+        if (recState.sig !== sig) return; // vault changed under us, a newer load takes over
+        const a = anchors[i];
+        recState.status = `Finding shows with your favorite actors (${i + 1}/${anchors.length}): ${a.name}`;
+        if (state.activeView === 'ai') paintRecStatus();
+        try {
+          const items = await creditsForActor(a);
+          ok++; failStreak = 0;
+          items.forEach(it => {
+            const rec = byId.get(it.id) || { ...it, actors: [], actorWeight: 0, via: [] };
+            rec.actors.push(a.name); rec.actorWeight += a.weight; rec.via.push(a.shows[0]?.title);
+            byId.set(it.id, rec);
+          });
+        } catch (e) { failStreak++; console.warn('credits failed for', a.name, e); }
+      }
+      if (recState.sig !== sig) return;
+      recState.pool = [...byId.values()];
+      recState.loading = false; recState.failed = ok === 0 && anchors.length > 0; if (ok < anchors.length && ok > 0) recState.status = '';
+      recState.status = recState.failed ? 'Could not reach TVmaze, showing a short curated list instead.' : '';
+      if (state.activeView === 'ai') renderTasteView();
+    }
+
+    function scoreRec(rec, ctx) {
+      const gAff = Math.max(0, ...rec.genres.flatMap(g => genreBucketsOf({ genres: [g], type: '' })).map(b => ctx.genreNorm[b] || 0));
+      const nAff = ctx.netNorm[rec.network] || 0;
+      const actorNorm = Math.min(1, rec.actorWeight / ctx.maxActorWeight);
+      const rating = rec.rating ? rec.rating / 10 : 0.6;
+      const fresh = rec.year ? Math.max(0, Math.min(1, (parseInt(rec.year, 10) - 2010) / 16)) : 0.3;
+      let score = 35 * actorNorm + 25 * gAff + 10 * nAff + 20 * rating + 10 * fresh + (rec.aiBonus || 0);
+      score *= Math.pow(0.8, ctx.shown[rec.id] || 0);
+      return score;
+    }
+
+    function renderRecs(A) {
+      const grid = $('ai-picks-grid'); if (!grid) return;
+      const entries = A.entries;
+      const anchors = rankCast(entries, 'shows', { relaxed: true, limit: 14 }).filter(r => r.voice < r.shows.length);
+      anchors.forEach(a => { a.weight = a.weight + a.shows.length; });
+      const sig = anchors.map(a => a.key).sort().join('|');
+      if (sig !== recState.sig) {
+        recState.sig = sig; recState.anchors = anchors; recState.page = 0;
+        if (anchors.length) loadRecPool(anchors, sig);
+        else { recState.pool = []; recState.loading = false; recState.status = ''; }
+      }
+
+      const dismissed = recDismissed(), shown = recShown();
+      const tvIds = new Set(Object.values(state.shows).map(s => Number(s.tvmazeId)).filter(Boolean));
+      const inVault = (title) => isShowAlreadyInVault(title);
+      const genreTot = { };
+      const gv = genreVectors(A); BUCKETS.forEach(b => { genreTot[b] = gv.me[b] + gv.wife[b]; });
+      const gMax = Math.max(1, ...Object.values(genreTot));
+      const genreNorm = Object.fromEntries(BUCKETS.map(b => [b, genreTot[b] / gMax]));
+      const netMins = {}; entries.forEach(x => { netMins[x.show.network] = (netMins[x.show.network] || 0) + x.prog.watchedMinutes; });
+      const nMax = Math.max(1, ...Object.values(netMins));
+      const netNorm = Object.fromEntries(Object.entries(netMins).map(([k, v]) => [k, v / nMax]));
+      const ctx = { genreNorm, netNorm, shown, maxActorWeight: Math.max(1, ...recState.pool.map(r => r.actorWeight), 1) };
+
+      let cands = recState.pool.filter(r => !tvIds.has(r.id) && !inVault(r.name) && !dismissed.has(String(r.id)) && !recState.pending.has(r.id) &&
+        !NON_SCRIPTED.test(r.type) && (r.rating == null || r.rating >= 6.8))
+        .map(r => ({ r, score: scoreRec(r, ctx) })).sort((a, b) => b.score - a.score);
+
+      const perPage = 6;
+      const shownCount = (recState.page + 1) * perPage;
+      const status = $('ai-picks-status');
+      let html = '';
+      if (cands.length) {
+        html = cands.slice(0, shownCount).map(({ r }) => {
+          const stars = [...new Set(r.actors)].slice(0, 3);
+          const why = `Stars ${stars.join(', ')}${r.via[0] ? ` (from ${[...new Set(r.via)].slice(0, 2).join(', ')})` : ''}.`;
+          return `<div class="bg-obsidian/85 rounded-2xl border border-white/10 hover:border-neonpurple/60 transition overflow-hidden flex flex-col">
+            <div class="flex gap-3 p-3">
+              <img src="${escapeHtml(r.image) || getPlaceholderPoster(r.name)}" onerror="this.src='${getPlaceholderPoster(r.name)}'" loading="lazy" class="w-20 h-28 object-cover rounded-xl shrink-0 border border-white/10" />
+              <div class="min-w-0 space-y-1">
+                <h4 class="text-sm font-extrabold text-white leading-tight">${escapeHtml(r.name)}</h4>
+                <div class="text-[11px] text-neoncyan font-bold">${escapeHtml(r.year)}${r.network ? ' • ' + escapeHtml(r.network) : ''}${r.rating ? ` • ★ ${r.rating}` : ''}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(r.genres.slice(0, 3).join(' • '))}</div>
+                <p class="text-[11px] text-neonlime leading-snug">${escapeHtml(r.aiWhy || why)}</p>
+              </div>
+            </div>
+            <div class="mt-auto flex gap-2 px-3 pb-3">
+              <button onclick="addRecPick(${r.id})" class="flex-1 py-1.5 rounded-lg bg-neonpurple/20 hover:bg-neonpurple border border-neonpurple/50 text-neonpurple hover:text-white text-[11px] font-bold transition cursor-pointer">+ Add to Watchlist</button>
+              <button onclick="dismissRecPick(${r.id})" title="Not interested" class="px-3 py-1.5 rounded-lg border border-white/10 text-slate-400 hover:text-white hover:bg-white/10 text-[11px] font-bold cursor-pointer">✕</button>
+            </div></div>`;
+        }).join('');
+      } else if (!recState.loading) {
+        const fallback = CURATED.filter(t => !inVault(t) && !dismissed.has('t:' + normalizeTitleKey(t))).slice(0, 8);
+        html = fallback.length ? fallback.map(t => `<div class="bg-obsidian/85 rounded-2xl border border-white/10 p-4 flex items-center justify-between gap-2"><div><div class="text-sm font-bold text-white">${escapeHtml(t)}</div><div class="text-[10px] text-slate-500">Curated classic pick</div></div><div class="flex gap-2"><button onclick="importRecommendedPick('${escapeHtml(t).replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg bg-neonpurple/20 border border-neonpurple/50 text-neonpurple text-[11px] font-bold cursor-pointer">+ Add</button><button onclick="dismissRecTitle('${escapeHtml(t).replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg border border-white/10 text-slate-400 text-[11px] cursor-pointer">✕</button></div></div>`).join('')
+          : `<div class="col-span-full p-6 text-center text-xs text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">You have seen or dismissed everything we could find. Mark more shows as watched and new picks will appear on their own.</div>`;
+      }
+      grid.innerHTML = html || `<div class="col-span-full p-6 text-center text-xs text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">${anchors.length ? 'Building your picks…' : 'Mark a few shows as watched (with cast info) and picks based on your favorite actors will appear here.'}</div>`;
+      paintRecStatus();
+      const more = $('ai-picks-more');
+      if (more) more.classList.toggle('hidden', !(cands.length > shownCount));
+      const shuf = $('ai-picks-shuffle'); if (shuf) shuf.classList.toggle('hidden', cands.length <= perPage);
+      const wh = $('ai-picks-anchors');
+      if (wh) wh.textContent = recState.anchors.length ? `Based on: ${recState.anchors.slice(0, 6).map(a => a.name).join(', ')}${recState.anchors.length > 6 ? '…' : ''}` : '';
+      state._lastRecIds = cands.slice(0, shownCount).map(c => c.r.id);
+    }
+
+    function paintRecStatus() {
+      const s = $('ai-picks-status'); if (!s) return;
+      s.innerHTML = escapeHtml(recState.status || '') + (recState.failed ? ' <button onclick="retryRecs()" class="underline font-bold cursor-pointer">Retry</button>' : '');
+      s.classList.toggle('hidden', !recState.status);
+    }
+
+    window.addRecPick = async function (tvmazeId) {
+      recState.pending.add(tvmazeId);
+      renderTasteView();
+      showToast('Adding to your watchlist…', 'info');
+      try { await importFullShowFromTVMaze(tvmazeId, 'watchlist'); }
+      catch (e) { recState.pending.delete(tvmazeId); renderTasteView(); showToast('Could not add that show. Try again.', 'error'); return; }
+      recState.pending.delete(tvmazeId);
+      renderTasteView();
+    };
+    window.dismissRecPick = function (tvmazeId) {
+      const set = recDismissed(); set.add(String(tvmazeId)); lsSetJSON(REC_KEYS.dismissed, [...set].slice(-500));
+      renderTasteView();
+    };
+    window.dismissRecTitle = function (title) {
+      const set = recDismissed(); set.add('t:' + normalizeTitleKey(title)); lsSetJSON(REC_KEYS.dismissed, [...set].slice(-500));
+      renderTasteView();
+    };
+    window.showMoreRecs = function () { recState.page++; renderTasteView(); };
+    window.shuffleRecs = function () {
+      const sh = recShown(); (state._lastRecIds || []).slice(0, 6).forEach(id => { sh[id] = (sh[id] || 0) + 1; });
+      lsSetJSON(REC_KEYS.shown, sh); recState.page = 0; renderTasteView();
+    };
+    window.retryRecs = function () { recState.sig = ''; recState.failed = false; renderTasteView(); };
+    window.runAITasteGenerator = function () { shuffleRecs(); };
+
+    window.askGeminiForPicks = async function () {
+      const key = state.settings.geminiKey?.trim();
+      if (!key) { showToast('Add a Gemini key in Setup to get extra AI ideas. The actor-based picks above work without one.', 'info'); return; }
+      const loved = Object.values(state.shows).filter(s => (s.ratings?.me >= 8 || s.ratings?.wife >= 8)).slice(0, 15).map(s => s.title);
+      const titles = loved.length ? loved : Object.values(state.shows).slice(0, 15).map(s => s.title);
+      showToast('Asking Gemini for ideas…', 'info');
+      try {
+        const prompt = `A couple loves these TV shows: ${titles.join(', ')}. Suggest 8 other TV series they would enjoy that are NOT in that list. Reply ONLY with a JSON array of objects like [{"title":"...","why":"one short reason"}].`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+        const data = await res.json();
+        const raw = (data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '').replace(/```json|```/gi, '');
+        const arr = JSON.parse(raw.slice(raw.indexOf('['), raw.lastIndexOf(']') + 1));
+        let added = 0;
+        for (const item of arr.slice(0, 8)) {
+          if (!item?.title || isShowAlreadyInVault(item.title)) continue;
+          const sh = await tvmazeGet('/singlesearch/shows?q=' + encodeURIComponent(item.title));
+          if (!sh?.id || recState.pool.some(p => p.id === sh.id)) continue;
+          recState.pool.push({ ...slimShow(sh), actors: [], actorWeight: 0, via: [], aiBonus: 18, aiWhy: `Gemini: ${item.why || 'fits your taste'}` });
+          added++;
+        }
+        showToast(added ? `Gemini added ${added} idea${added > 1 ? 's' : ''} to your picks.` : 'Gemini had nothing new to add.', added ? 'success' : 'info');
+        renderTasteView();
+      } catch (e) { showToast('Gemini ideas failed. Check the key in Setup.', 'error'); }
+    };
+
+    window.importRecommendedPick = async function (title) {
+      showToast(`Fetching "${title}"…`, 'info');
+      try {
+        const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(title)}`);
+        if (res.ok) { const data = await res.json(); if (data?.id) { await importFullShowFromTVMaze(data.id, 'watchlist'); renderTasteView(); return; } }
+      } catch (e) {}
+      await createManualShow(title);
+      renderTasteView();
+    };
+
+    // =====================================================================
+    // BACKUP / IMPORT / REPAIR / HEALTH
+    // =====================================================================
+    window.exportBackupJSON = function () {
+      const blob = new Blob([JSON.stringify(state.shows, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rststream-couple-vault-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${Object.keys(state.shows).length} shows.`, 'success');
+    };
+
+    function importShowsFromText(text) {
+      const parsed = JSON.parse(text);
+      const pairs = extractShowsFromAny(parsed);
+      if (!pairs.length) throw new Error('no shows');
+      const r = mergeShowsIn(pairs);
+      persistShows();
+      return { found: pairs.length, ...r };
+    }
+    window.importBackupJSON = function (e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const r = importShowsFromText(ev.target.result);
+          showToast(`Imported ${r.found} shows: ${r.added} new, ${r.updated} updated, ${r.skipped} already up to date. Total now ${Object.keys(state.shows).length}.`, 'success');
+          paintVaultHealth();
+        } catch (err) {
+          showToast('That file does not contain any shows. Export the "shows" or "rooms" node from Firebase, or use Export JSON in this app.', 'error');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    };
+
+    window.repairVaultData = function () {
+      const pairs = Object.entries(state.shows);
+      pairs.forEach(([k, s]) => { s.syncedAt = 0; });
+      const before = Object.keys(state.shows).length;
+      const fixed = {};
+      pairs.forEach(([k, s]) => { const n = normalizeShow(s, k); if (n) fixed[n.id] = n; });
+      state.shows = fixed;
+      Object.keys(state.shows).forEach(id => { state.shows[id].updatedAt = Math.max(state.shows[id].updatedAt || 0, 1); });
+      persistShows();
+      paintVaultHealth();
+      showToast(`Repaired ${Object.keys(fixed).length} shows (${before - Object.keys(fixed).length} unusable entries dropped) and re-synced them.`, 'success');
+    };
+
+    function paintVaultHealth() {
+      const el = $('vault-health'); if (!el) return;
+      const all = Object.values(state.shows);
+      const withEps = all.filter(s => (s.seasons || []).some(se => se.episodes?.length)).length;
+      const withCast = all.filter(s => (s.cast || []).length).length;
+      const cloud = state.firebaseConnected && state.fbReady ? 'cloud sync on' : 'cloud sync off';
+      el.textContent = `${all.length} shows on this device • ${withEps} with episode lists • ${withCast} with cast • ${cloud}`;
+    }
+
 
     function getPlaceholderPoster(title) {
       return `https://placehold.co/400x600/0d0e1c/00f5ff?text=${encodeURIComponent(title || 'TV Show')}`;
