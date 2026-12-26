@@ -178,7 +178,7 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
     <!-- HERO SEARCH & AI IMPORT BAR -->
-    <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-neoncyan/30 relative overflow-hidden">
+    <section id="tv-hero" class="glass-panel rounded-3xl p-5 sm:p-7 border border-neoncyan/30 relative overflow-hidden">
       <div class="absolute -top-24 -right-24 w-64 h-64 bg-neonmagenta/15 rounded-full blur-3xl pointer-events-none"></div>
       <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-neoncyan/15 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -1790,6 +1790,7 @@
             <div class="text-xs font-extrabold text-white">
               🎬 More Shows With <span class="text-neonpurple">${escapeHtml(actorName)}</span>
             </div>
+            <button type="button" onclick="openActorFilms(${jsArg(actorName)})" class="px-2.5 py-1 rounded-lg bg-neonmagenta/20 hover:bg-neonmagenta hover:text-white border border-neonmagenta/50 text-neonmagenta text-[11px] font-bold cursor-pointer">🎞 Movies with ${escapeHtml(actorName)} →</button>
             <button type="button" onclick="document.getElementById('artist-credits-drawer').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white cursor-pointer">
               Close ✕
             </button>
@@ -2407,6 +2408,7 @@
       });
       ['library', 'radar', 'stats', 'ai', 'movies'].forEach(v => $(`view-${v}`).classList.add('hidden'));
       $(`view-${view}`).classList.remove('hidden');
+      $('tv-hero')?.classList.toggle('hidden', view === 'movies'); // TV search bar is just noise on the Movies tab
 
       const hi = (id, ...cls) => { const b = $(id); if (!b) return; b.classList.remove('bg-cybercard/85'); b.classList.add(...cls); };
       if (view === 'library') {
@@ -3967,6 +3969,9 @@ function renderSyncStats() {
     state.movieSort = 'recent';
     let movieDiscover = { at: 0, trending: [], upcoming: [], error: '' };
     let movieSearchSeq = 0;
+    // a movie still needs an RT lookup only if we never asked OMDb (N/A means asked, no score published)
+    const needsRt = (m) => m.imdbId && !/\d/.test(m.rtTomatometer || '') && m.rtTomatometer !== 'N/A';
+    let rtRunning = null;
 
     async function tmdbGet(path, params = {}) {
       const qs = new URLSearchParams({ api_key: tmdbKey(), language: 'en-US', ...params }).toString();
@@ -4027,6 +4032,7 @@ function renderSyncStats() {
       fbPushMovies(list);
       updateNavBadges();
       if (state.activeView === 'movies') renderMoviesView();
+      if (typeof paintVaultBadges === 'function') paintVaultBadges();
       if (state.tvMode) tvRenderSoon();
       if (!$('movie-modal')?.classList.contains('hidden') && state.selectedMovieId) renderMovieModal(state.selectedMovieId);
     }
@@ -4105,31 +4111,127 @@ function renderSyncStats() {
       } catch (e) { showToast(e.message || 'Could not add that movie.', 'error'); }
     };
 
+    // one search/filmography result card (shared by title search and actor pages)
+    function movieResultCard(r) {
+      const yr = (r.release_date || '').slice(0, 4);
+      return `<div class="flex gap-3 p-3 rounded-2xl bg-obsidian/90 border border-white/10">
+        <img src="${r.poster_path ? TMDB_IMG + 'w154' + r.poster_path : getPlaceholderPoster(r.title)}" class="w-16 h-24 rounded-lg object-cover shrink-0" loading="lazy" />
+        <div class="min-w-0 flex-1"><div class="text-sm font-bold text-white leading-tight">${escapeHtml(r.title)} <span class="text-slate-400 font-normal">${yr}</span> <span data-vault-badge="${r.id}" data-title="${escapeHtml(r.title)}" data-year="${yr}"></span></div>
+          ${r.character ? `<div class="text-[11px] text-neonpurple font-semibold truncate">as ${escapeHtml(r.character)}</div>` : ''}
+          <p class="text-[11px] text-slate-400 line-clamp-2 mt-0.5">${escapeHtml(r.overview || '')}</p>
+          ${whereOnControls('s' + r.id)}
+          ${addButtons(r.id, 's' + r.id)}</div></div>`;
+    }
+    window.paintVaultBadges = function () {
+      document.querySelectorAll('[data-vault-badge]').forEach(el => {
+        const m = findExistingMovie(Number(el.dataset.vaultBadge), el.dataset.title, el.dataset.year);
+        el.innerHTML = m ? (movieCat(m) === 'none' ? '<span class="text-[10px] text-neonpurple font-bold">🔮 ON WATCHLIST</span>' : '<span class="text-[10px] text-neonlime font-bold">✓ IN VAULT</span>') : '';
+      });
+    };
+    const normName = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    function actorMatchesQuery(p, q) {
+      if ((p.known_for_department || 'Acting') !== 'Acting') return false;
+      const name = normName(p.name), toks = normName(q).split(' ').filter(t => t.length > 1);
+      return toks.length > 0 && toks.every(t => name.includes(t));
+    }
+    function actorCard(p) {
+      const known = (p.known_for || []).map(k => k.title || k.name).filter(Boolean).slice(0, 3).join(', ');
+      return `<button onclick="openActorFilms(${jsArg(p.name)}, ${p.id})" class="flex items-center gap-3 p-3 rounded-2xl bg-neonpurple/10 border border-neonpurple/40 hover:bg-neonpurple/20 text-left cursor-pointer w-full">
+        ${p.profile_path ? `<img src="${TMDB_IMG}w185${p.profile_path}" class="w-14 h-14 rounded-full object-cover shrink-0 border border-white/10" loading="lazy" />` : `<div class="w-14 h-14 rounded-full bg-white/10 shrink-0 flex items-center justify-center font-black text-slate-300">${escapeHtml(p.name.charAt(0))}</div>`}
+        <div class="min-w-0"><div class="text-sm font-extrabold text-white">🎭 ${escapeHtml(p.name)}</div><div class="text-[11px] text-slate-400 truncate">${known ? 'Known for ' + escapeHtml(known) : 'Actor'}</div><div class="text-[11px] text-neonpurple font-bold mt-0.5">See all their movies →</div></div></button>`;
+    }
+
     window.runMovieSearch = async function () {
       const q = ($('movie-search').value || '').trim();
       const box = $('movie-search-results');
       if (!q) { box.classList.add('hidden'); return; }
       const seq = ++movieSearchSeq;
       box.classList.remove('hidden');
-      box.innerHTML = `<div class="text-xs text-slate-400 p-3">Searching TMDB…</div>`;
+      box.innerHTML = `<div class="text-xs text-slate-400 p-3">Searching TMDB for movies and actors…</div>`;
       try {
         const yearMatch = /\b(19|20)\d{2}\b/.exec(q);
-        const data = await tmdbGet('/search/movie', { query: q.replace(/\b(19|20)\d{2}\b/, '').trim() || q, include_adult: 'false', ...(yearMatch ? { year: yearMatch[0] } : {}) });
+        const textQ = q.replace(/\b(19|20)\d{2}\b/, '').trim() || q;
+        const [data, ppl] = await Promise.all([
+          tmdbGet('/search/movie', { query: textQ, include_adult: 'false', ...(yearMatch ? { year: yearMatch[0] } : {}) }),
+          yearMatch ? Promise.resolve({ results: [] }) : tmdbGet('/search/person', { query: textQ, include_adult: 'false' }).catch(() => ({ results: [] }))
+        ]);
         if (seq !== movieSearchSeq) return;
         const rows = (data.results || []).slice(0, 8);
-        box.innerHTML = rows.length ? `<div class="flex items-center justify-between mb-2"><span class="text-xs text-slate-400">${rows.length} results. Pick who watched it:</span><button onclick="$('movie-search-results').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white cursor-pointer">Close ✕</button></div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${rows.map(r => {
-          const have = findExistingMovie(r.id, r.title, (r.release_date || '').slice(0, 4));
-          const { meName, wifeName } = state.settings;
-          return `<div class="flex gap-3 p-3 rounded-2xl bg-obsidian/90 border border-white/10">
-            <img src="${r.poster_path ? TMDB_IMG + 'w154' + r.poster_path : getPlaceholderPoster(r.title)}" class="w-16 h-24 rounded-lg object-cover shrink-0" loading="lazy" />
-            <div class="min-w-0 flex-1"><div class="text-sm font-bold text-white leading-tight">${escapeHtml(r.title)} <span class="text-slate-400 font-normal">${(r.release_date || '').slice(0, 4)}</span>${have ? ' <span class="text-[10px] text-neonlime font-bold">IN VAULT</span>' : ''}</div>
-              <p class="text-[11px] text-slate-400 line-clamp-2 mt-0.5">${escapeHtml(r.overview || '')}</p>
-              ${whereOnControls('s' + r.id)}
-              ${addButtons(r.id, 's' + r.id)}</div></div>`;
-        }).join('')}</div>` : `<div class="text-xs text-slate-400 p-3">No movies found for "${escapeHtml(q)}". Try fewer words, or add the year.</div>`;
+        const actors = (ppl.results || []).filter(p => actorMatchesQuery(p, textQ)).sort((a, b) => (b.popularity || 0) - (a.popularity || 0)).slice(0, 3);
+        const exact = actors.length && normName(actors[0].name) === normName(textQ);
+        const actorsHTML = actors.length ? `<div class="mb-3"><div class="text-xs text-slate-400 mb-2">🎭 Actors matching “${escapeHtml(textQ)}”. Tap one to browse their movies:</div><div class="grid grid-cols-1 md:grid-cols-3 gap-2">${actors.map(actorCard).join('')}</div></div>` : '';
+        const moviesHTML = rows.length ? `<div class="text-xs text-slate-400 mb-2">${rows.length} movie result${rows.length === 1 ? '' : 's'}. Pick who watched it:</div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${rows.map(movieResultCard).join('')}</div>` : (actors.length ? '' : `<div class="text-xs text-slate-400 p-3">No movies or actors found for "${escapeHtml(q)}". Try fewer words, or add the year.</div>`);
+        box.innerHTML = `<div class="flex items-center justify-end mb-1"><button onclick="$('movie-search-results').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white cursor-pointer">Close ✕</button></div>` + (exact ? actorsHTML + moviesHTML : moviesHTML ? (actors.length ? moviesHTML + '<div class="h-3"></div>' + actorsHTML : moviesHTML) : actorsHTML);
+        paintVaultBadges();
       } catch (e) { if (seq === movieSearchSeq) box.innerHTML = `<div class="text-xs text-neonmagenta p-3">${escapeHtml(e.message || 'Search failed.')}</div>`; }
     };
+
+    // ---- actor filmography: search by actor, or click an actor anywhere ----
+    let actorView = null;
+    async function resolveTmdbPerson(name) {
+      const key = 'tpname:' + normName(name);
+      let pid = await idbGet(key);
+      if (pid) return pid;
+      const j = await tmdbGet('/search/person', { query: name, include_adult: 'false' });
+      const acts = (j.results || []).filter(p => (p.known_for_department || 'Acting') === 'Acting');
+      const hit = acts.find(p => normName(p.name) === normName(name)) || acts[0];
+      pid = hit?.id || 0; if (pid) await idbSet(key, pid); return pid;
+    }
+    async function actorCredits(pid) {
+      const key = 'pcred:' + pid;
+      const c = await idbGet(key);
+      if (c && Date.now() - c.at < 7 * DAY_MS) return c.v;
+      const j = await tmdbGet('/person/' + pid, { append_to_response: 'movie_credits' });
+      const seen = new Set();
+      const items = (j.movie_credits?.cast || []).filter(r => r.title && r.release_date && !seen.has(r.id) && seen.add(r.id)).map(r => ({
+        id: r.id, title: r.title, release_date: r.release_date, poster_path: r.poster_path || '', overview: r.overview || '', character: r.character || '',
+        popularity: r.popularity || 0, votes: r.vote_count || 0, avg: r.vote_average || 0, genres: r.genre_ids || [],
+        minor: /\b(self|himself|herself|themselves|uncredited|archive|cameo)\b/i.test(r.character || '') || (r.genre_ids || []).includes(99) || (r.vote_count || 0) < 25
+      }));
+      const v = { name: j.name, photo: j.profile_path ? TMDB_IMG + 'w185' + j.profile_path : '', items };
+      await idbSet(key, { at: Date.now(), v }); return v;
+    }
+    window.openActorFilms = async function (name, pid) {
+      try { if (typeof closeShowDetailModal === 'function') closeShowDetailModal(); closeMovieModal(); } catch (e) {}
+      if (state.activeView !== 'movies') switchMainView('movies');
+      const box = $('movie-search-results');
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="text-xs text-neonpurple font-bold p-3">⏳ Loading movies with ${escapeHtml(name)}…</div>`;
+      box.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      const seq = ++movieSearchSeq;
+      try {
+        if (!pid) pid = await resolveTmdbPerson(name);
+        if (!pid) { box.innerHTML = `<div class="text-xs text-slate-300 p-3">Couldn't find ${escapeHtml(name)} on TMDB. <button onclick="$('movie-search-results').classList.add('hidden')" class="text-slate-400 underline cursor-pointer">Close</button></div>`; return; }
+        const v = await actorCredits(pid);
+        if (seq !== movieSearchSeq) return;
+        actorView = { pid, name: v.name || name, photo: v.photo, items: v.items, sort: 'popular', show: 'all', cameos: false, limit: 12 };
+        renderActorFilms();
+      } catch (e) { if (seq === movieSearchSeq) box.innerHTML = `<div class="text-xs text-neonmagenta p-3">${escapeHtml(e.message || 'Could not load that actor.')}</div>`; }
+    };
+    window.actorFilmsSet = function (k, val) { if (!actorView) return; actorView[k] = val; if (k !== 'limit') actorView.limit = 12; renderActorFilms(); };
+    function renderActorFilms() {
+      const A = actorView; if (!A) return;
+      const box = $('movie-search-results');
+      let list = A.items.filter(r => A.cameos || !r.minor);
+      const inVault = r => !!findExistingMovie(r.id, r.title, r.release_date.slice(0, 4));
+      const nVault = list.filter(inVault).length;
+      if (A.show === 'new') list = list.filter(r => !inVault(r)); else if (A.show === 'vault') list = list.filter(inVault);
+      const today = new Date().toISOString().slice(0, 10);
+      list = list.filter(r => r.release_date <= today || A.sort === 'newest');
+      const sorters = { popular: (a, b) => b.popularity - a.popularity, newest: (a, b) => b.release_date.localeCompare(a.release_date), rated: (a, b) => (b.votes >= 300 ? b.avg : 0) - (a.votes >= 300 ? a.avg : 0) || b.popularity - a.popularity };
+      list.sort(sorters[A.sort]);
+      const chip = (k, v, label) => `<button onclick="actorFilmsSet('${k}','${v}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${A[k] === v ? 'border-neonpurple bg-neonpurple/25 text-white' : 'border-white/10 text-slate-400 hover:text-white'}">${label}</button>`;
+      const back = ($('movie-search').value || '').trim() ? `<button onclick="runMovieSearch()" class="text-xs text-neoncyan hover:text-white cursor-pointer">← Back to search results</button>` : '<span></span>';
+      box.innerHTML = `<div class="flex items-center justify-between mb-3">${back}<button onclick="$('movie-search-results').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white cursor-pointer">Close ✕</button></div>
+        <div class="flex items-center gap-3 mb-3">
+          ${A.photo ? `<img src="${A.photo}" class="w-14 h-14 rounded-full object-cover border border-white/10" />` : ''}
+          <div class="min-w-0"><div class="text-lg font-display font-black text-white">🎭 ${escapeHtml(A.name)}</div><div class="text-xs text-slate-400">${list.length} movie${list.length === 1 ? '' : 's'} shown${nVault ? ` • ${nVault} already in your vault` : ''}</div></div>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-3">${chip('sort', 'popular', '🔥 Popular')}${chip('sort', 'newest', '🆕 Newest')}${chip('sort', 'rated', '⭐ Top rated')}<span class="w-px bg-white/10 mx-1"></span>${chip('show', 'all', 'All')}${chip('show', 'new', 'Not in vault yet')}${chip('show', 'vault', 'In vault')}<span class="w-px bg-white/10 mx-1"></span><button onclick="actorFilmsSet('cameos', ${!A.cameos})" class="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${A.cameos ? 'border-neonyellow bg-neonyellow/20 text-white' : 'border-white/10 text-slate-400 hover:text-white'}">${A.cameos ? '✓ ' : ''}Include cameos &amp; documentaries</button></div>
+        ${list.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${list.slice(0, A.limit).map(movieResultCard).join('')}</div>` : '<div class="text-xs text-slate-400 p-3">Nothing here with these filters.</div>'}
+        ${list.length > A.limit ? `<div class="text-center mt-3"><button onclick="actorFilmsSet('limit', ${A.limit + 12})" class="px-4 py-2 rounded-xl border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer">Show ${Math.min(12, list.length - A.limit)} more (${list.length - A.limit} left)</button></div>` : ''}`;
+      paintVaultBadges();
+    }
 
     // ---- enrich the movies you already have -----------------------------
     window.enrichMyMovies = async function () {
@@ -4209,8 +4311,8 @@ function renderSyncStats() {
 
       const legacy = all.filter(m => !m.tmdbId).length;
       const banner = $('movie-enrich-banner');
-      const noRt = all.filter(m => m.imdbId && !/\d/.test(m.rtTomatometer || '')).length;
-      const rtBtn = omdbKey() ? (noRt ? `<button onclick="fetchMissingRt()" class="px-3 py-1.5 rounded-lg bg-neonyellow/20 border border-neonyellow/50 text-neonyellow text-xs font-bold cursor-pointer">🍅 Get Rotten Tomatoes for ${noRt}</button>` : '') : `<span class="text-xs text-slate-300">🍅 Add a free OMDb key in Setup to show Rotten Tomatoes scores.</span>`;
+      const noRt = all.filter(needsRt).length;
+      const rtBtn = omdbKey() ? (rtRunning ? `<span class="px-3 py-1.5 rounded-lg bg-neonyellow/10 border border-neonyellow/40 text-neonyellow text-xs font-bold">🍅 Fetching Rotten Tomatoes… ${rtRunning.done}/${rtRunning.total}</span>` : noRt ? `<button onclick="fetchMissingRt()" class="px-3 py-1.5 rounded-lg bg-neonyellow/20 border border-neonyellow/50 text-neonyellow text-xs font-bold cursor-pointer">🍅 Get Rotten Tomatoes for ${noRt}</button>` : '') : `<span class="text-xs text-slate-300">🍅 Add a free OMDb key in Setup to show Rotten Tomatoes scores.</span>`;
       banner.classList.toggle('hidden', !legacy && !rtBtn);
       banner.innerHTML = rtBtn + (legacy ? `<span class="text-xs text-slate-200">🎞 <b>${legacy}</b> of your movies have no poster, cast or streaming info yet.</span><button onclick="enrichMyMovies()" class="px-3 py-1.5 rounded-lg bg-neonyellow/20 border border-neonyellow/50 text-neonyellow text-xs font-bold cursor-pointer">✨ Fix them with TMDB</button>` : '');
 
@@ -4290,7 +4392,7 @@ function renderSyncStats() {
             <button onclick="setMovieWhere(${jsArg(id)},'theater')" class="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${m.watchedWhere === 'theater' ? 'border-neonyellow bg-neonyellow/20 text-neonyellow' : 'border-white/15 text-slate-400 hover:text-white'}">🎟 In theater</button>
             ${m.watchedWhere !== 'theater' ? `<select onchange="setMovieOn(${jsArg(id)},this.value)" class="px-2 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white"><option value="">Which channel?</option>${[...new Set([...(m.providers || []), ...CHANNEL_CHOICES, m.watchedOn].filter(Boolean))].map(o => `<option ${o === m.watchedOn ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select>` : ''}</div>
           <div class="flex flex-wrap items-center gap-4"><label class="flex items-center gap-2 text-xs text-slate-300">${escapeHtml(meName)} ${sel('me')}</label><label class="flex items-center gap-2 text-xs text-slate-300">${escapeHtml(wifeName)} ${sel('wife')}</label></div>
-          ${m.cast?.length ? `<div><div class="text-xs font-bold text-white mb-2">Cast</div><div class="flex gap-3 overflow-x-auto pb-2">${m.cast.slice(0, 10).map(c => `<div class="w-16 shrink-0 text-center">${c.image ? `<img src="${escapeHtml(c.image)}" class="w-14 h-14 rounded-full object-cover mx-auto border border-white/10" loading="lazy" />` : `<div class="w-14 h-14 rounded-full bg-white/10 mx-auto flex items-center justify-center font-black text-slate-300">${escapeHtml(c.name.charAt(0))}</div>`}<div class="text-[10px] text-white font-bold mt-1 leading-tight">${escapeHtml(c.name)}</div><div class="text-[9px] text-slate-500 leading-tight line-clamp-2">${escapeHtml(c.character || '')}</div></div>`).join('')}</div></div>` : ''}
+          ${m.cast?.length ? `<div><div class="text-xs font-bold text-white mb-2">Cast</div><div class="flex gap-3 overflow-x-auto pb-2">${m.cast.slice(0, 10).map(c => `<div class="w-16 shrink-0 text-center cursor-pointer hover:opacity-80" title="See more movies with ${escapeHtml(c.name)}" onclick="openActorFilms(${jsArg(c.name)}, ${c.tmdbPersonId || 'null'})">${c.image ? `<img src="${escapeHtml(c.image)}" class="w-14 h-14 rounded-full object-cover mx-auto border border-white/10" loading="lazy" />` : `<div class="w-14 h-14 rounded-full bg-white/10 mx-auto flex items-center justify-center font-black text-slate-300">${escapeHtml(c.name.charAt(0))}</div>`}<div class="text-[10px] text-white font-bold mt-1 leading-tight">${escapeHtml(c.name)}</div><div class="text-[9px] text-slate-500 leading-tight line-clamp-2">${escapeHtml(c.character || '')}</div></div>`).join('')}</div></div>` : ''}
           <div class="flex flex-wrap gap-2 pt-2 border-t border-white/10">
             ${m.tmdbId ? `<button onclick="refreshMovieFromTmdb(${jsArg(id)})" class="px-3 py-2 rounded-xl border border-white/15 text-slate-300 text-xs font-bold hover:bg-white/10 cursor-pointer">🔄 Refresh info</button><a href="https://www.themoviedb.org/movie/${m.tmdbId}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl border border-white/15 text-neoncyan text-xs font-bold hover:bg-white/10">TMDB page ↗</a>` : ''}
             <button onclick="removeMovie(${jsArg(id)})" class="ml-auto px-3 py-2 rounded-xl border border-neonmagenta/40 text-neonmagenta text-xs font-bold hover:bg-neonmagenta/15 cursor-pointer">🗑 Remove</button>
@@ -4334,8 +4436,8 @@ function renderSyncStats() {
       const res = await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(omdbKey())}&i=${encodeURIComponent(imdbId)}`);
       const j = await res.json();
       if (j.Response === 'False') {
-        if (!omdbWarned && /limit|invalid/i.test(j.Error || '')) { omdbWarned = true; showToast('OMDb says: ' + j.Error, 'error'); }
-        return null;
+        if (/limit|invalid|key/i.test(j.Error || '')) { if (!omdbWarned) { omdbWarned = true; showToast('OMDb says: ' + j.Error, 'error'); } return null; }
+        const none = { rt: '', imdb: '', meta: '' }; await idbSet('omdb:' + imdbId, { at: Date.now(), v: none }); return none; // not found: don't ask again
       }
       const rt = (j.Ratings || []).find(r => r.Source === 'Rotten Tomatoes')?.Value || '';
       const v = { rt, imdb: j.imdbRating && j.imdbRating !== 'N/A' ? j.imdbRating : '', meta: j.Metascore || '' };
@@ -4343,12 +4445,27 @@ function renderSyncStats() {
       return v;
     }
     window.fetchMissingRt = async function () {
-      const todo = Object.values(state.movies).filter(m => m.imdbId && !/\d/.test(m.rtTomatometer || ''));
-      if (!todo.length) { showToast('Every movie with an IMDb id already has a score.', 'info'); return; }
+      if (rtRunning) return;
+      const todo = Object.values(state.movies).filter(needsRt);
+      if (!todo.length) { showToast('Every movie already has a Rotten Tomatoes lookup.', 'info'); return; }
+      rtRunning = { done: 0, total: todo.length };
       showToast(`Fetching Rotten Tomatoes scores for ${todo.length} movies…`, 'info');
-      let n = 0;
-      for (const m of todo) { try { const o = await omdbLookup(m.imdbId); if (o) { m.rtTomatometer = o.rt || 'N/A'; m.imdbRating = o.imdb; m.updatedAt = Date.now(); n++; } } catch (e) {} await sleep(150); }
-      persistMovies(); showToast(`Updated ${n} scores.`, 'success');
+      let got = 0, none = 0, stopped = false;
+      try {
+        for (const m of todo) {
+          try {
+            const o = await omdbLookup(m.imdbId);
+            if (o === null) { stopped = true; break; } // limit hit / bad key / network: try again later
+            m.rtTomatometer = o.rt || 'N/A'; if (o.imdb) m.imdbRating = o.imdb; m.updatedAt = Date.now();
+            if (o.rt) got++; else none++;
+          } catch (e) { stopped = true; break; }
+          rtRunning.done++;
+          if (rtRunning.done % 5 === 0 && state.activeView === 'movies') renderMoviesView();
+          await sleep(150);
+        }
+      } finally { rtRunning = null; }
+      persistMovies();
+      showToast(`Got ${got} Rotten Tomatoes score${got === 1 ? '' : 's'}${none ? `; ${none} have no score published` : ''}${stopped ? '. Stopped early (OMDb limit or no connection), tap again later.' : '.'}`, stopped ? 'info' : 'success');
     };
 
     // ---- movie picks built from your TV taste ---------------------------
