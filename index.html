@@ -254,6 +254,9 @@
           <button data-filter="watchlist" onclick="switchMainView('library', 'watchlist')" id="nav-watchlist" class="vault-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-slate-100 hover:bg-white/10 cursor-pointer">
             <span>🔮 Watchlist</span><span id="badge-watchlist" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">0</span>
           </button>
+          <button data-filter="split" onclick="switchMainView('library', 'split')" id="nav-split" class="vault-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-slate-100 hover:bg-white/10 cursor-pointer">
+            <span>🔀 Out of sync</span><span id="badge-split" class="px-2 py-0.5 rounded-full bg-neonyellow/20 text-neonyellow text-[11px]">0</span>
+          </button>
         </div>
       </div>
       <button onclick="switchMainView('movies')" id="nav-movies" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-neonmagenta/40 text-neonmagenta flex items-center gap-2 cursor-pointer">
@@ -469,6 +472,12 @@
             <p class="text-xs text-slate-400 mb-3">One count per show</p>
             <div class="relative h-64"><canvas id="chart-networks-shows"></canvas></div>
           </div>
+        </div>
+
+        <div id="stats-sync-card" class="bg-obsidian/80 rounded-2xl p-5 border border-neonyellow/30">
+          <h3 class="text-sm font-bold text-neonyellow">🔀 Out of sync: on different episodes</h3>
+          <p class="text-xs text-slate-400 mb-3">Shows where one of you is further along, or finished while the other is still watching.</p>
+          <div id="stats-sync-list" class="space-y-2"></div>
         </div>
 
         <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
@@ -1310,6 +1319,7 @@
         if (state.libraryFilter === 'me' && !s.watchedBy?.me) return false;
         if (state.libraryFilter === 'wife' && !s.watchedBy?.wife) return false;
         if (state.libraryFilter === 'watchlist' && s.status !== 'watchlist') return false;
+        if (state.libraryFilter === 'split' && !(s.status !== 'watchlist' && personProgress(s).split)) return false;
         if (networkFilter !== 'all' && s.network !== networkFilter) return false;
 
         if (searchStr) {
@@ -1434,15 +1444,7 @@
                 </div>
               </div>
 
-              <div class="space-y-1.5 pt-0.5">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="text-slate-400 font-medium">${show.seasons?.length || 0} Seasons • ${prog.watched}/${prog.total} Eps</span>
-                  <span class="font-display font-bold text-neoncyan">${prog.percent}%</span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-obsidian overflow-hidden border border-white/5">
-                  <div class="h-full rounded-full bg-gradient-to-r from-neoncyan via-neonpurple to-neonmagenta transition-all duration-500" style="width: ${prog.percent}%"></div>
-                </div>
-              </div>
+              ${personBarsHTML(show, prog)}
             </div>
           </div>
 
@@ -1677,6 +1679,8 @@
           </div>
         </div>
 
+        ${personPanelHTML(show)}
+
         <div class="p-6 sm:p-7 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1870,12 +1874,7 @@
         }
       }
 
-      const prog = getShowProgress(show);
-      if (prog.total > 0 && prog.watched === prog.total) {
-        show.status = 'completed';
-      } else if (show.status === 'completed' && prog.watched < prog.total) {
-        show.status = 'watching';
-      }
+      syncShowStatus(show);
 
       show.updatedAt = Date.now();
       persistShows(showId);
@@ -1896,12 +1895,7 @@
         });
       }
 
-      const prog = getShowProgress(show);
-      if (prog.total > 0 && prog.watched === prog.total) {
-        show.status = 'completed';
-      } else if (show.status === 'completed' && prog.watched < prog.total) {
-        show.status = 'watching';
-      }
+      syncShowStatus(show);
 
       show.updatedAt = Date.now();
       persistShows(showId);
@@ -2388,7 +2382,7 @@
     // =====================================================================
     function filterLabels() {
       const { meName, wifeName } = state.settings;
-      return { all: '📺 All Vault', together: '💑 Watched Together', me: `👤 ${meName}`, wife: `💖 ${wifeName}`, watchlist: '🔮 Watchlist' };
+      return { all: '📺 All Vault', together: '💑 Watched Together', me: `👤 ${meName}`, wife: `💖 ${wifeName}`, watchlist: '🔮 Watchlist', split: '🔀 Out of sync' };
     }
 
     window.toggleVaultMenu = function (force) {
@@ -2420,6 +2414,7 @@
         if (f === 'together') hi('vault-menu-btn', 'bg-neonlime/20', 'text-neonlime', 'glow-lime');
         else if (f === 'wife') hi('vault-menu-btn', 'bg-neonmagenta/20', 'text-neonmagenta', 'glow-magenta');
         else if (f === 'watchlist') hi('vault-menu-btn', 'bg-neonpurple/25', 'text-white', 'glow-purple');
+        else if (f === 'split') hi('vault-menu-btn', 'bg-neonyellow/20', 'text-neonyellow', 'glow-yellow');
         else hi('vault-menu-btn', 'bg-neoncyan/20', 'text-neoncyan', 'glow-cyan');
         renderLibraryGrid();
       } else if (view === 'movies') {
@@ -2452,6 +2447,7 @@
       set('badge-me', all.filter(s => s.watchedBy?.me).length);
       set('badge-wife', all.filter(s => s.watchedBy?.wife).length);
       set('badge-watchlist', all.filter(s => s.status === 'watchlist').length);
+      set('badge-split', typeof splitShows === 'function' ? splitShows().length : 0);
       set('vault-menu-count', all.length);
       set('badge-movies', Object.keys(state.movies || {}).length);
 
@@ -3287,10 +3283,190 @@
           block('⏱ Most hours invested', 'text-neonyellow', A.topHours, x => fmtHrs(x.prog.watchedMinutes));
       }
       renderChannelStats();
+      renderSyncStats();
       const badge = $('couple-sync-badge');
       if (badge) badge.textContent = `Overlap: ${A.overlapPct}% (${A.bothShows}/${A.entries.length})`;
       lucide.createIcons();
     }
+
+/* ===================== Per-person progress (Rashid vs Farah) ===================== */
+function personProgress(show) {
+  const today = new Date().toISOString().slice(0, 10);
+  const eps = [];
+  (show.seasons || []).forEach((se, si) => (se.episodes || []).forEach((e, ei) => {
+    eps.push({ s: Number(se.seasonNumber ?? si + 1), e: Number(e.number ?? ei + 1), name: e.name || '', w: e.watchedBy || {}, aired: !e.airdate || e.airdate <= today, si, ei });
+  }));
+  const total = eps.length;
+  const aired = eps.filter(x => x.aired).length;
+  const out = { total, aired, any: false, split: false, leader: null, gap: 0 };
+  ['me', 'wife'].forEach(p => {
+    let w = 0, last = null, lastIdx = -1, wAired = 0;
+    eps.forEach((x, i) => { if (x.w[p] || x.w.together) { w++; if (x.aired) wAired++; last = x; lastIdx = i; } });
+    const flagged = !!(show.watchedBy && (show.watchedBy[p] || show.watchedBy.together));
+    const finished = total > 0 && w === total;
+    const done = aired > 0 && wAired >= aired;
+    const nx = eps.find((x, i) => i > lastIdx && x.aired) || null;
+    const state = done ? 'done' : w > 0 ? 'partial' : flagged ? 'seen' : 'none';
+    const label = last ? `S${last.s}E${last.e}` : '';
+    out[p] = {
+      watched: w, total, percent: total ? Math.round(w / total * 100) : 0, last, label, finished, done, state,
+      next: nx, nextLabel: nx ? `S${nx.s}E${nx.e}` : '',
+      text: state === 'done' ? (finished ? 'Finished ✓' : 'Caught up ✓') : state === 'partial' ? label : state === 'seen' ? 'Seen it' : 'Not started'
+    };
+  });
+  const a = out.me, b = out.wife;
+  out.any = a.watched > 0 || b.watched > 0;
+  const started = x => x.state !== 'none';
+  if (started(a) && started(b) && (a.watched > 0 || b.watched > 0)) {
+    const same = (a.state === b.state) && (a.state === 'done' || a.state === 'seen' || a.watched === b.watched);
+    const doneSeen = (a.state === 'done' && b.state === 'seen') || (a.state === 'seen' && b.state === 'done');
+    out.split = !(same || doneSeen);
+    if (out.split) {
+      const wa = a.state === 'seen' ? total : a.watched, wb = b.state === 'seen' ? total : b.watched;
+      out.gap = Math.abs(wa - wb);
+      out.leader = wa > wb ? 'me' : wb > wa ? 'wife' : null;
+    }
+  }
+  return out;
+}
+
+function syncShowStatus(show) {
+  const pp = personProgress(show);
+  const tracking = ['me', 'wife'].filter(p => pp[p].watched > 0);
+  const allFinished = pp.total > 0 && tracking.length > 0 && tracking.every(p => pp[p].finished);
+  if (allFinished) show.status = 'completed';
+  else if (show.status === 'completed') show.status = 'watching';
+}
+
+function splitSummaryText(show) {
+  const pp = personProgress(show);
+  const { meName, wifeName } = state.settings;
+  const nm = p => p === 'me' ? meName : wifeName;
+  if (!pp.any) return '';
+  if (pp.split) {
+    if (pp.me.state === 'done' || pp.wife.state === 'done') {
+      const dn = pp.me.state === 'done' ? 'me' : 'wife', ot = dn === 'me' ? 'wife' : 'me';
+      return `${nm(dn)} ${pp.me.finished || pp.wife.finished ? 'finished' : 'is caught up'} • ${nm(ot)} at ${pp[ot].text}`;
+    }
+    return `${nm('me')} ${pp.me.text} • ${nm('wife')} ${pp.wife.text}`;
+  }
+  if (pp.me.state === 'partial' && pp.wife.state === 'partial') return `Both at ${pp.me.label}`;
+  if (pp.me.state === 'done' && pp.wife.state === 'done') return 'Both finished ✓';
+  if (pp.me.watched > 0 && pp.wife.state === 'none') return `${nm('me')} at ${pp.me.text} • ${nm('wife')} not started`;
+  if (pp.wife.watched > 0 && pp.me.state === 'none') return `${nm('wife')} at ${pp.wife.text} • ${nm('me')} not started`;
+  return '';
+}
+
+function personBarsHTML(show, prog) {
+  const pp = personProgress(show);
+  const { meName, wifeName } = state.settings;
+  const bar = (p, color, icon, name) => `
+    <div>
+      <div class="flex items-center justify-between text-[11px] mb-0.5">
+        <span class="font-bold ${color} truncate">${icon} ${escapeHtml(name)}</span>
+        <span class="font-display font-bold text-white">${escapeHtml(pp[p].text)}${pp[p].state === 'partial' ? ` <span class="text-slate-400 font-medium">${pp[p].watched}/${pp.total}</span>` : ''}</span>
+      </div>
+      <div class="w-full h-1.5 rounded-full bg-obsidian overflow-hidden border border-white/5"><div class="h-full rounded-full ${p === 'me' ? 'bg-neoncyan' : 'bg-neonmagenta'}" style="width:${pp[p].state === 'seen' ? 100 : pp[p].percent}%"></div></div>
+    </div>`;
+  if (pp.split) {
+    return `
+      <div class="space-y-1.5 pt-0.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400 font-medium">${show.seasons?.length || 0} Seasons • ${pp.total} Eps</span>
+          <span class="px-2 py-0.5 rounded-md bg-neonyellow/15 border border-neonyellow/50 text-neonyellow text-[10px] font-black">🔀 OUT OF SYNC${pp.gap && pp.leader ? ` • ${pp.gap} ep${pp.gap === 1 ? '' : 's'}` : ''}</span>
+        </div>
+        ${bar('me', 'text-neoncyan', '👤', meName)}
+        ${bar('wife', 'text-neonmagenta', '💖', wifeName)}
+      </div>`;
+  }
+  const line = splitSummaryText(show);
+  return `
+      <div class="space-y-1.5 pt-0.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400 font-medium">${show.seasons?.length || 0} Seasons • ${prog.watched}/${prog.total} Eps</span>
+          <span class="font-display font-bold text-neoncyan">${prog.percent}%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-obsidian overflow-hidden border border-white/5">
+          <div class="h-full rounded-full bg-gradient-to-r from-neoncyan via-neonpurple to-neonmagenta transition-all duration-500" style="width: ${prog.percent}%"></div>
+        </div>
+        ${line ? `<div class="text-[11px] text-slate-400 font-medium truncate">${escapeHtml(line)}</div>` : ''}
+      </div>`;
+}
+
+function personPanelHTML(show) {
+  const pp = personProgress(show);
+  if (!pp.total) return '';
+  const { meName, wifeName } = state.settings;
+  const card = (p, color, border, icon, name) => {
+    const x = pp[p];
+    const big = x.state === 'partial' ? x.label : x.text;
+    return `
+      <div class="rounded-2xl bg-obsidian/85 border ${border} p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-sm font-display font-bold ${color} truncate">${icon} ${escapeHtml(name)}</span>
+          <span class="text-lg font-display font-black ${x.state === 'done' ? 'text-neonlime' : 'text-white'}">${escapeHtml(big)}</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-black/40 overflow-hidden"><div class="h-full rounded-full ${p === 'me' ? 'bg-neoncyan' : 'bg-neonmagenta'}" style="width:${x.state === 'seen' ? 100 : x.percent}%"></div></div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400">
+          <span>${x.state === 'seen' ? 'Marked as seen (no episode detail)' : `${x.watched}/${pp.total} episodes`}</span>
+          <span>${x.next && x.state !== 'done' ? `Next: <strong class="text-white">${x.nextLabel}</strong>${x.next.name ? ' • ' + escapeHtml(x.next.name) : ''}` : ''}</span>
+        </div>
+        ${x.state === 'done' ? '' : `<button onclick="markPersonFinished(${jsArg(show.id)}, '${p}')" class="w-full py-1.5 rounded-xl text-[11px] font-bold border border-white/15 bg-white/5 hover:bg-neonlime/20 hover:text-neonlime hover:border-neonlime transition cursor-pointer">✓ ${escapeHtml(name)} has finished all aired episodes</button>`}
+      </div>`;
+  };
+  const headline = pp.split
+    ? (pp.leader ? `🔀 ${escapeHtml(pp.leader === 'me' ? meName : wifeName)} is ${pp.gap} episode${pp.gap === 1 ? '' : 's'} ahead` : '🔀 You are on different episodes')
+    : (pp.any ? '✅ You two are in sync' : '');
+  return `
+    <div class="px-6 sm:px-7 pt-5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-display font-bold text-white">Progress by person</h3>
+        <span class="text-xs font-bold ${pp.split ? 'text-neonyellow' : 'text-neonlime'}">${headline}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        ${card('me', 'text-neoncyan', 'border-neoncyan/35', '👤', meName)}
+        ${card('wife', 'text-neonmagenta', 'border-neonmagenta/35', '💖', wifeName)}
+      </div>
+      <p class="text-[11px] text-slate-500">Tip: set “Checking episodes as” (top of the page) to ${escapeHtml(meName)} or ${escapeHtml(wifeName)}, then tap an episode to move only that person forward.</p>
+    </div>`;
+}
+
+window.markPersonFinished = function (showId, person) {
+  const show = state.shows[showId];
+  if (!show) return;
+  const today = new Date().toISOString().slice(0, 10);
+  applyWatchedFlagToShow(show, person);
+  (show.seasons || []).forEach(se => (se.episodes || []).forEach(ep => {
+    if (!ep.airdate || ep.airdate <= today) applyWatchedFlagToEpisode(ep, person);
+  }));
+  if (show.status === 'watchlist') show.status = 'watching';
+  syncShowStatus(show);
+  show.updatedAt = Date.now();
+  persistShows(showId);
+  const nm = person === 'me' ? state.settings.meName : state.settings.wifeName;
+  if (typeof showToast === 'function') showToast(`${nm} marked as caught up on ${show.title}`, 'success');
+  if (typeof renderShowDetailModal === 'function' && document.getElementById('show-detail-body') && !document.getElementById('show-detail-modal')?.classList.contains('hidden')) renderShowDetailModal(showId);
+};
+
+function splitShows() {
+  return Object.values(state.shows).filter(s => s.status !== 'watchlist' && personProgress(s).split);
+}
+
+function renderSyncStats() {
+  const el = document.getElementById('stats-sync-list');
+  if (!el) return;
+  const card = document.getElementById('stats-sync-card');
+  const list = splitShows().sort((a, b) => personProgress(b).gap - personProgress(a).gap);
+  if (card) card.classList.toggle('hidden', state.statsContent === 'movies');
+  if (!list.length) { el.innerHTML = '<p class="text-xs text-slate-400">You two are fully in sync. Nothing to catch up on. 🎉</p>'; return; }
+  el.innerHTML = list.slice(0, 12).map(s => {
+    const pp = personProgress(s);
+    return `<button onclick="openShowDetailModal(${jsArg(s.id)})" class="w-full text-left px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-between gap-3 cursor-pointer">
+      <span class="text-sm font-bold text-white truncate">${escapeHtml(s.title)}</span>
+      <span class="text-xs text-slate-300 shrink-0">${escapeHtml(splitSummaryText(s))}${pp.gap ? ` <span class="text-neonyellow font-bold">(${pp.gap} ep)</span>` : ''}</span>
+    </button>`;
+  }).join('') + (list.length > 12 ? `<p class="text-[11px] text-slate-500 pt-1">+ ${list.length - 12} more in Vault ▾ → Out of sync</p>` : '');
+}
 
     // =====================================================================
     // TASTE DNA, CHEMISTRY, RECOMMENDATIONS
@@ -4370,7 +4546,7 @@
     // Arrow keys / D-pad move focus, Enter selects, Back/Esc goes back. Touch works too.
     // Everything reads and writes the same vault, so edits sync like anywhere else.
     // =====================================================================
-    const TV_TABS = [['home', '🏠 Home'], ['shows', '📺 TV Shows'], ['movies', '🎬 Movies'], ['radar', '📡 Radar'], ['stats', '📊 Stats'], ['taste', '🧠 Taste & Picks'], ['search', '🔎 Search & Add']];
+    const TV_TABS = [['home', 'Home'], ['shows', 'TV Shows'], ['movies', 'Movies'], ['radar', 'Radar'], ['stats', 'Stats'], ['taste', 'Taste & Picks'], ['search', 'Search']];
     const tv = { open: false, built: false, tab: 'home', showFilter: 'all', movieFilter: 'all', radarScope: 'followed', statsContent: 'all', statsScope: 'all', tasteContent: 'all',
       detail: null, sheet: null, returnKey: null, search: { kind: 'tv', q: '', results: [], busy: false, msg: '' }, poll: null, renderTimer: null };
 
@@ -4381,15 +4557,33 @@
       body.tv-on #toast-container{z-index:900!important;font-size:1.25em;max-width:34em}
       #tv-root *{box-sizing:border-box}
       #tv-root button,#tv-root input{font-family:inherit}
-      .tv-top{display:flex;align-items:center;gap:1em;padding:.8em 1.6em;background:rgba(5,5,12,.85);border-bottom:1px solid rgba(255,255,255,.08);flex:0 0 auto}
-      .tv-logo{font-weight:900;font-size:1.25em;letter-spacing:.02em;background:linear-gradient(90deg,#00f5ff,#ff007f);-webkit-background-clip:text;background-clip:text;color:transparent;margin-right:.4em;white-space:nowrap}
-      .tv-tabs{display:flex;gap:.3em;flex:1;overflow-x:auto;scrollbar-width:none;padding:.3em}
+      .tv-top{display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:"l t r";align-items:center;gap:1em;padding:calc(env(safe-area-inset-top,0px) + .9em) calc(env(safe-area-inset-right,0px) + 1.6em) .8em calc(env(safe-area-inset-left,0px) + 1.6em);background:linear-gradient(180deg,rgba(5,5,12,.94),rgba(5,5,12,.62));-webkit-backdrop-filter:blur(1.6em);backdrop-filter:blur(1.6em);flex:0 0 auto;position:relative;z-index:6}
+      @media (display-mode:standalone){.tv-top{padding-top:calc(env(safe-area-inset-top,0px) + 1.5em);padding-left:calc(env(safe-area-inset-left,0px) + 4.8em)}}
+      @media (max-width:1100px){.tv-top{grid-template-columns:1fr auto;grid-template-areas:"l r" "t t";row-gap:.7em}}
+      .tv-left{grid-area:l;display:flex;align-items:center;gap:.8em;min-width:0}
+      .tv-right{grid-area:r;display:flex;align-items:center;gap:.7em;justify-content:flex-end;min-width:0}
+      .tv-logo{font-weight:900;font-size:1.3em;letter-spacing:-.01em;background:linear-gradient(90deg,#00f5ff,#ff007f);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+      .tv-tabs{grid-area:t;justify-self:center;display:flex;gap:.15em;padding:.3em;max-width:100%;overflow-x:auto;scrollbar-width:none;border-radius:3em;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
       .tv-tabs::-webkit-scrollbar{display:none}
       .tvf{outline:none;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,background .16s ease,color .16s ease;-webkit-tap-highlight-color:transparent}
       .tvf:focus{transform:scale(1.06);position:relative;z-index:3}
-      .tv-tab{background:transparent;border:0;color:#9ca3af;font-weight:700;font-size:.9em;padding:.5em .9em;border-radius:2em;white-space:nowrap}
-      .tv-tab.act{color:#fff;background:rgba(255,255,255,.14)}
-      .tv-tab:focus{background:#fff;color:#000}
+      .tv-tab{background:transparent;border:0;color:rgba(255,255,255,.62);font-weight:600;font-size:.95em;padding:.5em 1.15em;border-radius:3em;white-space:nowrap;letter-spacing:.01em}
+      .tv-tab.act{color:#fff;font-weight:800;background:rgba(255,255,255,.18)}
+      .tv-tab:focus{background:#fff;color:#000;font-weight:800;transform:scale(1.05);box-shadow:0 .4em 1.4em rgba(0,0,0,.5)}
+      .tv-seg{display:flex;gap:.1em;padding:.25em;border-radius:3em;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.1)}
+      .tv-seg-b{background:transparent;border:0;color:rgba(255,255,255,.62);font-weight:700;font-size:.8em;padding:.45em .9em;border-radius:3em;white-space:nowrap}
+      .tv-seg-b.act{background:rgba(57,255,20,.2);color:#39ff14}
+      .tv-seg-b:focus{background:#fff;color:#000;transform:scale(1.05)}
+      .tv-x{width:2.3em;height:2.3em;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.1);color:#fff;font-size:.9em;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0}
+      .tv-x:focus{background:#fff;color:#000;transform:scale(1.1)}
+      .tv-dot{width:.65em;height:.65em;border-radius:50%;background:#39ff14;box-shadow:0 0 .8em #39ff14;flex:0 0 auto}
+      .tv-dot.off{background:#64748b;box-shadow:none}
+      .tv-pp{display:grid;grid-template-columns:repeat(2,minmax(0,17em));gap:.8em;margin-top:.9em}
+      .tv-pp>div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:1em;padding:.7em .9em}
+      .tv-pp .n{font-size:.78em;color:#94a3b8;font-weight:700}
+      .tv-pp .v{font-size:1.3em;font-weight:900}
+      .tv-pp .v.ok{color:#39ff14}
+      .tv-sync-tag{display:inline-block;margin-top:.6em;font-size:.8em;font-weight:800;color:#ffe600;background:rgba(255,230,0,.12);border:1px solid rgba(255,230,0,.4);border-radius:2em;padding:.2em .8em}
       .tv-pill{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#cbd5e1;font-weight:700;font-size:.8em;padding:.45em .9em;border-radius:2em;white-space:nowrap}
       .tv-pill.act{background:rgba(57,255,20,.18);border-color:#39ff14;color:#39ff14}
       .tv-pill:focus{background:#fff;color:#000;border-color:#fff;box-shadow:0 0 1.2em rgba(255,255,255,.45)}
@@ -4477,7 +4671,7 @@
       if (tv.built) return;
       const st = document.createElement('style'); st.id = 'tv-style'; st.textContent = TV_CSS; document.head.appendChild(st);
       const root = document.createElement('div'); root.id = 'tv-root';
-      root.innerHTML = `<div class="tv-top"><div class="tv-logo">RSTStream</div><div class="tv-tabs" id="tv-tabs"></div><div id="tv-profiles" style="display:flex;gap:.4em"></div><span class="tv-sync" id="tv-sync"></span><button class="tvf tv-pill" data-key="exit" onclick="exitTvMode()">✕ Exit</button></div>
+      root.innerHTML = `<div class="tv-top"><div class="tv-left"><div class="tv-logo">RSTStream</div></div><div class="tv-tabs" id="tv-tabs"></div><div class="tv-right"><div class="tv-seg" id="tv-profiles"></div><span class="tv-dot" id="tv-sync"></span><button class="tvf tv-x" data-key="exit" aria-label="Exit TV Mode" title="Exit TV Mode" onclick="exitTvMode()">✕</button></div></div>
         <div id="tv-main"></div><div id="tv-detail-layer"></div><div id="tv-sheet-layer"></div>`;
       document.body.appendChild(root);
       document.addEventListener('keydown', tvKey, true);
@@ -4522,7 +4716,10 @@
       }
       return null;
     }
-    const tvShowSub = (s) => { const p = effectiveProgress(s); return s.status === 'watchlist' ? `${s.year || ''} • Watchlist` : `${p.watched}/${p.total} eps${s.status === 'completed' ? ' • Done' : ''}`; };
+    const tvIni = (n) => String(n || '?').trim().charAt(0).toUpperCase();
+    const tvPPShort = (x) => x.state === 'done' ? '✓' : x.state === 'partial' ? x.label : x.state === 'seen' ? 'seen' : '–';
+    function tvSplit(s) { if (s.status === 'watchlist') return null; const pp = personProgress(s); return pp.split ? pp : null; }
+    const tvShowSub = (s) => { const p = effectiveProgress(s); const sp = tvSplit(s); if (sp) { const nm = tvNames(); return `${tvIni(nm.me)} ${tvPPShort(sp.me)} · ${tvIni(nm.wife)} ${tvPPShort(sp.wife)}`; } return s.status === 'watchlist' ? `${s.year || ''} • Watchlist` : `${p.watched}/${p.total} eps${s.status === 'completed' ? ' • Done' : ''}`; };
     const tvMovieSub = (m) => `${m.year || ''}${m.watchedWhere === 'theater' ? ' • 🎟 Theater' : m.watchedOn ? ' • ' + m.watchedOn : ''}`;
     const tvRT = (o) => /\d/.test(o.rtTomatometer || '') ? `🍅 ${parseInt(o.rtTomatometer, 10)}%` : '';
 
@@ -4534,8 +4731,8 @@
       const dl = $('tv-detail-layer'), sDet = dl.firstChild ? dl.firstChild.scrollTop : 0;
       const nm = tvNames();
       $('tv-tabs').innerHTML = TV_TABS.map(([k, l]) => `<button class="tvf tv-tab ${tv.tab === k ? 'act' : ''}" data-key="tab:${k}" onclick="tvTab('${k}')">${l}</button>`).join('');
-      $('tv-profiles').innerHTML = [['together', '💑 Together'], ['me', '👤 ' + escapeHtml(nm.me)], ['wife', '💖 ' + escapeHtml(nm.wife)]].map(([k, l]) => `<button class="tvf tv-pill ${state.activeLogger === k ? 'act' : ''}" data-key="prof:${k}" onclick="tvProfile('${k}')" title="Who is watching">${l}</button>`).join('');
-      $('tv-sync').textContent = state.firebaseConnected ? '● Synced' : '○ Local only';
+      $('tv-profiles').innerHTML = [['together', 'Together'], ['me', escapeHtml(nm.me)], ['wife', escapeHtml(nm.wife)]].map(([k, l]) => `<button class="tvf tv-seg-b ${state.activeLogger === k ? 'act' : ''}" data-key="prof:${k}" onclick="tvProfile('${k}')" title="Who is watching">${l}</button>`).join('');
+      { const d = $('tv-sync'); d.classList.toggle('off', !state.firebaseConnected); d.title = state.firebaseConnected ? 'Synced' : 'Local only'; }
       main.innerHTML = ({ home: tvHome, shows: tvShows, movies: tvMovies, radar: tvRadar, stats: tvStats, taste: tvTaste, search: tvSearchScreen })[tv.tab]();
       main.scrollTop = sMain;
       dl.innerHTML = tv.detail ? `<div class="tv-layer">${tv.detail.kind === 'show' ? tvShowDetail(tv.detail.id) : tvMovieDetail(tv.detail.id)}</div>` : '';
@@ -4566,7 +4763,7 @@
         const nx = tvNextEp(hero, state.activeLogger);
         heroHTML = `<div class="tv-hero"><div class="bg" style="background-image:url('${escapeHtml(tvPoster(hero.poster, hero.title)).replace(/'/g, '%27')}')"></div>${tvImg(hero.poster, hero.title)}
           <div><div class="tv-tag">CONTINUE WATCHING</div><div class="tv-title">${escapeHtml(hero.title)}</div>
-          <div class="tv-meta">${escapeHtml([hero.network, hero.year, tvShowSub(hero)].filter(Boolean).join(' • '))}${nx ? ` • Next: ${nx.label}${nx.ep.name ? ' “' + escapeHtml(nx.ep.name) + '”' : ''}` : ''}</div>
+          <div class="tv-meta">${escapeHtml([hero.network, hero.year, tvSplit(hero) ? '' : tvShowSub(hero)].filter(Boolean).join(' • '))}${nx ? ` • Next: ${nx.label}${nx.ep.name ? ' “' + escapeHtml(nx.ep.name) + '”' : ''}` : ''}</div>${tvSplit(hero) ? `<div class="tv-sync-tag">🔀 ${escapeHtml(splitSummaryText(hero))}</div>` : ''}
           <p class="tv-p">${escapeHtml(hero.summary || '')}</p>
           <div class="tv-btns">${nx ? `<button class="tvf tv-btn pri" data-key="hero-next" onclick="tvWatchNext(${tvJs(hero.id)})">▶ Watched ${nx.label}</button>` : ''}<button class="tvf tv-btn" data-key="hero-open" onclick="tvOpen('show',${tvJs(hero.id)})">Details</button></div></div></div>`;
       } else heroHTML = `<div class="tv-hero"><div><div class="tv-tag">WELCOME</div><div class="tv-title">Your couch, your vault</div><p class="tv-p">Open Search & Add to track your first show or movie, or browse your library from the tabs above.</p></div></div>`;
@@ -4574,6 +4771,7 @@
       const picksM = (movieRec.ranked || []).slice(0, 14).map(r => tvPickCard('movie', r));
       return heroHTML +
         tvRowOf('▶ Continue watching', cont.slice(0, 16).map(s => tvCard('show', s, tvShowSub(s), effectiveProgress(s).percent))) +
+        tvRowOf('🔀 Out of sync: pick up where each of you left off', shows.filter(tvSplit).sort((a, b) => personProgress(b).gap - personProgress(a).gap).slice(0, 16).map(s => tvCard('show', s, tvShowSub(s), null, '🔀')), 'You two are on different episodes. Open one to see who is ahead.') +
         tvRowOf('🎉 New seasons ready', newSeasons.slice(0, 16).map(x => tvCard('show', x.s, x.c.headline))) +
         tvRowOf('🍿 Next up together', nextUp) +
         tvRowOf('📅 Coming soon & airing', soon.slice(0, 16).map(x => tvCard('show', x.s, x.c.headline))) +
@@ -4588,10 +4786,10 @@
     function tvShows() {
       const nm = tvNames(); const f = tv.showFilter;
       const all = Object.values(state.shows);
-      const pred = { all: () => true, together: s => watchCategory(s) === 'together', me: s => showWatchers(s).me, wife: s => showWatchers(s).wife, watching: s => s.status === 'watching', completed: s => s.status === 'completed', watchlist: s => s.status === 'watchlist', dropped: s => s.status === 'dropped' }[f] || (() => true);
+      const pred = { all: () => true, together: s => watchCategory(s) === 'together', me: s => showWatchers(s).me, wife: s => showWatchers(s).wife, watching: s => s.status === 'watching', completed: s => s.status === 'completed', watchlist: s => s.status === 'watchlist', dropped: s => s.status === 'dropped', split: s => !!tvSplit(s) }[f] || (() => true);
       const list = all.filter(pred).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-      return tvChips([['all', `All ${all.length}`], ['together', '💑 Together'], ['me', '👤 ' + escapeHtml(nm.me)], ['wife', '💖 ' + escapeHtml(nm.wife)], ['watching', 'Watching'], ['completed', 'Completed'], ['watchlist', '🔮 Watchlist'], ['dropped', 'Dropped']], f, 'tvSetShowFilter') +
-        (list.length ? `<div class="tv-grid">${list.map(s => tvCard('show', s, tvShowSub(s), s.status === 'watchlist' ? null : effectiveProgress(s).percent)).join('')}</div>` : `<div class="tv-empty">Nothing here yet.</div>`);
+      return tvChips([['all', `All ${all.length}`], ['together', '💑 Together'], ['me', '👤 ' + escapeHtml(nm.me)], ['wife', '💖 ' + escapeHtml(nm.wife)], ['watching', 'Watching'], ['completed', 'Completed'], ['watchlist', '🔮 Watchlist'], ['dropped', 'Dropped'], ['split', `🔀 Out of sync ${all.filter(tvSplit).length}`]], f, 'tvSetShowFilter') +
+        (list.length ? `<div class="tv-grid">${list.map(s => tvCard('show', s, tvShowSub(s), s.status === 'watchlist' ? null : effectiveProgress(s).percent, tvSplit(s) ? '🔀 Out of sync' : '')).join('')}</div>` : `<div class="tv-empty">Nothing here yet.</div>`);
     }
     function tvMovies() {
       const nm = tvNames(); const f = tv.movieFilter;
@@ -4769,6 +4967,18 @@
       const nm = tvNames();
       return ['me', 'wife'].map(w => `<div class="tv-rate"><span class="nm">${escapeHtml(nm[w])}</span>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button class="tvf tv-num ${o.ratings?.[w] === n ? 'act' : ''}" data-key="rt:${w}:${n}" onclick="tvRate('${kind}',${tvJs(o.id)},'${w}',${n})">${n}</button>`).join('')}</div>`).join('');
     }
+    function tvPersonBlock(s, id) {
+      if (s.status === 'watchlist') return '';
+      const pp = personProgress(s); if (!pp.total || !pp.any) return '';
+      const nm = tvNames();
+      const box = (p, icon) => { const x = pp[p]; const big = x.state === 'partial' ? x.label : x.text;
+        return `<div><div class="n">${icon} ${escapeHtml(nm[p])}</div><div class="v ${x.state === 'done' ? 'ok' : ''}">${escapeHtml(big)}</div>
+          <div class="tv-bar"><i style="width:${x.state === 'seen' ? 100 : x.percent}%"></i></div>
+          <div class="n" style="margin-top:.3em">${x.state === 'seen' ? 'Marked as seen' : x.watched + ' of ' + pp.total + ' eps'}${x.next && x.state !== 'done' ? ' • next ' + x.nextLabel : ''}</div></div>`; };
+      const catchBtns = ['me', 'wife'].filter(p => pp[p].state !== 'done').map(p => `<button class="tvf tv-btn" data-key="fin:${p}" onclick="markPersonFinished(${tvJs(id)},'${p}')">✓ ${escapeHtml(nm[p])} has finished</button>`).join('');
+      return `${pp.split ? `<div class="tv-sync-tag">🔀 ${escapeHtml(pp.leader ? nm[pp.leader] + ' is ' + pp.gap + ' episode' + (pp.gap === 1 ? '' : 's') + ' ahead' : 'You are on different episodes')}</div>` : ''}
+        <div class="tv-pp">${box('me', '👤')}${box('wife', '💖')}</div>${catchBtns ? `<div class="tv-btns" style="margin-top:.6em">${catchBtns}</div>` : ''}`;
+    }
     function tvShowDetail(id) {
       const s = state.shows[id]; if (!s) return ''; const nm = tvNames(); const p = effectiveProgress(s); const w = showWatchers(s);
       const nx = tvNextEp(s, state.activeLogger); const si = Math.min(tv.detail.season, Math.max(0, (s.seasons || []).length - 1)); const season = (s.seasons || [])[si];
@@ -4779,6 +4989,7 @@
           <div class="tv-meta">${escapeHtml([s.network, s.year, s.tvStatus, (s.genres || []).slice(0, 3).join(', '), tvRT(s)].filter(Boolean).join(' • '))}</div>
           <p class="tv-p">${escapeHtml(s.summary || '')}</p>
           <div class="tv-meta" style="margin-top:.6em">${p.watched} of ${p.total} episodes watched</div><div class="tv-bar" style="max-width:26em"><i style="width:${p.percent}%"></i></div>
+          ${tvPersonBlock(s, id)}
           <div class="tv-sub" style="margin:.8em 0 .1em">Marking as: <b style="color:#39ff14">${escapeHtml(nm[state.activeLogger] || '')}</b> (change at top right)</div>
           <div class="tv-btns" style="margin-top:.2em">${nx ? `<button class="tvf tv-btn pri" data-key="wn" onclick="tvWatchNext(${tvJs(id)})">▶ Watched ${nx.label}</button>` : ''}
             <button class="tvf tv-btn lime" data-key="done" onclick="tvSetStatus(${tvJs(id)},'completed')">✅ Mark all completed</button></div>
