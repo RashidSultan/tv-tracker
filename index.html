@@ -451,7 +451,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-7 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <h3 class="text-sm font-bold text-neonlime">True Solo vs. Watched Together</h3>
-            <p class="text-xs text-slate-400 mb-3">Each show counts once, in one bucket. Time is real watch time from episode runtimes.</p>
+            <p id="st-tog-sub" class="text-xs text-slate-400 mb-3">Each show counts once, in one bucket. Time is real watch time from episode runtimes.</p>
             <div id="stats-togetherness"></div>
           </div>
           <div class="lg:col-span-5 bg-obsidian/80 rounded-2xl p-5 border border-white/10">
@@ -461,7 +461,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div id="stats-net-row" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <h3 class="text-sm font-bold text-neoncyan">Networks by hours watched</h3>
             <p class="text-xs text-slate-400 mb-3">Top 7 plus Other</p>
@@ -481,34 +481,29 @@
         </div>
 
         <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-          <h3 class="text-sm font-bold text-neoncyan">📡 Where we watch: TV shows + movies by channel</h3>
+          <h3 id="stats-channel-title" class="text-sm font-bold text-neoncyan">📡 Where we watch: TV shows + movies by channel</h3>
           <p id="stats-channel-note" class="text-xs text-slate-400 mb-3"></p>
           <div class="relative h-80"><canvas id="chart-channels"></canvas></div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-            <h3 class="text-sm font-bold text-neonmagenta">Genres</h3>
-            <p class="text-xs text-slate-400 mb-3">Shows that span several genres are split between them</p>
+            <h3 id="st-genres-h" class="text-sm font-bold text-neonmagenta">Genres</h3>
+            <p id="st-genres-sub" class="text-xs text-slate-400 mb-3">Shows that span several genres are split between them</p>
             <div class="relative h-64"><canvas id="chart-genres"></canvas></div>
           </div>
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-            <h3 class="text-sm font-bold text-neonlime">Shows by decade</h3>
-            <p class="text-xs text-slate-400 mb-3">By premiere year</p>
+            <h3 id="st-decades-h" class="text-sm font-bold text-neonlime">Shows by decade</h3>
+            <p id="st-decades-sub" class="text-xs text-slate-400 mb-3">By premiere year</p>
             <div class="relative h-64"><canvas id="chart-decades"></canvas></div>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 gap-6">
           <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
             <h3 class="text-sm font-bold text-neonyellow">How you each rate</h3>
             <p id="stats-rating-note" class="text-xs text-slate-400 mb-3">Rating distribution</p>
             <div class="relative h-56"><canvas id="chart-ratings"></canvas></div>
-          </div>
-          <div class="bg-obsidian/80 rounded-2xl p-5 border border-white/10">
-            <h3 class="text-sm font-bold text-neoncyan">Vault growth</h3>
-            <p class="text-xs text-slate-400 mb-3">Total shows over time (needs the date each show was added)</p>
-            <div class="relative h-56"><canvas id="chart-growth"></canvas></div>
           </div>
         </div>
 
@@ -517,7 +512,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="text-sm font-bold text-neonyellow">Most-watched cast &amp; artists</h3>
-                <p class="text-xs text-slate-400">Real repeat faces first. Voice roles count half. Tap a name to see more of their shows.</p>
+                <p id="st-cast-sub" class="text-xs text-slate-400">Real repeat faces first. Voice roles count half. Tap a name to see more of their shows.</p>
               </div>
               <div class="flex gap-1.5">
                 <button class="cast-metric-btn" data-metric="shows" onclick="setCastMetric('shows')">Shows</button>
@@ -3193,10 +3188,10 @@
         const list = (arr, empty) => arr.length ? arr.map(x => `<button onclick="openTitle(${jsArg(x.show.id)})" class="w-full flex items-center justify-between gap-2 text-left text-xs py-1 hover:text-neoncyan cursor-pointer"><span class="truncate text-slate-200">${escapeHtml(x.show.title)}</span><span class="text-slate-500 shrink-0">${fmtHrs(x.prog.watchedMinutes)}</span></button>`).join('') : `<div class="text-[11px] text-slate-500 py-1">${empty}</div>`;
         togBox.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-            <div>${row('Watched together', C_TOG, S.together.shows + ' ' + nN, `${S.together.eps} eps • ${fmtHrs(S.together.mins)}`)}
-              ${row(`${meName} solo`, C_ME, soloMe.shows + ' ' + nN, `${soloMe.eps} eps • ${fmtHrs(soloMe.mins)}`)}
-              ${row(`${wifeName} solo`, C_WIFE, soloWife.shows + ' ' + nN, `${soloWife.eps} eps • ${fmtHrs(soloWife.mins)}`)}
-              ${row('Both, but separately', '#ffe600', sep.shows + ' ' + nN, `${sep.eps} eps • ${fmtHrs(sep.mins)}`)}
+            <div>${row('Watched together', C_TOG, S.together.shows + ' ' + nN, (content === 'movies' ? fmtHrs(S.together.mins) : `${S.together.eps} eps • ${fmtHrs(S.together.mins)}`))}
+              ${row(`${meName} solo`, C_ME, soloMe.shows + ' ' + nN, (content === 'movies' ? fmtHrs(soloMe.mins) : `${soloMe.eps} eps • ${fmtHrs(soloMe.mins)}`))}
+              ${row(`${wifeName} solo`, C_WIFE, soloWife.shows + ' ' + nN, (content === 'movies' ? fmtHrs(soloWife.mins) : `${soloWife.eps} eps • ${fmtHrs(soloWife.mins)}`))}
+              ${row('Both, but separately', '#ffe600', sep.shows + ' ' + nN, (content === 'movies' ? fmtHrs(sep.mins) : `${sep.eps} eps • ${fmtHrs(sep.mins)}`))}
             </div>
             <div class="relative h-40"><canvas id="chart-share-donut"></canvas></div>
           </div>
@@ -3237,14 +3232,21 @@
           { label: meName, data: A.hist.me, backgroundColor: C_ME, borderRadius: 4 }, { label: wifeName, data: A.hist.wife, backgroundColor: C_WIFE, borderRadius: 4 }] },
         options: { ...chartBase(), plugins: { legend: { display: true, labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } } } }, scales: { x: AXX, y: { ...AX, ticks: { ...AX.ticks, precision: 0 } } } } });
       const ratingNote = $('stats-rating-note');
-      if (ratingNote) ratingNote.textContent = A.ratedBoth.length >= 3 ? `You two rated ${A.ratedBoth.length} shows. Average gap: ${A.avgGap.toFixed(1)} points.` : 'Rate shows on their detail pages to unlock taste agreement stats.';
+      if (ratingNote) ratingNote.textContent = A.ratedBoth.length >= 3 ? `You two rated ${A.ratedBoth.length} ${nN}. Average gap: ${A.avgGap.toFixed(1)} points.` : `Rate ${nN} on their detail pages to unlock taste agreement stats.`;
 
-      // ---- Growth
-      let cum = 0; const gro = A.growth.map(([k, v]) => [k, cum += v]);
-      const gWrap = $('chart-growth')?.parentElement;
-      if (gWrap) gWrap.classList.toggle('opacity-40', gro.length < 2);
-      mkChart('chart-growth', { type: 'line', data: { labels: gro.map(x => x[0]), datasets: [{ data: gro.map(x => x[1]), borderColor: C_ME, backgroundColor: 'rgba(0,245,255,0.15)', fill: true, tension: 0.3, pointRadius: 2 }] },
-        options: { ...chartBase(), scales: { x: { ...AXX, ticks: { ...AXX.ticks, maxTicksLimit: 8 } }, y: { ...AX, ticks: { ...AX.ticks, precision: 0 } } } } });
+      // ---- wording + visibility that follows the TV / Movies / Combined switch
+      {
+        const T = content === 'movies' ? { n: 'movies', N: 'Movies', src: 'movie runtimes', yr: 'By release year' } : content === 'tv' ? { n: 'shows', N: 'Shows', src: 'episode runtimes', yr: 'By premiere year' } : { n: 'titles', N: 'Titles', src: 'episode and movie runtimes', yr: 'By premiere / release year' };
+        const set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+        set('st-tog-sub', `Each ${T.n.replace(/s$/, '')} counts once, in one bucket. Time is real watch time from ${T.src}.`);
+        set('st-genres-h', content === 'movies' ? 'Movie genres' : content === 'tv' ? 'TV genres' : 'Genres (TV + movies)');
+        set('st-genres-sub', `${T.N} that span several genres are split between them`);
+        set('st-decades-h', `${T.N} by decade`); set('st-decades-sub', T.yr);
+        set('st-cast-sub', `Real repeat faces first.${content === 'movies' ? '' : ' Voice roles count half.'} Tap a name to see more of their ${content === 'movies' ? 'movies' : 'shows'}.`);
+        set('stats-channel-title', content === 'movies' ? '📡 Where we watch movies: theater and channels' : content === 'tv' ? '📡 Where we watch TV: by channel' : '📡 Where we watch: TV shows + movies by channel');
+        const netRow = $('stats-net-row'); if (netRow) netRow.classList.toggle('hidden', content === 'movies'); // networks are a TV idea; movies have the channel card
+        document.querySelectorAll('.cast-metric-btn[data-metric=shows]').forEach(b => b.textContent = T.N);
+      }
 
       // ---- Cast
       if (content === 'movies' && state.castMetric === 'episodes') state.castMetric = 'shows';
@@ -3254,7 +3256,7 @@
       const castBox = $('stats-cast');
       document.querySelectorAll('.cast-metric-btn').forEach(b => {
         const on = b.dataset.metric === metric;
-        b.className = `cast-metric-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${on ? 'border-neonyellow bg-neonyellow/20 text-neonyellow' : 'border-white/10 text-slate-400 hover:text-white'}`;
+        b.className = `cast-metric-btn ${content === 'movies' && b.dataset.metric === 'episodes' ? 'hidden' : ''} px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${on ? 'border-neonyellow bg-neonyellow/20 text-neonyellow' : 'border-white/10 text-slate-400 hover:text-white'}`;
       });
       if (castBox) {
         const val = (r) => metric === 'episodes' ? `${r.eps} eps` : metric === 'hours' ? fmtHrs(r.mins) : `${r.shows.length} ${r.shows.length > 1 ? nN : n1}`;
@@ -3263,12 +3265,12 @@
           const v = metric === 'episodes' ? r.eps : metric === 'hours' ? r.mins : r.shows.length;
           const titles = [...new Set(r.shows.map(s => s.title))].slice(0, 4).join(', ');
           const img = r.image ? `<img src="${escapeHtml(r.image)}" class="w-9 h-9 rounded-full object-cover shrink-0 border border-white/10" onerror="this.outerHTML='<div class=&quot;w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-xs font-black text-slate-300 shrink-0&quot;>${escapeHtml(r.name.charAt(0))}</div>'" />` : `<div class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-xs font-black text-slate-300 shrink-0">${escapeHtml(r.name.charAt(0))}</div>`;
-          return `<button onclick="openArtistShowsDrawer(${r.personId || 'null'}, ${jsArg(r.name)})" class="w-full text-left flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer">
+          return `<button onclick="${content === 'movies' ? `openActorFilms(${jsArg(r.name)})` : `openArtistShowsDrawer(${r.personId || 'null'}, ${jsArg(r.name)})`}" class="w-full text-left flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer">
             <span class="w-5 text-xs font-black text-slate-500">${i + 1}</span>${img}
             <span class="flex-1 min-w-0"><span class="flex items-center justify-between gap-2"><span class="text-sm font-bold text-white truncate">${escapeHtml(r.name)}${r.voice && r.voice === r.shows.length ? ' <span title="Voice role">🎙</span>' : ''}</span><span class="text-xs font-bold text-neonyellow shrink-0">${val(r)}</span></span>
               <span class="block h-1.5 rounded-full bg-white/10 mt-1"><span class="block h-1.5 rounded-full bg-neonyellow" style="width:${Math.max(6, Math.round(v / maxV * 100))}%"></span></span>
               <span class="block text-[10px] text-slate-500 truncate mt-0.5">${escapeHtml(titles)}</span></span></button>`;
-        }).join('') : `<div class="p-4 text-xs text-slate-400 bg-white/5 rounded-xl">Once you watch a few shows with overlapping actors, your most-watched cast will show up here. Voice actors count half so animated shows do not take over.</div>`;
+        }).join('') : `<div class="p-4 text-xs text-slate-400 bg-white/5 rounded-xl">${content === 'movies' ? 'Once you have a few movies with the same actors, your most-watched cast shows up here. Movies added before the cast was fetched fill in when you tap “Fix them with TMDB” on the Movies tab.' : 'Once you watch a few shows with overlapping actors, your most-watched cast will show up here. Voice actors count half so animated shows do not take over.'}</div>`;
       }
 
       // ---- Highlights
@@ -4640,9 +4642,10 @@ function renderSyncStats() {
     }
     function renderChannelStats() {
       const el = $('chart-channels'); if (!el) return;
+      const content = state.statsContent || 'all';
       const tv = {}, mv = {}; let theater = 0, theaterMin = 0, home = 0, unknownWhere = 0;
-      computeVaultAnalytics('all').entries.forEach(x => { const c = canonChannel(x.show.network); tv[c] = (tv[c] || 0) + x.prog.watchedMinutes; });
-      Object.values(state.movies || {}).forEach(m => {
+      if (content !== 'movies') computeVaultAnalytics('all', 'tv').entries.forEach(x => { const c = canonChannel(x.show.network); tv[c] = (tv[c] || 0) + x.prog.watchedMinutes; });
+      if (content !== 'tv') Object.values(state.movies || {}).forEach(m => {
         if (watchCategory(m) === 'none') return;
         if (m.watchedWhere === 'theater') { theater++; theaterMin += m.runtime; mv['🎟 Theater'] = (mv['🎟 Theater'] || 0) + m.runtime; return; }
         if (m.watchedWhere === 'home') home++; else unknownWhere++;
@@ -4650,12 +4653,15 @@ function renderSyncStats() {
       });
       const keys = [...new Set([...Object.keys(tv), ...Object.keys(mv)])].map(k => [k, (tv[k] || 0) + (mv[k] || 0)]).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]);
       mkChart('chart-channels', { type: 'bar', data: { labels: keys, datasets: [
-        { label: 'TV shows', data: keys.map(k => hrs(tv[k] || 0)), backgroundColor: C_ME, borderRadius: 4 },
-        { label: 'Movies', data: keys.map(k => hrs(mv[k] || 0)), backgroundColor: C_WIFE, borderRadius: 4 }] },
+        ...(content !== 'movies' ? [{ label: 'TV shows', data: keys.map(k => hrs(tv[k] || 0)), backgroundColor: C_ME, borderRadius: 4 }] : []),
+        ...(content !== 'tv' ? [{ label: 'Movies', data: keys.map(k => hrs(mv[k] || 0)), backgroundColor: C_WIFE, borderRadius: 4 }] : [])] },
         options: { ...chartBase({ indexAxis: 'y' }), plugins: { legend: { display: true, labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw}h` } } }, scales: { x: { ...AX, stacked: true, title: { display: true, text: 'hours watched', color: '#64748b' } }, y: { ...AXX, stacked: true } } } });
       const best = keys.find(k => !/Theater|Not specified|Other/.test(k));
       const note = $('stats-channel-note');
-      if (note) note.textContent = (best ? `Top channel overall: ${best} (${fmtHrs((tv[best] || 0) + (mv[best] || 0))}: ${fmtHrs(tv[best] || 0)} TV + ${fmtHrs(mv[best] || 0)} movies). ` : '') + `Movies: ${theater} in theaters (${fmtHrs(theaterMin)}), ${home} at home${unknownWhere ? `, ${unknownWhere} not set yet` : ''}.`;
+      if (note) note.textContent = content === 'movies'
+        ? `${theater} seen in theaters (${fmtHrs(theaterMin)}), ${home} at home${unknownWhere ? `, ${unknownWhere} not set yet` : ''}.${best ? ` Top channel: ${best} (${fmtHrs(mv[best] || 0)}).` : ''}`
+        : content === 'tv' ? (best ? `Top channel: ${best} (${fmtHrs(tv[best] || 0)} watched).` : '')
+        : (best ? `Top channel overall: ${best} (${fmtHrs((tv[best] || 0) + (mv[best] || 0))}: ${fmtHrs(tv[best] || 0)} TV + ${fmtHrs(mv[best] || 0)} movies). ` : '') + `Movies: ${theater} in theaters (${fmtHrs(theaterMin)}), ${home} at home${unknownWhere ? `, ${unknownWhere} not set yet` : ''}.`;
     }
 
     // =====================================================================
