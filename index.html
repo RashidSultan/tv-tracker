@@ -271,6 +271,7 @@
       <button onclick="switchMainView('ai')" id="nav-ai" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-neonpurple/40 text-neonpurple flex items-center gap-2 cursor-pointer">
         <span>🧠 Taste &amp; Picks</span>
       </button>
+      <button onclick="openStreamingGuide()" id="nav-stream" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-neonyellow/40 text-neonyellow bg-cybercard/85 hover:bg-neonyellow/15 cursor-pointer">📍 Streaming</button>
       <button onclick="enterTvMode()" id="nav-tvmode" class="main-nav-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition border border-white/40 text-white bg-gradient-to-r from-neoncyan/20 to-neonmagenta/20 flex items-center gap-2">
         <span>📺 TV Mode</span>
       </button>
@@ -1439,7 +1440,7 @@
                 </div>
               </div>
 
-              ${personBarsHTML(show, prog)}
+              ${personBarsHTML(show, prog)}${show.status === 'completed' ? '' : streamLineHTML(show)}
             </div>
           </div>
 
@@ -1675,6 +1676,7 @@
         </div>
 
         ${personPanelHTML(show)}
+        <div class="px-6 sm:px-7">${streamBoxHTML(show)}</div>
 
         <div class="p-6 sm:p-7 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4334,7 +4336,7 @@ function renderSyncStats() {
             <div class="text-[13px] font-extrabold text-white leading-tight line-clamp-2">${escapeHtml(m.title)}</div>
             <div class="text-[10px] text-slate-400">${escapeHtml(m.year || '')}${m.runtime ? ' • ' + m.runtime + 'm' : ''}${/\d/.test(m.rtTomatometer || '') ? ' • 🍅 ' + escapeHtml(m.rtTomatometer) : (m.tmdbRating ? ' • ★ ' + m.tmdbRating : '')}</div>
             <div class="text-[10px] font-bold ${col}">${ic} ${escapeHtml(lab)}${rt ? ` <span class="text-slate-500 font-normal">• ${escapeHtml(rt)}</span>` : ''}</div>
-            ${m.watchedWhere ? `<div class="text-[10px] text-slate-400 truncate">${m.watchedWhere === 'theater' ? '🎟 Theater' : '🏠 ' + escapeHtml(m.watchedOn || 'Home')}</div>` : (m.providers?.length ? `<div class="text-[10px] text-slate-500 truncate">📺 ${escapeHtml(m.providers.slice(0, 2).join(', '))}</div>` : '')}
+            ${m.watchedWhere ? `<div class="text-[10px] text-slate-400 truncate">${m.watchedWhere === 'theater' ? '🎟 Theater' : '🏠 ' + escapeHtml(m.watchedOn || 'Home')}</div>` : (streamLineHTML(m) || (m.providers?.length ? `<div class="text-[10px] text-slate-500 truncate">📺 ${escapeHtml(m.providers.slice(0, 2).join(', '))}</div>` : ''))}
           </div></button>`;
       }).join('') : `<div class="col-span-full p-8 text-center text-sm text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">${all.length ? 'No movies in this view.' : 'Search above to add your first movie.'}</div>`;
       renderMovieRecs();
@@ -4386,7 +4388,7 @@ function renderSyncStats() {
             </div>
           </div>
           <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(m.summary || 'No synopsis yet.')}</p>
-          ${m.providers?.length || m.rentOn?.length ? `<div class="text-xs text-slate-300"><b class="text-neonyellow">Where to watch (US):</b> ${escapeHtml(m.providers.join(', ') || 'not streaming')}${m.rentOn?.length ? ` <span class="text-slate-500">• Rent/buy: ${escapeHtml(m.rentOn.join(', '))}</span>` : ''} <span class="text-[10px] text-slate-500">via JustWatch</span></div>` : ''}
+          ${m.tmdbId ? streamBoxHTML(m) : (m.providers?.length ? `<div class="text-xs text-slate-300"><b class="text-neonyellow">Where to watch (US):</b> ${escapeHtml(m.providers.join(', '))}</div>` : '')}
           <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-white mr-1">Who watched it</span>
             ${tog('together', '💑 Together', w.together, 'border-neonlime bg-neonlime/20 text-neonlime')}${tog('me', `👤 ${escapeHtml(meName)}`, w.me, 'border-neoncyan bg-neoncyan/20 text-neoncyan')}${tog('wife', `💖 ${escapeHtml(wifeName)}`, w.wife, 'border-neonmagenta bg-neonmagenta/20 text-neonmagenta')}</div>
           <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-white mr-1">Where</span>
@@ -5181,6 +5183,178 @@ function renderSyncStats() {
       const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[k];
       if (dir) { if (inInput && (dir === 'left' || dir === 'right')) return; e.preventDefault(); tvMove(dir); }
     }
+
+/* ===================== Where to stream (TMDB / JustWatch data, US) ===================== */
+let streamDB = {}, streamLoaded = false, streamSaveTimer = null, streamRun = null;
+const STREAM_TTL = 7 * DAY_MS;
+async function streamLoad() { if (streamLoaded) return; streamLoaded = true; try { streamDB = (await idbGet('streaming')) || {}; } catch (e) { streamDB = {}; } }
+function streamSave() { clearTimeout(streamSaveTimer); streamSaveTimer = setTimeout(() => idbSet('streaming', streamDB), 500); }
+const streamRec = (item) => streamDB[item.id] || null;
+const isMovieId = (id) => !!(state.movies && state.movies[id]);
+streamLoad().then(() => { if (state.activeView === 'library' && typeof renderLibraryGrid === 'function') renderLibraryGrid(); });
+
+function cleanProviders(list, canon = true) {
+  const out = [];
+  (list || []).forEach(p => {
+    const raw = p.provider_name || '';
+    if (/\bchannel\b/i.test(raw)) return;                       // add-on channels duplicate the base service
+    const n = !canon ? raw.replace(/\s+(with ads|free)$/i, '').trim() : /netflix|hulu|hbo|max|apple tv|amazon prime|prime video|disney|paramount|peacock|youtube/i.test(raw) ? canonChannel(raw.replace(/\bwith ads\b|\bbasic\b|\bpremium\b|\bplus\b/ig, m => m.toLowerCase() === 'plus' ? '+' : '').replace(/\s+\+/g, '+').trim()) : raw.replace(/\s+(with ads|free)$/i, '').trim();
+    if (n && !out.includes(n)) out.push(n);
+  });
+  return out;
+}
+async function resolveTvTmdbId(show) {
+  const rec = streamDB[show.id];
+  if (rec && rec.tmdbId) return rec.tmdbId;
+  const j = await tmdbGet('/search/tv', { query: show.title, ...(show.year ? { first_air_date_year: show.year } : {}) });
+  let res = j.results || [];
+  if (!res.length && show.year) res = (await tmdbGet('/search/tv', { query: show.title })).results || [];
+  const nn = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const hit = res.find(r => nn(r.name) === nn(show.title)) || res.find(r => nn(r.original_name) === nn(show.title)) || res[0];
+  return hit ? hit.id : 0;
+}
+// returns the record (or null when we can't look it up)
+async function refreshStreaming(item, force) {
+  await streamLoad();
+  const old = streamDB[item.id];
+  if (!force && old && Date.now() - old.at < STREAM_TTL) return old;
+  if (typeof tmdbKey !== 'function' || !tmdbKey()) return old || null;
+  const movie = isMovieId(item.id);
+  let tid = movie ? item.tmdbId : (old && old.tmdbId) || await resolveTvTmdbId(item);
+  if (!tid) { streamDB[item.id] = { ...(old || {}), at: Date.now(), tmdbId: 0, none: true, flatrate: [], free: [], rent: [], lost: (old && old.lost) || [], fresh: (old && old.fresh) || [] }; streamSave(); return streamDB[item.id]; }
+  const j = await tmdbGet(`/${movie ? 'movie' : 'tv'}/${tid}/watch/providers`);
+  const us = (j.results || {}).US || {};
+  const flatrate = cleanProviders(us.flatrate), free = cleanProviders([...(us.free || []), ...(us.ads || [])], false).filter(n => !flatrate.includes(n));
+  const rent = cleanProviders([...(us.rent || []), ...(us.buy || [])], false).filter(n => !flatrate.includes(n));
+  const now = Date.now();
+  let lost = ((old && old.lost) || []).filter(x => now - x.at < 60 * DAY_MS && !flatrate.includes(x.n));
+  let fresh = ((old && old.fresh) || []).filter(x => now - x.at < 30 * DAY_MS && flatrate.includes(x.n));
+  if (old && !old.none) {
+    (old.flatrate || []).forEach(n => { if (!flatrate.includes(n) && !lost.some(x => x.n === n)) lost.push({ n, at: now }); });
+    flatrate.forEach(n => { if (!(old.flatrate || []).includes(n) && !fresh.some(x => x.n === n)) fresh.push({ n, at: now }); });
+  }
+  const rec = { at: now, tmdbId: tid, flatrate, free, rent, link: us.link || '', lost, fresh };
+  streamDB[item.id] = rec; streamSave();
+  return rec;
+}
+const fmtShort = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+function streamLineHTML(item) {
+  const r = streamRec(item); if (!r) return '';
+  if (r.flatrate && r.flatrate.length) return `<div class="text-[10px] text-neoncyan truncate">▶ ${escapeHtml(r.flatrate.slice(0, 3).join(' · '))}</div>`;
+  if (r.free && r.free.length) return `<div class="text-[10px] text-neonlime truncate">🆓 ${escapeHtml(r.free.slice(0, 2).join(' · '))}</div>`;
+  if (r.lost && r.lost.length) return `<div class="text-[10px] text-neonyellow truncate">⚠ Left ${escapeHtml(r.lost[0].n)}</div>`;
+  if (r.rent && r.rent.length) return `<div class="text-[10px] text-slate-500 truncate">💲 Rent/buy only</div>`;
+  return '';
+}
+function streamBoxInner(item, rec, loading) {
+  const chip = (t, cls) => `<span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${cls}">${escapeHtml(t)}</span>`;
+  if (!rec) return `<div class="text-xs text-slate-400">${loading ? '⏳ Checking where to stream…' : (typeof tmdbKey === 'function' && tmdbKey() ? 'Streaming info unavailable right now.' : 'Add a TMDB key in Setup to see where this streams.')}</div>`;
+  const rows = [];
+  if (rec.flatrate.length) rows.push(`<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] text-slate-400 w-20 shrink-0">Streaming on</span>${rec.flatrate.map(n => chip(n, 'border-neoncyan/50 bg-neoncyan/15 text-neoncyan')).join('')}</div>`);
+  if (rec.free.length) rows.push(`<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] text-slate-400 w-20 shrink-0">Free</span>${rec.free.map(n => chip(n, 'border-neonlime/50 bg-neonlime/15 text-neonlime')).join('')}</div>`);
+  if (rec.rent.length) rows.push(`<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] text-slate-400 w-20 shrink-0">Rent or buy</span>${rec.rent.slice(0, 6).map(n => chip(n, 'border-white/15 bg-white/5 text-slate-300')).join('')}</div>`);
+  if (!rows.length) rows.push(`<div class="text-xs text-slate-300">${rec.none ? 'Couldn’t match this title on TMDB.' : 'Not available to stream, rent or buy in the US right now.'}</div>`);
+  (rec.lost || []).forEach(x => rows.push(`<div class="text-[11px] text-neonyellow font-bold">⚠ Left ${escapeHtml(x.n)} (noticed ${fmtShort(x.at)})</div>`));
+  (rec.fresh || []).forEach(x => rows.push(`<div class="text-[11px] text-neonlime font-bold">🆕 Added to ${escapeHtml(x.n)} (noticed ${fmtShort(x.at)})</div>`));
+  return `<div class="space-y-1.5">${rows.join('')}</div>
+    <div class="flex flex-wrap items-center gap-3 mt-2 text-[10px] text-slate-500">Checked ${fmtShort(rec.at)} • data from TMDB / JustWatch
+      <button onclick="recheckStreaming(${jsArg(item.id)})" class="text-neoncyan hover:text-white font-bold cursor-pointer">🔄 Check again</button>
+      ${rec.link ? `<a href="${escapeHtml(rec.link)}" target="_blank" rel="noopener" class="text-neoncyan hover:text-white font-bold">Open on JustWatch ↗</a>` : ''}</div>`;
+}
+function streamBoxHTML(item) {
+  return `<div data-stream-box="${escapeHtml(item.id)}" class="mt-3 p-3.5 rounded-2xl bg-obsidian/70 border border-neonyellow/25"><div class="text-xs font-bold text-neonyellow mb-1.5">📍 Where to watch (US)</div><div data-stream-body>${streamBoxInner(item, streamRec(item), true)}</div></div>`;
+}
+function itemById(id) { return state.movies[id] || state.shows[id] || null; }
+async function paintStreamBoxes() {
+  await streamLoad();
+  document.querySelectorAll('[data-stream-box]:not([data-painted])').forEach(async (box) => {
+    box.setAttribute('data-painted', '1');
+    const item = itemById(box.dataset.streamBox); if (!item) return;
+    const body = box.querySelector('[data-stream-body]');
+    try { const r = await refreshStreaming(item, false); if (body.isConnected) body.innerHTML = streamBoxInner(item, r, false); }
+    catch (e) { if (body.isConnected) body.innerHTML = streamBoxInner(item, streamRec(item), false); }
+  });
+}
+window.recheckStreaming = async function (id) {
+  const item = itemById(id); if (!item) return;
+  document.querySelectorAll(`[data-stream-box="${CSS.escape(id)}"] [data-stream-body]`).forEach(b => b.innerHTML = '<div class="text-xs text-slate-400">⏳ Checking…</div>');
+  let r = null; try { r = await refreshStreaming(item, true); } catch (e) { showToast(e.message || 'Could not check streaming.', 'error'); }
+  document.querySelectorAll(`[data-stream-box="${CSS.escape(id)}"] [data-stream-body]`).forEach(b => b.innerHTML = streamBoxInner(item, r || streamRec(item), false));
+};
+// paint boxes whenever a modal renders one
+{ const mo = new MutationObserver(() => { if (document.querySelector('[data-stream-box]:not([data-painted])')) paintStreamBoxes(); }); const go = () => mo.observe(document.body, { childList: true, subtree: true }); if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); }
+
+/* ---- background check: watchlist + unfinished titles, a few per run ---- */
+function streamCandidates(everything) {
+  const out = [];
+  Object.values(state.shows).forEach(s => { if (everything ? true : (s.status === 'watchlist' || s.status === 'watching')) out.push(s); });
+  Object.values(state.movies).forEach(m => { if (m.tmdbId && (everything ? true : (m.status === 'watchlist' || watchCategory(m) === 'none'))) out.push(m); });
+  return out.filter(x => x.status !== 'dropped');
+}
+async function streamBatch(everything, max, force, onTick) {
+  await streamLoad();
+  if (streamRun) return streamRun.done;
+  const todo = streamCandidates(everything).filter(x => force ? (!streamDB[x.id] || Date.now() - streamDB[x.id].at > 12 * 3600000) : (!streamDB[x.id] || Date.now() - streamDB[x.id].at > STREAM_TTL)).slice(0, max);
+  streamRun = { done: 0, total: todo.length };
+  try {
+    for (const it of todo) {
+      try { await refreshStreaming(it, true); } catch (e) { if (/key/i.test(e.message || '')) break; }
+      streamRun.done++; if (onTick) onTick(streamRun);
+      await sleep(260);
+    }
+  } finally { const r = streamRun; streamRun = null; if (state.activeView === 'library' && typeof renderLibraryGrid === 'function') renderLibraryGrid(); if (state.activeView === 'movies') renderMoviesView(); return r; }
+}
+setTimeout(() => { try { if (typeof tmdbKey === 'function' && tmdbKey()) streamBatch(false, 40, false); } catch (e) {} }, 9000);
+
+/* ---- Streaming guide ---- */
+let guideTab = 'service', guideAll = false;
+function ensureGuide() {
+  let el = document.getElementById('stream-guide');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'stream-guide';
+    el.className = 'hidden fixed inset-0 z-[300] bg-black/75 backdrop-blur-sm overflow-y-auto';
+    el.addEventListener('click', e => { if (e.target === el) closeStreamingGuide(); });
+    document.body.appendChild(el);
+  }
+  return el;
+}
+window.closeStreamingGuide = () => ensureGuide().classList.add('hidden');
+window.openStreamingGuide = async function () {
+  await streamLoad(); ensureGuide().classList.remove('hidden'); renderGuide();
+  if (typeof tmdbKey === 'function' && tmdbKey()) { streamBatch(guideAll, 60, false, () => renderGuide()).then(() => renderGuide()); }
+};
+window.guideSet = (k, v) => { if (k === 'tab') guideTab = v; else guideAll = v; renderGuide(); if (k === 'all' && tmdbKey()) streamBatch(guideAll, 80, false, () => renderGuide()).then(() => renderGuide()); };
+window.guideRefreshAll = async function () { if (!tmdbKey()) { showToast('Add a TMDB key in Setup first.', 'error'); return; } await streamBatch(guideAll, 200, true, () => renderGuide()); renderGuide(); showToast('Streaming info refreshed.', 'success'); };
+window.guideOpen = (id) => { closeStreamingGuide(); openTitle(id); };
+function renderGuide() {
+  const el = ensureGuide(); if (el.classList.contains('hidden')) return;
+  const items = streamCandidates(guideAll);
+  const rows = items.map(x => ({ x, r: streamRec(x), movie: isMovieId(x.id) }));
+  const checked = rows.filter(o => o.r && !o.r.none).length;
+  const line = (o, extra) => `<button onclick="guideOpen(${jsArg(o.x.id)})" class="w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer"><span class="text-sm font-bold text-white truncate">${o.movie ? '🎬' : '📺'} ${escapeHtml(o.x.title)}</span><span class="text-[11px] text-slate-400 shrink-0">${extra || ''}</span></button>`;
+  let body = '';
+  if (guideTab === 'service') {
+    const by = {};
+    rows.forEach(o => { if (o.r) [...o.r.flatrate, ...o.r.free.map(n => n + ' (free)')].forEach(n => (by[n] = by[n] || []).push(o)); });
+    const keys = Object.keys(by).sort((a, b) => by[b].length - by[a].length);
+    body = keys.length ? keys.map(k => `<div><div class="text-sm font-extrabold ${/free/.test(k) ? 'text-neonlime' : 'text-neoncyan'} mb-1.5">${escapeHtml(k)} <span class="text-slate-500 font-medium">${by[k].length}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">${by[k].map(o => line(o, o.r.fresh.some(f => k.startsWith(f.n)) ? '🆕 new' : '')).join('')}</div></div>`).join('') : '<p class="text-sm text-slate-400">Nothing checked yet. Titles fill in as they are looked up.</p>';
+  } else if (guideTab === 'left') {
+    const l = rows.filter(o => o.r && o.r.lost.length).sort((a, b) => b.r.lost[0].at - a.r.lost[0].at);
+    body = (l.length ? l.map(o => line(o, `⚠ left ${escapeHtml(o.r.lost.map(x => x.n).join(', '))} • ${fmtShort(o.r.lost[0].at)}`)).join('') : '<p class="text-sm text-slate-400">Nothing has left a service since this app started tracking. Each check compares against the last one, so changes show up here over time.</p>');
+    const f = rows.filter(o => o.r && o.r.fresh.length);
+    if (f.length) body += `<div class="text-sm font-extrabold text-neonlime mt-4 mb-1.5">🆕 Recently added to a service</div>` + f.map(o => line(o, `🆕 ${escapeHtml(o.r.fresh.map(x => x.n).join(', '))} • ${fmtShort(o.r.fresh[0].at)}`)).join('');
+  } else {
+    const n = rows.filter(o => o.r && !o.r.none && !o.r.flatrate.length && !o.r.free.length);
+    body = n.length ? n.map(o => line(o, o.r.rent.length ? '💲 rent/buy: ' + escapeHtml(o.r.rent.slice(0, 3).join(', ')) : 'not available')).join('') : '<p class="text-sm text-slate-400">Everything checked is streaming somewhere.</p>';
+  }
+  const tab = (k, l) => `<button onclick="guideSet('tab','${k}')" class="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${guideTab === k ? 'border-neonyellow bg-neonyellow/20 text-white' : 'border-white/10 text-slate-400 hover:text-white'}">${l}</button>`;
+  el.innerHTML = `<div class="min-h-full flex items-start justify-center p-3 sm:p-8"><div class="w-full max-w-4xl rounded-3xl bg-cybercard border border-neonyellow/30 p-5 sm:p-7 space-y-4">
+    <div class="flex items-start justify-between gap-3"><div><div class="text-[11px] font-bold text-neonyellow tracking-widest">STREAMING GUIDE (US)</div><h2 class="text-2xl font-display font-black text-white">📍 What’s on which service</h2><p class="text-xs text-slate-400">${guideAll ? 'Everything in your vault' : 'Your watchlist and shows you are mid-way through'} • ${checked} of ${rows.length} checked${streamRun ? ` • ⏳ checking ${streamRun.done}/${streamRun.total}` : ''}</p></div><button onclick="closeStreamingGuide()" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button></div>
+    <div class="flex flex-wrap items-center gap-2">${tab('service', '📺 By service')}${tab('left', '⚠ Left / added')}${tab('none', '💲 Not streaming')}<span class="w-px bg-white/10 mx-1 h-6"></span><button onclick="guideSet('all', ${!guideAll})" class="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${guideAll ? 'border-neoncyan bg-neoncyan/20 text-white' : 'border-white/10 text-slate-400 hover:text-white'}">${guideAll ? '✓ ' : ''}Include everything I’ve watched</button><button onclick="guideRefreshAll()" class="px-3 py-2 rounded-xl text-xs font-bold border border-white/15 text-slate-200 hover:bg-white/10 cursor-pointer">🔄 Check all now</button></div>
+    <div class="space-y-4">${body}</div>
+    <p class="text-[10px] text-slate-500">Data comes from TMDB (JustWatch) for the US. It shows what is available now and tells you when something has left since the last check. It can’t see future “leaving soon” dates, and limited free promotions aren’t listed.</p></div></div>`;
+}
 
 
     function getPlaceholderPoster(title) {
