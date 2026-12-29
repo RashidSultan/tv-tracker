@@ -559,8 +559,8 @@ const PrivateRoom=(()=>{
     get:()=>{try{return String(JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)||"{}").roomId||"").trim().replace(/[^a-zA-Z0-9_-]/g,"_")}catch(e){return ""}},
     set:c=>{let o={};try{o=JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)||"{}")||{}}catch(e){} localStorage.setItem(STORAGE_KEYS.SETTINGS,JSON.stringify({...o,roomId:c}))}}, FLAG="private_room_mover_"+O.id, OK=/^[A-Za-z0-9_-]{12,80}$/;
   const same=c=>!c||c===O.old, url=(p,q)=>O.db()+"/"+p+".json"+(q||"");
-  async function call(p,q,o){ const ac=new AbortController(), t=setTimeout(()=>ac.abort(),60000); try{ const r=await fetch(url(p,q),{cache:"no-store",signal:ac.signal,...(o||{})}); if(!r.ok) throw new Error("Firebase answered "+r.status+"."); return await r.json(); } finally{ clearTimeout(t); } }
-  const put=(p,v)=>call(p,"?print=silent",{method:"PUT",body:JSON.stringify(v)}).catch(e=>{ if(e instanceof SyntaxError) return null; throw e; });
+  async function call(p,q,o){ const ac=new AbortController(), t=setTimeout(()=>ac.abort(),60000); try{ const r=await fetch(url(p,q),{cache:"no-store",signal:ac.signal,...(o||{})}); if(!r.ok) throw new Error("Firebase answered "+r.status+"."); const body=await r.text(); return body?JSON.parse(body):null; } finally{ clearTimeout(t); } }
+  const put=(p,v)=>call(p,"?print=silent",{method:"PUT",body:JSON.stringify(v)});
   let moved=null, box=null; const join=(location.hash.match(/#join=([A-Za-z0-9_-]+)/)||[])[1]; if(join) history.replaceState(null,"",location.pathname+location.search);
   /* false = this device still uses the old code after the data moved, so it must not sync */
   const ready=(async()=>{ if(join&&O.db()){ try{ await useCode(join); return false; }catch(e){ setTimeout(()=>say(e.message),300); } } if(!same(O.get())) return true; if(!O.db()) return true; try{ moved=!!(await call(O.root(O.old)+"/moved")); }catch(e){ return false; } return !moved; })();
