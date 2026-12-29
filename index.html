@@ -663,7 +663,7 @@
 
         <div>
           <label class="block text-xs text-slate-400 mb-1">Shared Couple Room ID (Your private shared key)</label>
-          <input id="cfg-room-id" type="text" placeholder="rashid-farah-tv-2026" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-neonlime font-mono focus:border-neonlime focus:outline-none" />
+          <input id="cfg-room-id" type="text" placeholder="Your private code" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-neonlime font-mono focus:border-neonlime focus:outline-none" />
         </div>
 
         <div>
@@ -729,6 +729,48 @@
 
     const EMBEDDED_ROOM_ID = 'rashid-farah-tv-2026';
     const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+    /* EMBEDDED_ROOM_ID is the old public code. It is only used to move the data to a private one. */
+/* Private sync code. The first code was written in this public file, so this moves the data to a secret one that never appears here.
+   Nothing changes until someone taps "Make it private". The old copy stays until someone chooses to erase it. */
+const PrivateRoom=(()=>{
+  const O={id:"tv",name:"RSTstream",old:EMBEDDED_ROOM_ID,parts:["shows","movies"],root:c=>"rooms/"+c,also:[],
+    db:()=>EMBEDDED_FIREBASE_CONFIG.databaseURL.replace(/\/+$/,""),
+    get:()=>{try{return String(JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)||"{}").roomId||"").trim().replace(/[^a-zA-Z0-9_-]/g,"_")}catch(e){return ""}},
+    set:c=>{let o={};try{o=JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)||"{}")||{}}catch(e){} localStorage.setItem(STORAGE_KEYS.SETTINGS,JSON.stringify({...o,roomId:c}))}}, FLAG="private_room_mover_"+O.id, OK=/^[A-Za-z0-9_-]{12,80}$/;
+  const same=c=>!c||c===O.old, url=(p,q)=>O.db()+"/"+p+".json"+(q||"");
+  async function call(p,q,o){ const ac=new AbortController(), t=setTimeout(()=>ac.abort(),60000); try{ const r=await fetch(url(p,q),{cache:"no-store",signal:ac.signal,...(o||{})}); if(!r.ok) throw new Error("Firebase answered "+r.status+"."); return await r.json(); } finally{ clearTimeout(t); } }
+  const put=(p,v)=>call(p,"?print=silent",{method:"PUT",body:JSON.stringify(v)}).catch(e=>{ if(e instanceof SyntaxError) return null; throw e; });
+  let moved=null, box=null; const join=(location.hash.match(/#join=([A-Za-z0-9_-]+)/)||[])[1]; if(join) history.replaceState(null,"",location.pathname+location.search);
+  /* false = this device still uses the old code after the data moved, so it must not sync */
+  const ready=(async()=>{ if(join&&O.db()){ try{ await useCode(join); return false; }catch(e){ setTimeout(()=>say(e.message),300); } } if(!same(O.get())) return true; if(!O.db()) return true; try{ moved=!!(await call(O.root(O.old)+"/moved")); }catch(e){ return false; } return !moved; })();
+  async function useCode(c){ c=String(c||"").trim(); if(!OK.test(c)||c===O.old) throw new Error("That isn't a private code. It should be a long mix of letters and numbers."); const k=await call(O.root(c),"?shallow=true"); if(!k||!O.parts.some(p=>p?k[p]:k.meta)) throw new Error("There's no data under that code. Copy the link again from the first device."); O.set(c); location.reload(); await new Promise(()=>{}); }
+  async function create(step){
+    const a=new Uint8Array(24); crypto.getRandomValues(a); const c=[...a].map(b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join(""); let any=false;
+    for(const p of O.parts){ const from=O.root(O.old)+(p?"/"+p:""), to=O.root(c)+(p?"/"+p:""); step("Copying your data…"); const v=await call(from); if(!v||(!p&&!v.meta)) continue; if(!p) delete v.moved; any=true; await put(to,v); step("Checking the copy…"); if(JSON.stringify(await call(to))!==JSON.stringify(v)) throw new Error("The copy didn't match, so nothing was switched. Try again in a minute."); }
+    if(!any) throw new Error("There's nothing in the cloud to move yet. Let the app sync first, then try again.");
+    O.set(c); try{localStorage.setItem(FLAG,"1")}catch(e){} await put(O.root(O.old)+"/moved",Date.now()); return c;
+  }
+  const link=()=>location.origin+location.pathname+"#join="+O.get();
+  async function erase(){ const c=await call(O.root(O.get()),"?shallow=true"); if(!c||!O.parts.some(p=>p?c[p]:c.meta)) throw new Error("The private copy couldn't be confirmed, so nothing was erased."); await put(O.root(O.old),{moved:Date.now()}); for(const x of O.also) await put(x,null); localStorage.removeItem(FLAG); }
+  const el=(t,s,x)=>{ const e=document.createElement(t); e.style.cssText=s||""; if(x!=null) e.textContent=x; return e; };
+  function panel(title,text,btns,input){
+    box&&box.remove(); box=el("section","position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:99999;max-width:520px;margin:0 auto;background:#fff;color:#14213d;border:3px solid #f6b72c;border-radius:14px;padding:15px 16px;font:16px/1.45 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35);text-align:left"); box.setAttribute("role","region"); box.setAttribute("aria-label",title);
+    box.append(el("b","display:block;font-size:18px",title)); const m=el("p","margin:6px 0 0",text); m.setAttribute("role","status"); box.append(m); let f; if(input){ f=el("input","width:100%;box-sizing:border-box;font:16px monospace;padding:11px;margin-top:10px;border:2px solid #94a3b8;border-radius:9px;background:#fff;color:#14213d"); f.setAttribute("aria-label","Private code or link"); f.placeholder="Paste the link or code"; f.autocapitalize="off"; f.autocomplete="off"; box.append(f); }
+    const r=el("div","display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"); btns.forEach(([t,fn,main])=>{ const b=el("button","font:700 16px system-ui,sans-serif;min-height:46px;padding:0 15px;border-radius:10px;cursor:pointer;border:2px solid #0b5f5b;"+(main?"background:#0b5f5b;color:#fff":"background:#fff;color:#0b5f5b"),t); b.type="button"; b.onclick=async()=>{ r.querySelectorAll("button").forEach(x=>x.disabled=true); try{ await fn(f&&f.value,x=>m.textContent=x); }catch(e){ m.textContent=/abort|fetch|load failed/i.test(e.message+e.name)?"Couldn't reach Firebase. Check your connection and try again.":e.message; } r.querySelectorAll("button").forEach(x=>x.disabled=false); }; r.append(b); }); box.append(r); document.body.append(box); }
+  const say=t=>panel(O.name,t,[["Close",()=>box.remove(),1]]);
+  const askCode=()=>panel("Enter your private code","Open "+O.name+" on the device that's already set up and copy the link or code from there.",[["Connect",v=>useCode((String(v).match(/#join=([\w-]+)/)||[0,v])[1]),1],["Back",show]],1);
+  const later=()=>box.remove();
+  function show(){
+    if(!O.db()) return;
+    if(same(O.get())&&moved) return panel(O.name+" moved to a private code","Sync is paused here so nothing gets mixed up. Open the link from the first device, or enter the code. Changes made here are kept.",[["Enter code",askCode,1],["Later",later]]);
+    if(same(O.get())) return panel("Make "+O.name+" private","Its sync code is visible in public code online, so a stranger could open or change your data. This makes a secret code and copies everything over. Do it on one device only.",[["Make it private",async(v,m)=>{ await create(m); location.reload(); await new Promise(()=>{}); },1],["I have a code",askCode],["Later",later]]);
+    if(localStorage.getItem(FLAG)) return panel("Now connect your other devices","Send this link to each one. When they all work, erase the old public copy.",[["Copy link",async(v,m)=>{ try{ await navigator.clipboard.writeText(link()); m("Link copied. Send it only to people in your home."); }catch(e){ m(link()); } },1],["Erase old copy",()=>panel("Erase the old public copy?","Do this only after every device shows your data with the private code. It can't be undone. Your private copy stays.",[["Erase old copy",async()=>{ await erase(); panel("All done","The old copy is gone. "+O.name+" now uses only your private code.",[["Close",later,1]]); },1],["Not yet",show]])],["Later",later]]);
+  }
+  const boot=()=>ready.then(()=>{ if(!join||!box) show(); });
+  document.readyState==="loading"?document.addEventListener("DOMContentLoaded",boot):setTimeout(boot,0);
+  return {ready, allow:c=>!same(c)||moved===false};
+})();
 
     let state = {
       shows: {},
@@ -901,7 +943,8 @@
       if (cached && cached.narrative) state.aiNarrative = cached.narrative;
 
       if (state.settings.firebaseConfig && state.settings.roomId) {
-        initFirebaseSync();
+        updateSyncIndicator(false, 'Connecting…');
+        PrivateRoom.ready.then(() => initFirebaseSync());
       } else {
         updateSyncIndicator(false, 'Local Browser Mode (Click Setup to Sync)');
       }
@@ -2278,6 +2321,11 @@
     }
 
     function initFirebaseSync() {
+      if (!PrivateRoom.allow(sanitizeRoomKey(state.settings.roomId))) {
+        state.firebaseConnected = false;
+        updateSyncIndicator(false, 'Sync paused on this device');
+        return;
+      }
       if (typeof firebase === 'undefined' || !firebase.initializeApp || typeof firebase.database !== 'function') {
         state.firebaseConnected = false;
         updateSyncIndicator(false, 'Cloud library did not load');
@@ -2340,7 +2388,7 @@
             scheduleRefresh();
           });
 
-          updateSyncIndicator(true, `Live Synced • Room: ${state.settings.roomId} • ${Object.keys(state.shows).length} shows`);
+          updateSyncIndicator(true, `Live Synced • ${Object.keys(state.shows).length} shows`);
           recordLastSyncedTime();
           scheduleCacheSave();
           refreshAllUI();
@@ -3937,7 +3985,7 @@ function renderSyncStats() {
     window.useBuiltInCloudConfig = function () {
       const f = $('cfg-firebase-json'), r = $('cfg-room-id');
       if (f) f.value = JSON.stringify(EMBEDDED_FIREBASE_CONFIG, null, 2);
-      if (r) r.value = EMBEDDED_ROOM_ID;
+      if (r) r.value = state.settings.roomId || EMBEDDED_ROOM_ID;
       showToast('Built-in cloud settings loaded. Tap Save & Connect at the bottom.', 'success');
     };
     window.runSyncDiagnostics = async function () {
@@ -3953,7 +4001,7 @@ function renderSyncStats() {
       log(!!cfg.databaseURL, cfg.databaseURL ? 'databaseURL: ' + cfg.databaseURL : 'Config has no databaseURL');
       if (!cfg.databaseURL) return;
       const room = sanitizeRoomKey(($('cfg-room-id') || {}).value || state.settings.roomId);
-      log(room === sanitizeRoomKey(EMBEDDED_ROOM_ID), 'Room ID: ' + room + (room === sanitizeRoomKey(EMBEDDED_ROOM_ID) ? '' : '  (differs from the room on your devices: ' + EMBEDDED_ROOM_ID + ')'));
+      log(room !== sanitizeRoomKey(EMBEDDED_ROOM_ID), room !== sanitizeRoomKey(EMBEDDED_ROOM_ID) ? 'Using a private sync code' : 'Still using the old public code');
       let app; try { app = firebase.apps.find(a => a.name === 'diag') || firebase.initializeApp(cfg, 'diag'); } catch (e) { log(false, 'Could not start Firebase: ' + e.message); return; }
       const read = (path) => Promise.race([app.database().ref(path).once('value'), new Promise((_, rej) => setTimeout(() => rej({ code: 'TIMEOUT' }), 9000))]);
       try { const sn = await read('rooms/' + room + '/shows'); const n = sn.val() ? Object.keys(sn.val()).length : 0; log(n > 0, n > 0 ? 'Cloud has ' + n + ' shows in this room' : 'Connected, but this room has NO shows. Check the room ID spelling.'); }
