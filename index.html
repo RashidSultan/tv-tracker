@@ -1141,7 +1141,8 @@ const PrivateRoom=(()=>{
           rtTomatometer: aiEnrichment?.rtTomatometer || (showData.rating?.average ? `${Math.round(showData.rating.average * 10)}%` : 'N/A'),
           rtAudience: aiEnrichment?.rtAudience || (showData.rating?.average ? `${Math.min(99, Math.round(showData.rating.average * 9.7))}%` : 'N/A'),
           status: isWatchlist ? 'watchlist' : (existing?.status || 'watching'),
-          watchedBy: existing?.watchedBy || {
+          watchedBy: existing?.watchedBy || { me: false, wife: false, together: false },
+          startedBy: existing?.startedBy || {
             me: !isWatchlist && (state.activeLogger === 'me' || state.activeLogger === 'together'),
             wife: !isWatchlist && (state.activeLogger === 'wife' || state.activeLogger === 'together'),
             together: !isWatchlist && state.activeLogger === 'together'
@@ -1729,7 +1730,7 @@ const PrivateRoom=(()=>{
             <div>
               <h3 class="text-base font-display font-bold text-white">Complete Seasons & Episode Names</h3>
               <p class="text-xs text-slate-400">
-                Checking episodes as: <strong class="text-neoncyan uppercase">${state.activeLogger === 'me' ? meName : state.activeLogger === 'wife' ? wifeName : '💑 Together'}</strong> • Airing on <strong>${escapeHtml(show.network)}</strong>
+                Ticking episodes for: ${loggerChipsHTML(show.id)} • Airing on <strong>${escapeHtml(show.network)}</strong>
               </p>
             </div>
             <button onclick="appendCustomSeason('${show.id}')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-neoncyan cursor-pointer">
@@ -3064,14 +3065,18 @@ const PrivateRoom=(()=>{
     const VOICE_RE = /animation|anime/i;
     const NON_SCRIPTED = /talk|news|variety|reality|game show|sports|panel|award/i;
 
+    // Who is following / has watched a show. startedBy = "we began watching it" (set when you tap Track Show);
+    // it puts the show in the right Rashid / Farah / Together view but does NOT mean anyone has seen it.
     function showWatchers(show) {
-      const wb = show.watchedBy || {};
-      if (wb.me || wb.wife || wb.together) return { me: !!(wb.me || wb.together), wife: !!(wb.wife || wb.together), together: !!wb.together };
-      let me = false, wife = false, tog = false;
-      (show.seasons || []).forEach(se => (se.episodes || []).forEach(e => {
-        const w = e.watchedBy || {};
-        if (w.me) me = true; if (w.wife) wife = true; if (w.together) tog = true;
-      }));
+      const wb = show.watchedBy || {}, sb = show.startedBy || {};
+      let me = !!(wb.me || wb.together), wife = !!(wb.wife || wb.together), tog = !!wb.together;
+      if (!me && !wife && !tog) {
+        (show.seasons || []).forEach(se => (se.episodes || []).forEach(e => {
+          const w = e.watchedBy || {};
+          if (w.me) me = true; if (w.wife) wife = true; if (w.together) tog = true;
+        }));
+      }
+      me = me || !!(sb.me || sb.together); wife = wife || !!(sb.wife || sb.together); tog = tog || !!sb.together;
       return { me: me || tog, wife: wife || tog, together: tog };
     }
     function watchCategory(show) {
@@ -3534,6 +3539,7 @@ function personPanelHTML(show) {
           <span>${x.state === 'seen' ? 'Marked as seen (no episode detail)' : `${x.watched}/${pp.total} episodes`}</span>
           <span>${x.next && x.state !== 'done' ? `Next: <strong class="text-white">${x.nextLabel}</strong>${x.next.name ? ' • ' + escapeHtml(x.next.name) : ''}` : ''}</span>
         </div>
+        ${x.state === 'seen' ? `<button onclick="clearPersonSeen(${jsArg(show.id)}, '${p}')" class="w-full py-1.5 rounded-xl text-[11px] font-bold border border-neonyellow/40 text-neonyellow bg-neonyellow/10 hover:bg-neonyellow/20 transition cursor-pointer">↩ ${escapeHtml(name)} has NOT seen it all: clear “Seen it”</button>` : ''}
         ${x.state === 'done' ? '' : `<button onclick="markPersonFinished(${jsArg(show.id)}, '${p}')" class="w-full py-1.5 rounded-xl text-[11px] font-bold border border-white/15 bg-white/5 hover:bg-neonlime/20 hover:text-neonlime hover:border-neonlime transition cursor-pointer">✓ ${escapeHtml(name)} has finished all aired episodes</button>`}
       </div>`;
   };
@@ -3600,6 +3606,24 @@ function unmarkEpisodeFor(ep, who) {
   const wasTogether = !!w.together;
   w[who] = false; w.together = false;
   if (wasTogether) { const other = who === 'me' ? 'wife' : 'me'; w[other] = true; }
+}
+
+// Undo a whole-show "Seen it" flag (for example a show that was added as "Together" by mistake). The show keeps its
+// place in the Rashid / Farah / Together views, but nobody is counted as having watched it until episodes are ticked.
+window.clearPersonSeen = function (showId, person) {
+  const show = state.shows[showId]; if (!show) return;
+  const wb = show.watchedBy || {};
+  show.startedBy = { me: !!(show.startedBy?.me || wb.me || wb.together), wife: !!(show.startedBy?.wife || wb.wife || wb.together), together: !!(show.startedBy?.together || wb.together) };
+  wb[person] = false; wb.together = false; show.watchedBy = wb;
+  if (show.status === 'completed') show.status = 'watching';
+  syncShowStatus(show); persistShows(showId);
+};
+
+// quick "who am I ticking for" switch inside the show window
+function loggerChipsHTML(showId) {
+  const { meName, wifeName } = state.settings, L = state.activeLogger;
+  const chip = (w, label, on) => `<button onclick="setActiveLogger('${w}'); renderShowDetailModal(${jsArg(showId)})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${L === w ? on : 'border-white/15 text-slate-400 hover:text-white'}">${label}</button>`;
+  return `<span class="inline-flex flex-wrap gap-1 align-middle">${chip('me', '👤 ' + escapeHtml(meName), 'border-neoncyan bg-neoncyan/20 text-neoncyan')}${chip('wife', '💖 ' + escapeHtml(wifeName), 'border-neonmagenta bg-neonmagenta/20 text-neonmagenta')}${chip('together', '💑 Together', 'border-neonlime bg-neonlime/20 text-neonlime')}</span>`;
 }
 
     // =====================================================================
