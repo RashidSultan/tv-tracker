@@ -1150,7 +1150,7 @@ const PrivateRoom=(()=>{
           seasons: existing?.seasons || seasons,
           radarInfo: aiEnrichment?.radarInfo || buildFallbackRadarInfo(showData.status, seasons.length),
           addedAt: existing?.addedAt || Date.now(),
-          updatedAt: Date.now()
+          updatedAt: Date.now(), lastActivityAt: Date.now()
         };
 
         state.shows[showId] = newShow;
@@ -1203,7 +1203,7 @@ const PrivateRoom=(()=>{
         }],
         radarInfo: ai?.radarInfo || buildFallbackRadarInfo('Running', 1),
         addedAt: Date.now(),
-        updatedAt: Date.now()
+        updatedAt: Date.now(), lastActivityAt: Date.now()
       };
       persistShows(showId);
       closeSearchDrawer();
@@ -2245,7 +2245,8 @@ const PrivateRoom=(()=>{
     }
 
     // "Recently updated" means recently WATCHED / rated / changed by you two, not touched by a background refresh
-    const activityStamp = (x) => Number(x.lastActivityAt) || Number(x.updatedAt) || Number(x.addedAt) || 0;
+    // Only real activity counts (ticking, rating, status, adding). updatedAt is only the fallback for older entries that predate lastActivityAt; background jobs no longer touch it.
+    const activityStamp = (x) => Math.min(Number(x.lastActivityAt) || Number(x.updatedAt) || Number(x.addedAt) || 0, Date.now());
     const touchActivity = (x) => { x.lastActivityAt = Date.now(); x.updatedAt = x.lastActivityAt; };
     function stampShow(id) {
       if (state.shows[id]) state.shows[id].syncedAt = Date.now();
@@ -2850,7 +2851,7 @@ const PrivateRoom=(()=>{
       r.checkedAt = Date.now();
       const fin = classifyShowFresh(show);
       show.radarInfo = { code: fin.code, headline: fin.headline, releaseDate: fin.date ? fmtDay(fin.date) : (fin.lane === 'ended' ? 'Ended' : fin.lane === 'canceled' ? 'Canceled' : 'TBA'), newsSnippet: fin.detail, checkedAt: Date.now() };
-      if (changed) show.updatedAt = Date.now();
+      // (background check: deliberately does NOT touch updatedAt / lastActivityAt, so it can't reorder 'Recently updated')
       return changed;
     }
 
@@ -4671,7 +4672,7 @@ function unmarkEpisodeFor(ep, who) {
           try {
             const o = await omdbLookup(m.imdbId);
             if (o === null) { stopped = true; break; } // limit hit / bad key / network: try again later
-            m.rtTomatometer = o.rt || 'N/A'; if (o.imdb) m.imdbRating = o.imdb; m.updatedAt = Date.now();
+            m.rtTomatometer = o.rt || 'N/A'; if (o.imdb) m.imdbRating = o.imdb;
             if (o.rt) got++; else none++;
           } catch (e) { stopped = true; break; }
           rtRunning.done++;
