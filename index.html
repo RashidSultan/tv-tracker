@@ -1358,9 +1358,9 @@ const PrivateRoom=(()=>{
       const sortBy = document.getElementById('library-sort-select')?.value || 'smart';
 
       let list = allShows.filter(s => {
-        if (state.libraryFilter === 'together' && !s.watchedBy?.together) return false;
-        if (state.libraryFilter === 'me' && !s.watchedBy?.me) return false;
-        if (state.libraryFilter === 'wife' && !s.watchedBy?.wife) return false;
+        if (state.libraryFilter === 'together' && !showWatchers(s).together) return false;
+        if (state.libraryFilter === 'me' && !showWatchers(s).me) return false;
+        if (state.libraryFilter === 'wife' && !showWatchers(s).wife) return false;
         if (state.libraryFilter === 'watchlist' && s.status !== 'watchlist') return false;
         if (state.libraryFilter === 'split' && !(s.status !== 'watchlist' && personProgress(s).split)) return false;
         if (networkFilter !== 'all' && s.network !== networkFilter) return false;
@@ -1903,6 +1903,7 @@ const PrivateRoom=(()=>{
       const show = state.shows[showId];
       if (!show) return;
       const ep = show.seasons[sIdx].episodes[eIdx];
+      materializeSeen(show);
       if (!ep.watchedBy) ep.watchedBy = { me: false, wife: false, together: false };
 
       const logger = state.activeLogger;
@@ -1924,6 +1925,7 @@ const PrivateRoom=(()=>{
     window.toggleWholeSeason = function (showId, sIdx, markWatched) {
       const show = state.shows[showId];
       if (!show) return;
+      materializeSeen(show);
       const logger = state.activeLogger;
 
       if (markWatched) {
@@ -1961,11 +1963,11 @@ const PrivateRoom=(()=>{
 
 
     function isShowWatchedInScope(show, scope) {
-      const prog = getShowProgress(show);
-      if (scope === 'together') return Boolean(show.watchedBy?.together) || (show.seasons || []).some(s => (s.episodes || []).some(e => e.watchedBy?.together));
-      if (scope === 'me') return Boolean(show.watchedBy?.me) || (show.seasons || []).some(s => (s.episodes || []).some(e => e.watchedBy?.me));
-      if (scope === 'wife') return Boolean(show.watchedBy?.wife) || (show.seasons || []).some(s => (s.episodes || []).some(e => e.watchedBy?.wife));
-      return prog.watched > 0 || Boolean(show.watchedBy?.me || show.watchedBy?.wife || show.watchedBy?.together);
+      const w = showWatchers(show);
+      if (scope === 'together') return w.together;
+      if (scope === 'me') return w.me;
+      if (scope === 'wife') return w.wife;
+      return w.me || w.wife || getShowProgress(show).watched > 0;
     }
 
 
@@ -2559,9 +2561,9 @@ const PrivateRoom=(()=>{
       const all = Object.values(state.shows);
       const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
       set('badge-all', all.length);
-      set('badge-together', all.filter(s => s.watchedBy?.together).length);
-      set('badge-me', all.filter(s => s.watchedBy?.me).length);
-      set('badge-wife', all.filter(s => s.watchedBy?.wife).length);
+      set('badge-together', all.filter(s => showWatchers(s).together).length);
+      set('badge-me', all.filter(s => showWatchers(s).me).length);
+      set('badge-wife', all.filter(s => showWatchers(s).wife).length);
       set('badge-watchlist', all.filter(s => s.status === 'watchlist').length);
       set('badge-split', typeof splitShows === 'function' ? splitShows().length : 0);
       set('vault-menu-count', all.length);
@@ -3065,27 +3067,65 @@ const PrivateRoom=(()=>{
     const VOICE_RE = /animation|anime/i;
     const NON_SCRIPTED = /talk|news|variety|reality|game show|sports|panel|award/i;
 
-    // Who is following / has watched a show. startedBy = "we began watching it" (set when you tap Track Show);
-    // it puts the show in the right Rashid / Farah / Together view but does NOT mean anyone has seen it.
-    function showWatchers(show) {
-      const wb = show.watchedBy || {}, sb = show.startedBy || {};
+    // Who is following / has watched a show: show-level flags + ticked episodes + (optionally) "we started it".
+    // includeStarted = true is for the Rashid / Farah / Together lists; Stats pass false so a show nobody has watched yet doesn't count.
+    function showWatchers(show, includeStarted = true) {
+      const wb = show.watchedBy || {}, sb = (includeStarted && show.startedBy) || {};
       let me = !!(wb.me || wb.together), wife = !!(wb.wife || wb.together), tog = !!wb.together;
-      if (!me && !wife && !tog) {
-        (show.seasons || []).forEach(se => (se.episodes || []).forEach(e => {
-          const w = e.watchedBy || {};
-          if (w.me) me = true; if (w.wife) wife = true; if (w.together) tog = true;
-        }));
+      if (!(me && wife && tog)) {
+        for (const se of (show.seasons || [])) {
+          for (const e of (se.episodes || [])) {
+            const w = e.watchedBy || {};
+            if (w.me) me = true; if (w.wife) wife = true; if (w.together) tog = true;
+            if (me && wife && tog) break;
+          }
+        }
       }
       me = me || !!(sb.me || sb.together); wife = wife || !!(sb.wife || sb.together); tog = tog || !!sb.together;
       return { me: me || tog, wife: wife || tog, together: tog };
     }
-    function watchCategory(show) {
-      const w = showWatchers(show);
+    function watchCategory(show, includeStarted = true) {
+      const w = showWatchers(show, includeStarted);
       if (w.together) return 'together';
       if (w.me && w.wife) return 'both';
       if (w.me) return 'me';
       if (w.wife) return 'wife';
       return 'none';
+    }
+    // Exactly who watched how much, episode by episode: together / both on their own / only him / only her.
+    // This is what Stats use, so catching up on a show you already finished is counted for each person truthfully.
+    function personMinutes(show) {
+      const z = () => ({ me: 0, wife: 0, tog: 0, both: 0, meOnly: 0, wifeOnly: 0, union: 0 });
+      const out = { mins: z(), eps: z(), total: 0 };
+      const wb = show.watchedBy || {};
+      const put = (me, wife, tog, mins, bump) => {
+        if (!(me || wife || tog)) return;
+        const m = bump === 'eps' ? out.eps : out.mins, n = bump === 'eps' ? 1 : mins;
+        m.union += n; if (me || tog) m.me += n; if (wife || tog) m.wife += n;
+        if (tog) m.tog += n; else if (me && wife) m.both += n; else if (me) m.meOnly += n; else m.wifeOnly += n;
+      };
+      if (show._movie) {
+        out.total = 1;
+        if (show.status === 'watchlist') return out;
+        const mins = Number(show.avgRuntime) || 0;
+        put(!!wb.me, !!wb.wife, !!wb.together, mins, 'mins'); put(!!wb.me, !!wb.wife, !!wb.together, mins, 'eps');
+        return out;
+      }
+      const eps = [];
+      (show.seasons || []).forEach(se => (se.episodes || []).forEach(e => eps.push(e)));
+      out.total = eps.length;
+      const has = { me: false, wife: false };
+      eps.forEach(e => { const w = e.watchedBy || {}; if (w.me || w.together) has.me = true; if (w.wife || w.together) has.wife = true; });
+      // an old whole-show "Seen it" with no episode detail counts as all episodes, but only for completed shows
+      const legacy = show.status === 'completed';
+      const fillMe = legacy && !has.me && !!(wb.me || wb.together), fillWife = legacy && !has.wife && !!(wb.wife || wb.together);
+      const fillTog = fillMe && fillWife && !!wb.together;
+      eps.forEach(e => {
+        const w = e.watchedBy || {}, mins = Number(e.runtime || show.avgRuntime || 45);
+        const me = !!(w.me || w.together) || fillMe, wife = !!(w.wife || w.together) || fillWife, tog = !!w.together || fillTog;
+        put(me, wife, tog, mins, 'mins'); put(me, wife, tog, mins, 'eps');
+      });
+      return out;
     }
     // Episodes watched and minutes, treating "Completed" shows with no episode ticks as fully watched
     function effectiveProgress(show) {
@@ -3141,18 +3181,27 @@ const PrivateRoom=(()=>{
     function computeVaultAnalytics(scope = 'all', content = 'tv') {
       const { meName, wifeName } = state.settings;
       const all = vaultItems(content);
-      const entries = all.map(show => ({ show, cat: watchCategory(show), w: showWatchers(show), prog: effectiveProgress(show) }))
+      const entries = all.map(show => ({ show, cat: watchCategory(show, false), w: showWatchers(show, false), prog: effectiveProgress(show), pm: personMinutes(show) }))
         .filter(x => x.cat !== 'none');
-      const scoped = entries.filter(x => scope === 'all' ? true : scope === 'together' ? x.cat === 'together' : scope === 'me' ? x.w.me : x.w.wife);
+      // each person's own numbers: a person's scope counts only what THEY watched (episodes and minutes), not the other one's
+      const scopedProg = (x) => {
+        const f = scope === 'me' ? 'me' : scope === 'wife' ? 'wife' : scope === 'together' ? 'tog' : null;
+        if (!f) return x.prog;
+        const watched = x.pm.eps[f], total = x.pm.total || x.prog.total;
+        return { ...x.prog, total, watched, watchedMinutes: x.pm.mins[f], percent: total ? Math.round(watched / total * 100) : 0 };
+      };
+      const scoped = entries.filter(x => scope === 'all' ? true : scope === 'together' ? x.pm.eps.tog > 0 || x.cat === 'together' : scope === 'me' ? x.w.me : x.w.wife)
+        .map(x => scope === 'all' ? x : { ...x, prog: scopedProg(x) });
 
       const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
       const mins = (x) => x.prog.watchedMinutes;
       const byCat = { together: [], both: [], me: [], wife: [] };
       entries.forEach(x => byCat[x.cat].push(x));
-      const catStat = (arr) => ({ shows: arr.length, eps: sum(arr, x => x.prog.watched), mins: sum(arr, mins) });
-      const split = { together: catStat(byCat.together), both: catStat(byCat.both), me: catStat(byCat.me), wife: catStat(byCat.wife) };
+      // together = watched side by side; both = each watched it on their own; me / wife = only that person watched these episodes
+      const bucket = (f) => { const hit = entries.filter(x => x.pm.eps[f] > 0 || x.pm.mins[f] > 0); return { shows: hit.length, eps: sum(hit, x => x.pm.eps[f]), mins: sum(hit, x => x.pm.mins[f]) }; };
+      const split = { together: bucket('tog'), both: bucket('both'), me: bucket('meOnly'), wife: bucket('wifeOnly') };
       const unionMins = split.together.mins + split.both.mins + split.me.mins + split.wife.mins;
-      const personMins = { me: split.together.mins + split.both.mins + split.me.mins, wife: split.together.mins + split.both.mins + split.wife.mins };
+      const personMins = { me: sum(entries, x => x.pm.mins.me), wife: sum(entries, x => x.pm.mins.wife) };
       const meShows = entries.filter(x => x.w.me).length, wifeShows = entries.filter(x => x.w.wife).length;
       const bothShows = entries.filter(x => x.w.me && x.w.wife).length;
       const overlapPct = entries.length ? Math.round(bothShows / entries.length * 100) : 0;
@@ -3459,8 +3508,8 @@ function personProgress(show) {
 
 function syncShowStatus(show) {
   const pp = personProgress(show);
-  const tracking = ['me', 'wife'].filter(p => pp[p].watched > 0);
-  const allFinished = pp.total > 0 && tracking.length > 0 && tracking.every(p => pp[p].finished);
+  const tracking = ['me', 'wife'].filter(p => pp[p].watched > 0 || pp[p].state === 'seen');
+  const allFinished = pp.total > 0 && tracking.length > 0 && tracking.every(p => pp[p].finished || pp[p].state === 'seen');
   touchActivity(show);
   if (allFinished) show.status = 'completed';
   else if (show.status === 'completed') show.status = 'watching';
@@ -3624,6 +3673,24 @@ function loggerChipsHTML(showId) {
   const { meName, wifeName } = state.settings, L = state.activeLogger;
   const chip = (w, label, on) => `<button onclick="setActiveLogger('${w}'); renderShowDetailModal(${jsArg(showId)})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${L === w ? on : 'border-white/15 text-slate-400 hover:text-white'}">${label}</button>`;
   return `<span class="inline-flex flex-wrap gap-1 align-middle">${chip('me', '👤 ' + escapeHtml(meName), 'border-neoncyan bg-neoncyan/20 text-neoncyan')}${chip('wife', '💖 ' + escapeHtml(wifeName), 'border-neonmagenta bg-neonmagenta/20 text-neonmagenta')}${chip('together', '💑 Together', 'border-neonlime bg-neonlime/20 text-neonlime')}</span>`;
+}
+
+// An old whole-show "Seen it" (no episode detail) on a finished show is turned into real ticked episodes the moment anyone
+// changes that show, so the person who saw it before keeps their full credit when the other one starts or catches up.
+function materializeSeen(show) {
+  if (show.status !== 'completed' || !(show.seasons || []).length) return;
+  const wb = show.watchedBy || {};
+  const eps = []; show.seasons.forEach(se => (se.episodes || []).forEach(e => eps.push(e)));
+  if (!eps.length) return;
+  const has = { me: false, wife: false };
+  eps.forEach(e => { const w = e.watchedBy || {}; if (w.me || w.together) has.me = true; if (w.wife || w.together) has.wife = true; });
+  const meFlag = !has.me && !!(wb.me || wb.together), wifeFlag = !has.wife && !!(wb.wife || wb.together);
+  if (!meFlag && !wifeFlag) return;
+  const tog = meFlag && wifeFlag && !!wb.together;
+  eps.forEach(e => {
+    if (!e.watchedBy) e.watchedBy = { me: false, wife: false, together: false };
+    if (meFlag) e.watchedBy.me = true; if (wifeFlag) e.watchedBy.wife = true; if (tog) e.watchedBy.together = true;
+  });
 }
 
     // =====================================================================
@@ -4177,11 +4244,12 @@ function loggerChipsHTML(showId) {
     }
     function movieVisitLabel(v) { return v.where === 'theater' ? '🎟 Theater' : v.where === 'home' ? '🏠 ' + (v.on || 'Home') : (v.on ? '🏠 ' + v.on : ''); }
     function movieWhereLabel(m) {
-      const vs = movieVisits(m).filter(v => movieVisitLabel(v));
-      if (!vs.length) return '';
-      if (vs.length === 1) return movieVisitLabel(vs[0]);
+      const all = movieVisits(m);
+      if (all.length === 1) return movieVisitLabel(all[0]);
+      const vs = all.filter(v => v.who.length || movieVisitLabel(v));
+      if (!vs.some(v => movieVisitLabel(v))) return '';
       const nm = { me: state.settings.meName || 'Rashid', wife: state.settings.wifeName || 'Farah' };
-      return vs.map(v => v.who.map(p => nm[p]).join(' & ') + ': ' + movieVisitLabel(v)).join(' • ');
+      return vs.map(v => v.who.map(p => nm[p]).join(' & ') + ': ' + (movieVisitLabel(v) || '?')).join(' • ');
     }
     function movieNetwork(m) {
       const vs = movieVisits(m); const v = vs.find(x => x.where !== 'theater');
@@ -5065,13 +5133,32 @@ function loggerChipsHTML(showId) {
         <div class="t">${escapeHtml(t)}</div><div class="s">${escapeHtml(sub || '')}</div>${pct != null ? `<div class="tv-bar"><i style="width:${pct}%"></i></div>` : ''}</button>`;
     }
     const tvRowOf = (title, cards, sub) => cards.length ? `<div class="tv-h">${title}</div>${sub ? `<div class="tv-sub">${sub}</div>` : ''}<div class="tv-row">${cards.join('')}</div>` : '';
+    // "Continue watching" for whoever is holding the remote: Rashid sees what HE hasn't finished, Farah what SHE hasn't,
+    // and the shared profile sees everything either of you is following.
+    function tvContinueFor(s, who) {
+      if (s.status !== 'watching') return false;
+      const w = showWatchers(s); if (!(w.me || w.wife)) return false;
+      const pp = personProgress(s); if (!pp.total) return false;
+      const open = p => pp[p].state !== 'done' && pp[p].state !== 'seen';
+      if (who === 'me' || who === 'wife') return !!w[who] && open(who);
+      // shared profile: what you do together; shows where you are on different episodes have their own "Out of sync" row
+      return (w.together || (w.me && w.wife)) && !pp.split && (open('me') || open('wife'));
+    }
+    // progress ring for the current profile: that person's own progress (together = the one who is further behind)
+    function tvPct(s, who) {
+      if (s.status === 'watchlist') return null;
+      const pp = personProgress(s); if (!pp.total) return effectiveProgress(s).percent;
+      const v = x => x.state === 'done' || x.state === 'seen' ? 100 : x.percent;
+      if (who === 'me' || who === 'wife') return pp[who].state === 'none' ? 0 : v(pp[who]);
+      const a = pp.me, b = pp.wife; return a.state !== 'none' && b.state !== 'none' ? Math.min(v(a), v(b)) : v(a.state !== 'none' ? a : b);
+    }
     function tvNextEp(show, who) {
       const today = new Date().toISOString().slice(0, 10);
       for (let si = 0; si < (show.seasons || []).length; si++) {
         const eps = show.seasons[si].episodes || [];
         for (let ei = 0; ei < eps.length; ei++) {
           const ep = eps[ei], w = ep.watchedBy || {};
-          const seen = who === 'together' ? w.together : (w[who] || w.together);
+          const seen = who === 'together' ? (w.together || (w.me && w.wife)) : (w[who] || w.together);
           if (seen) continue;
           if (ep.airdate && ep.airdate > today) return null;
           return { si, ei, ep, label: `S${show.seasons[si].seasonNumber ?? si + 1} E${ep.number ?? ei + 1}` };
@@ -5117,7 +5204,7 @@ function loggerChipsHTML(showId) {
     function tvHome() {
       const shows = Object.values(state.shows), movies = Object.values(state.movies || {});
       const A = computeVaultAnalytics('all', 'all'); const chem = computeChemistry(A);
-      const cont = shows.filter(s => s.status === 'watching' && watchCategory(s) !== 'none').sort((a, b) => activityStamp(b) - activityStamp(a));
+      const cont = shows.filter(s => tvContinueFor(s, state.activeLogger)).sort((a, b) => activityStamp(b) - activityStamp(a));
       const fresh = shows.filter(isFollowedShow).map(s => ({ s, c: classifyShow(s) }));
       const newSeasons = fresh.filter(x => x.c.lane === 'new'), soon = fresh.filter(x => x.c.lane === 'soon' || x.c.lane === 'airing');
       const hero = cont[0];
@@ -5133,7 +5220,7 @@ function loggerChipsHTML(showId) {
       const nextUp = chem.next.map(x => x.show._movie ? tvCard('movie', state.movies[x.show.id] || x.show, x.why) : tvCard('show', x.show, x.why));
       const picksM = (movieRec.ranked || []).slice(0, 14).map(r => tvPickCard('movie', r));
       return heroHTML +
-        tvRowOf('▶ Continue watching', cont.slice(0, 16).map(s => tvCard('show', s, tvShowSub(s), effectiveProgress(s).percent))) +
+        tvRowOf('▶ Continue watching', cont.slice(0, 16).map(s => tvCard('show', s, tvShowSub(s), tvPct(s, state.activeLogger)))) +
         tvRowOf('🔀 Out of sync: pick up where each of you left off', shows.filter(tvSplit).sort((a, b) => personProgress(b).gap - personProgress(a).gap).slice(0, 16).map(s => tvCard('show', s, tvShowSub(s), null, '🔀')), 'You two are on different episodes. Open one to see who is ahead.') +
         tvRowOf('🎉 New seasons ready', newSeasons.slice(0, 16).map(x => tvCard('show', x.s, x.c.headline))) +
         tvRowOf('🍿 Next up together', nextUp) +
@@ -5152,7 +5239,7 @@ function loggerChipsHTML(showId) {
       const pred = { all: () => true, together: s => watchCategory(s) === 'together', me: s => showWatchers(s).me, wife: s => showWatchers(s).wife, watching: s => s.status === 'watching', completed: s => s.status === 'completed', watchlist: s => s.status === 'watchlist', dropped: s => s.status === 'dropped', split: s => !!tvSplit(s) }[f] || (() => true);
       const list = all.filter(pred).sort((a, b) => activityStamp(b) - activityStamp(a));
       return tvChips([['all', `All ${all.length}`], ['together', '💑 Together'], ['me', '👤 ' + escapeHtml(nm.me)], ['wife', '💖 ' + escapeHtml(nm.wife)], ['watching', 'Watching'], ['completed', 'Completed'], ['watchlist', '🔮 Watchlist'], ['dropped', 'Dropped'], ['split', `🔀 Out of sync ${all.filter(tvSplit).length}`]], f, 'tvSetShowFilter') +
-        (list.length ? `<div class="tv-grid">${list.map(s => tvCard('show', s, tvShowSub(s), s.status === 'watchlist' ? null : effectiveProgress(s).percent, tvSplit(s) ? '🔀 Out of sync' : '')).join('')}</div>` : `<div class="tv-empty">Nothing here yet.</div>`);
+        (list.length ? `<div class="tv-grid">${list.map(s => tvCard('show', s, tvShowSub(s), s.status === 'watchlist' ? null : tvPct(s, state.activeLogger), tvSplit(s) ? '🔀 Out of sync' : '')).join('')}</div>` : `<div class="tv-empty">Nothing here yet.</div>`);
     }
     function tvMovies() {
       const nm = tvNames(); const f = tv.movieFilter;
