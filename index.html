@@ -937,7 +937,8 @@ const PrivateRoom=(()=>{
       await loadMoviesFromStorage();
       await loadShowsFromStorage();
       updateNameLabels();
-      setActiveLogger('together');
+      setActiveLogger(getDeviceWho() || 'together');
+      { const ls = document.getElementById('library-sort-select'); if (ls) ls.value = 'recent'; }   // open on Recently Updated, not Finish First
       switchMainView('library', 'all');
 
       const cached = lsGetJSON(STORAGE_KEYS.AI_TASTE_CACHE, null);
@@ -949,6 +950,7 @@ const PrivateRoom=(()=>{
       } else {
         updateSyncIndicator(false, 'Local Browser Mode (Click Setup to Sync)');
       }
+      ensureDeviceIdentity();
       startDailyRadarScheduler();
       if (location.hash === '#tv') setTimeout(() => enterTvMode(), 500);
     });
@@ -1385,13 +1387,13 @@ const PrivateRoom=(()=>{
             const remB = Math.max(0, getShowProgress(b).total - getShowProgress(b).watched);
             if (remA !== remB) return remA - remB;
           }
-          return (b.updatedAt || b.addedAt || 0) - (a.updatedAt || a.addedAt || 0);
+          return activityStamp(b) - activityStamp(a);
         }
         if (sortBy === 'episodes') return getShowProgress(b).watched - getShowProgress(a).watched;
         if (sortBy === 'watchtime') return getShowProgress(b).watchedMinutes - getShowProgress(a).watchedMinutes;
         if (sortBy === 'alpha') return a.title.localeCompare(b.title);
         if (sortBy === 'progress') return getShowProgress(b).percent - getShowProgress(a).percent;
-        return (b.updatedAt || b.addedAt || 0) - (a.updatedAt || a.addedAt || 0);
+        return activityStamp(b) - activityStamp(a);
       });
 
       const grid = document.getElementById('shows-grid');
@@ -1592,7 +1594,7 @@ const PrivateRoom=(()=>{
       if (show.status === 'watchlist' && (show.watchedBy.me || show.watchedBy.wife || show.watchedBy.together)) {
         show.status = 'watching';
       }
-      show.updatedAt = Date.now();
+      touchActivity(show);
       persistShows(showId);
     };
 
@@ -1601,7 +1603,7 @@ const PrivateRoom=(()=>{
       if (!show) return;
       if (!show.ratings) show.ratings = { me: 0, wife: 0 };
       show.ratings[person] = Number(rating);
-      show.updatedAt = Date.now();
+      touchActivity(show);
       persistShows(showId);
       showToast(`Saved ${person === 'me' ? state.settings.meName : state.settings.wifeName}'s ${rating}/10 rating!`, 'success');
     };
@@ -1614,7 +1616,7 @@ const PrivateRoom=(()=>{
         markAllSeasonsAndEpisodesComplete(show, state.activeLogger);
         showToast(`Marked "${show.title}" and all seasons & episodes as completed!`, 'success');
       }
-      show.updatedAt = Date.now();
+      touchActivity(show);
       persistShows(showId);
     };
 
@@ -1909,11 +1911,7 @@ const PrivateRoom=(()=>{
         markEpisodeAndPriorWatched(show, sIdx, eIdx, logger);
         if (show.status === 'watchlist') show.status = 'watching';
       } else {
-        ep.watchedBy[logger] = false;
-        if (logger === 'together') {
-          ep.watchedBy.me = false;
-          ep.watchedBy.wife = false;
-        }
+        unmarkEpisodeFor(ep, logger);
       }
 
       syncShowStatus(show);
@@ -1932,9 +1930,7 @@ const PrivateRoom=(()=>{
         markEpisodeAndPriorWatched(show, sIdx, lastEpIdx, logger);
         if (show.status === 'watchlist') show.status = 'watching';
       } else {
-        show.seasons[sIdx].episodes.forEach(ep => {
-          ep.watchedBy = { me: false, wife: false, together: false };
-        });
+        show.seasons[sIdx].episodes.forEach(ep => unmarkEpisodeFor(ep, logger));
       }
 
       syncShowStatus(show);
@@ -2248,6 +2244,9 @@ const PrivateRoom=(()=>{
       return { added, updated, skipped };
     }
 
+    // "Recently updated" means recently WATCHED / rated / changed by you two, not touched by a background refresh
+    const activityStamp = (x) => Number(x.lastActivityAt) || Number(x.updatedAt) || Number(x.addedAt) || 0;
+    const touchActivity = (x) => { x.lastActivityAt = Date.now(); x.updatedAt = x.lastActivityAt; };
     function stampShow(id) {
       if (state.shows[id]) state.shows[id].syncedAt = Date.now();
     }
@@ -2272,22 +2271,72 @@ const PrivateRoom=(()=>{
       fbPush(ids);
     }
 
-    async function fbPush(ids) {
+    /* ---------- cloud sync core: leaf-level writes + 3-way merge ----------
+       Writing a whole show/movie lets two devices overwrite each other (one device's stale copy
+       erases the other's marks). Instead each device only writes the individual fields it changed,
+       measured against the last copy it knew was in the cloud (the "shadow"). */
+    const fbJson = (o) => JSON.parse(JSON.stringify(o));
+    function fbClean(v) {            // what Firebase would actually store: no null / empty arrays / empty objects
+      if (Array.isArray(v)) { const a = v.map(fbClean); return a.length ? a : undefined; }
+      if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(k => { const x = fbClean(v[k]); if (x !== undefined) o[k] = x; }); return Object.keys(o).length ? o : undefined; }
+      return v === null || v === undefined ? undefined : v;
+    }
+    const fbSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    function leafDiff(a, b, path, out) {
+      const isO = (v) => v && typeof v === 'object';
+      if (!isO(a) || !isO(b) || Array.isArray(a) !== Array.isArray(b) || (Array.isArray(a) && a.length !== b.length)) {
+        if (!fbSame(a, b)) out[path] = b === undefined ? null : b;
+        return;
+      }
+      new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => leafDiff(a[k], b[k], path + '/' + k, out));
+    }
+    // three-way merge of plain JSON: base = last cloud copy we knew, local = ours, remote = cloud now
+    function merge3(base, local, remote, localNewer) {
+      if (fbSame(local, remote)) return local;
+      if (fbSame(base, local)) return remote;     // only the cloud changed
+      if (fbSame(base, remote)) return local;     // only we changed
+      const isO = (v) => v && typeof v === 'object' && !Array.isArray(v);
+      if (isO(local) && isO(remote)) {
+        const out = {};
+        new Set([...Object.keys(local), ...Object.keys(remote)]).forEach(k => { const v = merge3(base && base[k], local[k], remote[k], localNewer); if (v !== undefined) out[k] = v; });
+        return out;
+      }
+      if (Array.isArray(local) && Array.isArray(remote) && local.length === remote.length) return local.map((_, i) => merge3(base && base[i], local[i], remote[i], localNewer));
+      if (base === undefined && typeof local === 'boolean' && typeof remote === 'boolean') return local || remote; // no history (first sync after update): never lose a tick
+      return localNewer ? local : remote;         // genuine conflict on one field: newer device wins
+    }
+    state.fbShadow = state.fbShadow || {};
+    state.fbShadowMovies = state.fbShadowMovies || {};
+    let shadowTimer = null;
+    function saveShadows() { clearTimeout(shadowTimer); shadowTimer = setTimeout(() => { try { idbSet('fbshadow', { shows: state.fbShadow, movies: state.fbShadowMovies }); } catch (e) {} }, 1500); }
+    // write only changed leaves of the given items under `${rooms}/<room>/<kind>`
+    async function fbPushDiff(kind, ids, store, shadow) {
       if (!(state.firebaseConnected && state.db && state.fbReady && state.settings.roomId)) return;
       const roomKey = sanitizeRoomKey(state.settings.roomId);
-      const list = ids ? ids.filter(id => state.shows[id]) : Object.keys(state.shows);
-      if (!list.length) return;
+      const list = (ids || Object.keys(store)).filter(id => store[id]);
+      const upd = {}; const sent = {};
+      list.forEach(id => {
+        const loc = fbClean(fbJson(store[id])) || {};
+        const sh = shadow[id];
+        if (!sh) upd[id] = loc;
+        else { const d = {}; leafDiff(sh, loc, '', d); const keys = Object.keys(d); if (keys.length > 250) upd[id] = loc; else keys.forEach(k => { upd[id + k] = d[k]; }); }
+        sent[id] = loc;
+      });
+      const keys = Object.keys(upd);
+      if (!keys.length) return;
       try {
-        for (let i = 0; i < list.length; i += 25) {
-          const batch = {};
-          list.slice(i, i + 25).forEach(id => { batch[id] = JSON.parse(JSON.stringify(state.shows[id])); });
-          await state.db.ref(`rooms/${roomKey}/shows`).update(batch);
+        for (let i = 0; i < keys.length; i += 200) {
+          const batch = {}; keys.slice(i, i + 200).forEach(k => { batch[k] = upd[k]; });
+          await state.db.ref(`rooms/${roomKey}/${kind}`).update(batch);
         }
+        Object.keys(sent).forEach(id => { shadow[id] = sent[id]; });
+        saveShadows();
       } catch (err) {
         console.error('Firebase write error:', err);
         updateSyncIndicator(false, 'Sync write failed (saved on this device)');
       }
     }
+    async function fbPush(ids) { return fbPushDiff('shows', ids, state.shows, state.fbShadow); }
 
     let refreshTimer = null;
     function scheduleRefresh() {
@@ -2355,13 +2404,16 @@ const PrivateRoom=(()=>{
         const showsRef = state.db.ref(`rooms/${roomKey}/shows`);
         state.fbShowsRef = showsRef;
 
+        // Live events come in server order, so the cloud copy is the truth (this also fixes devices whose
+        // clocks disagree: before, a "newer-looking" stale copy could ignore the other person's change).
         const onRemoteChild = (snap) => {
           const incoming = normalizeShow(snap.val(), snap.key);
           if (!incoming) return;
+          const clean = fbClean(fbJson(incoming)) || {};
+          state.fbShadow[incoming.id] = clean;
+          saveShadows();
           const cur = state.shows[incoming.id] || state.shows[snap.key];
-          const curStamp = cur ? Math.max(cur.updatedAt || 0, cur.syncedAt || 0) : -1;
-          const inStamp = Math.max(incoming.updatedAt || 0, incoming.syncedAt || 0);
-          if (cur && inStamp <= curStamp) return;
+          if (cur && fbSame(fbClean(fbJson(cur)), clean)) return;   // our own echo: nothing to redraw
           state.shows[incoming.id] = incoming;
           scheduleRefresh();
         };
@@ -2371,21 +2423,35 @@ const PrivateRoom=(()=>{
           const remotePairs = remoteVal ? extractShowsFromAny(remoteVal) : [];
           const remoteMap = {};
           remotePairs.forEach(([k, v]) => { remoteMap[v.id != null ? String(v.id) : k] = v; });
-          const result = mergeShowsIn(remotePairs);
-
-          // push anything this device has that the cloud lacks or has older
+          try { const sh = await idbGet('fbshadow'); if (sh) { state.fbShadow = sh.shows || {}; state.fbShadowMovies = sh.movies || {}; } } catch (e) {}
           const up = [];
-          Object.values(state.shows).forEach(s => {
-            const r = remoteMap[s.id];
-            if (!r || Math.max(s.updatedAt || 0, s.syncedAt || 0) > Math.max(Number(r.updatedAt) || 0, Number(r.syncedAt) || 0)) up.push(s.id);
+          const result = { added: 0, updated: 0, skipped: 0 };
+          remotePairs.forEach(([k, raw]) => {
+            const inc = normalizeShow(raw, k); if (!inc) { result.skipped++; return; }
+            let key = inc.id;
+            if (!state.shows[key] && inc.tvmazeId) { const dup = Object.values(state.shows).find(x => x.tvmazeId && Number(x.tvmazeId) === Number(inc.tvmazeId)); if (dup) key = dup.id; }
+            const cur = state.shows[key];
+            const remoteClean = fbClean(fbJson(inc)) || {};
+            if (!cur) { state.shows[inc.id] = inc; state.fbShadow[inc.id] = remoteClean; result.added++; return; }
+            const localClean = fbClean(fbJson(cur)) || {};
+            if (fbSame(localClean, remoteClean)) { state.fbShadow[key] = remoteClean; return; }
+            const localNewer = Math.max(cur.updatedAt || 0, cur.syncedAt || 0) > Math.max(inc.updatedAt || 0, inc.syncedAt || 0);
+            const merged = merge3(state.fbShadow[key], localClean, remoteClean, localNewer);
+            const m = normalizeShow(merged, key); if (!m) return;
+            m.id = key; state.shows[key] = m; result.updated++;
+            state.fbShadow[key] = remoteClean;           // base for the diff push below
+            if (!fbSame(fbClean(fbJson(m)), remoteClean)) up.push(key);
           });
+          // shows only this device has: push them up whole
+          Object.values(state.shows).forEach(s => { if (!remoteMap[s.id] && !state.fbShadow[s.id]) up.push(s.id); });
           state.fbReady = true;
           if (up.length) await fbPush(up);
+          saveShadows();
 
           showsRef.on('child_added', onRemoteChild);
           showsRef.on('child_changed', onRemoteChild);
           showsRef.on('child_removed', (s) => {
-            Object.keys(state.shows).forEach(k => { if (k === s.key) delete state.shows[k]; });
+            Object.keys(state.shows).forEach(k => { if (k === s.key) delete state.shows[k]; }); delete state.fbShadow[s.key];
             scheduleRefresh();
           });
 
@@ -3033,7 +3099,7 @@ const PrivateRoom=(()=>{
     // Movies are wrapped so every stat, taste and chemistry calculation can treat them like shows
     function movieAsShow(m) {
       return { id: m.id, title: m.title, year: m.year, genres: m.genres || [], type: '', _movie: true,
-        network: m.watchedWhere === 'theater' ? '🎟 Theater' : canonChannel(m.watchedOn || 'Not specified'), watchedWhere: m.watchedWhere,
+        network: movieNetwork(m), watchedWhere: movieAnyTheater(m) ? 'theater' : (movieVisits(m)[0] || {}).where || '',
         cast: (m.cast || []).map(c => ({ ...c, personId: null })), status: m.status, watchedBy: m.watchedBy, ratings: m.ratings,
         addedAt: m.addedAt, updatedAt: m.updatedAt, avgRuntime: m.runtime, rtTomatometer: m.rtTomatometer, seasons: [] };
     }
@@ -3389,6 +3455,7 @@ function syncShowStatus(show) {
   const pp = personProgress(show);
   const tracking = ['me', 'wife'].filter(p => pp[p].watched > 0);
   const allFinished = pp.total > 0 && tracking.length > 0 && tracking.every(p => pp[p].finished);
+  touchActivity(show);
   if (allFinished) show.status = 'completed';
   else if (show.status === 'completed') show.status = 'watching';
 }
@@ -3521,6 +3588,17 @@ function renderSyncStats() {
       <span class="text-xs text-slate-300 shrink-0">${escapeHtml(splitSummaryText(s))}${pp.gap ? ` <span class="text-neonyellow font-bold">(${pp.gap} ep)</span>` : ''}</span>
     </button>`;
   }).join('') + (list.length > 12 ? `<p class="text-[11px] text-slate-500 pt-1">+ ${list.length - 12} more in Vault ▾ → Out of sync</p>` : '');
+}
+
+// Un-tick an episode for ONE person. "together" is just a shortcut that means both ticked, so it has to
+// go whenever either person is un-ticked; the other person keeps their own tick.
+function unmarkEpisodeFor(ep, who) {
+  if (!ep.watchedBy) ep.watchedBy = { me: false, wife: false, together: false };
+  const w = ep.watchedBy;
+  if (who === 'together') { w.me = false; w.wife = false; w.together = false; return; }
+  const wasTogether = !!w.together;
+  w[who] = false; w.together = false;
+  if (wasTogether) { const other = who === 'me' ? 'wife' : 'me'; w[other] = true; }
 }
 
     // =====================================================================
@@ -4050,10 +4128,47 @@ function renderSyncStats() {
       m.providers = Array.isArray(m.providers) ? m.providers : Object.values(m.providers || {});
       m.watchedWhere = m.watchedWhere === 'theater' || m.watchedWhere === 'home' ? m.watchedWhere : '';
       m.watchedOn = String(m.watchedOn || '');
+      // seenWhere = optional per-person places, for when the two of you saw it separately (theater for one, home for the other)
+      if (m.seenWhere && typeof m.seenWhere === 'object') {
+        const sw = {};
+        ['me', 'wife'].forEach(p => { const x = m.seenWhere[p]; if (x && typeof x === 'object') { const wh = x.where === 'theater' || x.where === 'home' ? x.where : ''; sw[p] = { where: wh, on: wh === 'theater' ? '' : String(x.on || '') }; } });
+        if (sw.me || sw.wife) m.seenWhere = sw; else delete m.seenWhere;
+      } else delete m.seenWhere;
       m.runtime = Number(m.runtime) || 120;
       m.type = 'Feature Film'; m.network = m.network || 'Feature Film';
       m.addedAt = Number(m.addedAt) || 0; m.updatedAt = Number(m.updatedAt) || m.addedAt || 0;
       return m;
+    }
+    // ---- where each person saw a movie ----
+    function movieSeen(m, p) { const s = m.seenWhere && m.seenWhere[p]; return s ? { where: s.where || '', on: s.on || '' } : { where: m.watchedWhere || '', on: m.watchedOn || '' }; }
+    // One "visit" = one place/time someone watched it. Together (or no split) = one visit; split = one per person (merged if identical).
+    function movieVisits(m) {
+      const w = m.watchedBy || {}; const people = ['me', 'wife'].filter(p => w[p]);
+      const dflt = { where: m.watchedWhere || '', on: m.watchedOn || '' };
+      if (!people.length || !m.seenWhere || w.together) return [{ who: people, ...dflt }];
+      const out = [];
+      people.forEach(p => { const s = movieSeen(m, p); const hit = out.find(v => v.where === s.where && v.on === s.on); if (hit) hit.who.push(p); else out.push({ who: [p], ...s }); });
+      return out;
+    }
+    function movieVisitLabel(v) { return v.where === 'theater' ? '🎟 Theater' : v.where === 'home' ? '🏠 ' + (v.on || 'Home') : (v.on ? '🏠 ' + v.on : ''); }
+    function movieWhereLabel(m) {
+      const vs = movieVisits(m).filter(v => movieVisitLabel(v));
+      if (!vs.length) return '';
+      if (vs.length === 1) return movieVisitLabel(vs[0]);
+      const nm = { me: state.settings.meName || 'Rashid', wife: state.settings.wifeName || 'Farah' };
+      return vs.map(v => v.who.map(p => nm[p]).join(' & ') + ': ' + movieVisitLabel(v)).join(' • ');
+    }
+    function movieNetwork(m) {
+      const vs = movieVisits(m); const v = vs.find(x => x.where !== 'theater');
+      if (!v) return vs.some(x => x.where === 'theater') ? '🎟 Theater' : canonChannel('Not specified');
+      return canonChannel(v.on || 'Not specified');
+    }
+    function movieAnyTheater(m) { return movieVisits(m).some(v => v.where === 'theater'); }
+    // keep the old single fields as a sensible default so an older copy of the app still shows something
+    function syncMovieDefault(m) {
+      if (!m.seenWhere) return;
+      const w = m.watchedBy || {}; const p = ['me', 'wife'].find(x => w[x]) || 'me'; const s = movieSeen(m, p);
+      m.watchedWhere = s.where; m.watchedOn = s.on;
     }
     function movieStamp(m) { return Math.max(m.updatedAt || 0, m.syncedAt || 0); }
 
@@ -4066,17 +4181,7 @@ function renderSyncStats() {
       Object.entries(data || {}).forEach(([k, v]) => { const n = normalizeMovie(v, k); if (n) state.movies[n.id] = n; });
     }
 
-    async function fbPushMovies(ids) {
-      if (!(state.firebaseConnected && state.db && state.fbReady && state.settings.roomId)) return;
-      const roomKey = sanitizeRoomKey(state.settings.roomId);
-      const list = (ids || Object.keys(state.movies)).filter(id => state.movies[id]);
-      if (!list.length) return;
-      try {
-        const batch = {};
-        list.forEach(id => { batch[id] = JSON.parse(JSON.stringify(state.movies[id])); });
-        await state.db.ref(`rooms/${roomKey}/movies`).update(batch);
-      } catch (e) { console.error('Movie sync write failed', e); }
-    }
+    async function fbPushMovies(ids) { return fbPushDiff('movies', ids, state.movies, state.fbShadowMovies); }
 
     function persistMovies(ids) {
       const list = ids == null ? Object.keys(state.movies) : (Array.isArray(ids) ? ids : [ids]);
@@ -4096,23 +4201,35 @@ function renderSyncStats() {
       state.fbMoviesRef = ref;
       const onChild = (snap) => {
         const inc = normalizeMovie(snap.val(), snap.key); if (!inc) return;
+        const clean = fbClean(fbJson(inc)) || {};
+        state.fbShadowMovies[inc.id] = clean; saveShadows();
         const cur = state.movies[inc.id];
-        if (cur && movieStamp(inc) <= movieStamp(cur)) return;
+        if (cur && fbSame(fbClean(fbJson(cur)), clean)) return;   // our own echo
         state.movies[inc.id] = inc; scheduleMovieCacheSave();
         updateNavBadges(); if (state.activeView === 'movies') renderMoviesView();
+        if (typeof paintVaultBadges === 'function') paintVaultBadges();
+        if (!$('movie-modal')?.classList.contains('hidden') && state.selectedMovieId === inc.id) renderMovieModal(inc.id);
       };
       ref.once('value').then(async (snap) => {
         const remote = snap.val() || {};
         const up = [];
         Object.entries(remote).forEach(([k, v]) => {
           const inc = normalizeMovie(v, k); if (!inc) return;
+          const remoteClean = fbClean(fbJson(inc)) || {};
           const cur = state.movies[inc.id];
-          if (!cur || movieStamp(inc) > movieStamp(cur)) state.movies[inc.id] = inc;
+          if (!cur) { state.movies[inc.id] = inc; state.fbShadowMovies[inc.id] = remoteClean; return; }
+          const localClean = fbClean(fbJson(cur)) || {};
+          if (fbSame(localClean, remoteClean)) { state.fbShadowMovies[inc.id] = remoteClean; return; }
+          const localNewer = movieStamp(cur) > movieStamp(inc);
+          const merged = normalizeMovie(merge3(state.fbShadowMovies[inc.id], localClean, remoteClean, localNewer), inc.id);
+          if (!merged) return;
+          state.movies[inc.id] = merged; state.fbShadowMovies[inc.id] = remoteClean;
+          if (!fbSame(fbClean(fbJson(merged)), remoteClean)) up.push(inc.id);
         });
-        Object.values(state.movies).forEach(m => { const r = remote[m.id]; if (!r || movieStamp(m) > Math.max(Number(r.updatedAt) || 0, Number(r.syncedAt) || 0)) up.push(m.id); });
+        Object.values(state.movies).forEach(m => { if (!remote[m.id] && !state.fbShadowMovies[m.id]) up.push(m.id); });
         if (up.length) await fbPushMovies(up);
         ref.on('child_added', onChild); ref.on('child_changed', onChild);
-        ref.on('child_removed', (s) => { delete state.movies[s.key]; scheduleMovieCacheSave(); updateNavBadges(); if (state.activeView === 'movies') renderMoviesView(); });
+        ref.on('child_removed', (s) => { delete state.movies[s.key]; delete state.fbShadowMovies[s.key]; scheduleMovieCacheSave(); updateNavBadges(); if (state.activeView === 'movies') renderMoviesView(); });
         scheduleMovieCacheSave(); updateNavBadges(); if (state.activeView === 'movies') renderMoviesView();
       }).catch(e => console.warn('Movies sync unavailable', e));
     }
@@ -4316,11 +4433,48 @@ function renderSyncStats() {
       if (who === 'together') { if (w.together) w.together = false; else { w.together = w.me = w.wife = true; } }
       else { w[who] = !w[who]; if (!w[who]) w.together = false; }
       m.status = (w.me || w.wife || w.together) ? 'completed' : 'watchlist';
-      m.updatedAt = Date.now(); persistMovies(id);
+      // places: together = one shared place; a second person marking it on their own starts their own (empty) place
+      if (w.together) delete m.seenWhere;
+      else if (w.me && w.wife && !m.seenWhere && who !== 'together') {
+        const was = { where: m.watchedWhere || '', on: m.watchedOn || '' }, other = who === 'me' ? 'wife' : 'me';
+        m.seenWhere = { [other]: was, [who]: { where: '', on: '' } };
+      } else if (m.seenWhere && !(w.me && w.wife)) {
+        const keep = ['me', 'wife'].find(p => w[p]);
+        if (keep) { const s = movieSeen(m, keep); m.watchedWhere = s.where; m.watchedOn = s.on; }
+        delete m.seenWhere;
+      }
+      touchActivity(m); persistMovies(id);
+    };
+    function movieWhereRowHTML(m, id, who, label) {
+      const cur = who === 'all' ? { where: m.watchedWhere || '', on: m.watchedOn || '' } : movieSeen(m, who);
+      const q = `${jsArg(id)}`;
+      return `<div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-white mr-1">${label}</span>
+            <button onclick="setMovieWhere(${q},'home','${who}')" class="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${cur.where === 'home' ? 'border-neoncyan bg-neoncyan/20 text-neoncyan' : 'border-white/15 text-slate-400 hover:text-white'}">🏠 At home</button>
+            <button onclick="setMovieWhere(${q},'theater','${who}')" class="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${cur.where === 'theater' ? 'border-neonyellow bg-neonyellow/20 text-neonyellow' : 'border-white/15 text-slate-400 hover:text-white'}">🎟 In theater</button>
+            ${cur.where !== 'theater' ? `<select onchange="setMovieOn(${q},this.value,'${who}')" class="px-2 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white"><option value="">Which channel?</option>${[...new Set([...(m.providers || []), ...CHANNEL_CHOICES, cur.on].filter(Boolean))].map(o => `<option ${o === cur.on ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select>` : ''}</div>`;
+    }
+    function movieWhereBlockHTML(m, id) {
+      const w = m.watchedBy || {}; const nm = { me: escapeHtml(state.settings.meName || 'Rashid'), wife: escapeHtml(state.settings.wifeName || 'Farah') };
+      const q = jsArg(id);
+      if (m.seenWhere) {
+        const who = ['me', 'wife'].filter(p => w[p]);
+        return `<div class="space-y-2 rounded-2xl border border-white/10 p-3 bg-white/[0.03]"><div class="text-[11px] text-slate-400">You each saw it on your own, so each of you has your own place.</div>${who.map(p => movieWhereRowHTML(m, id, p, `${p === 'me' ? '👤' : '💖'} ${nm[p]}`)).join('')}${who.length === 2 ? `<button onclick="mergeMovieWhere(${q})" class="text-[11px] font-bold text-neoncyan underline cursor-pointer">We saw it in the same place</button>` : ''}</div>`;
+      }
+      return movieWhereRowHTML(m, id, 'all', 'Where') + (w.me && w.wife ? `<button onclick="splitMovieWhere(${q})" class="text-[11px] font-bold text-neoncyan underline cursor-pointer text-left">We saw it in different places (or separately)</button>` : '');
+    }
+    window.splitMovieWhere = function (id) {
+      const m = state.movies[id]; if (!m) return;
+      const d = { where: m.watchedWhere || '', on: m.watchedOn || '' };
+      m.seenWhere = { me: { ...d }, wife: { ...d } }; m.watchedBy.together = false; m.watchedBy.me = true; m.watchedBy.wife = true;
+      touchActivity(m); persistMovies(id);
+    };
+    window.mergeMovieWhere = function (id) {
+      const m = state.movies[id]; if (!m) return;
+      syncMovieDefault(m); delete m.seenWhere; touchActivity(m); persistMovies(id);
     };
     window.setMovieRating = function (id, who, v) {
       const m = state.movies[id]; if (!m) return;
-      m.ratings[who] = Number(v) || 0; m.updatedAt = Date.now(); persistMovies(id);
+      m.ratings[who] = Number(v) || 0; touchActivity(m); persistMovies(id);
     };
     window.removeMovie = async function (id) {
       const m = state.movies[id]; if (!m) return;
@@ -4385,7 +4539,7 @@ function renderSyncStats() {
             <div class="text-[13px] font-extrabold text-white leading-tight line-clamp-2">${escapeHtml(m.title)}</div>
             <div class="text-[10px] text-slate-400">${escapeHtml(m.year || '')}${m.runtime ? ' • ' + m.runtime + 'm' : ''}${/\d/.test(m.rtTomatometer || '') ? ' • 🍅 ' + escapeHtml(m.rtTomatometer) : (m.tmdbRating ? ' • ★ ' + m.tmdbRating : '')}</div>
             <div class="text-[10px] font-bold ${col}">${ic} ${escapeHtml(lab)}${rt ? ` <span class="text-slate-500 font-normal">• ${escapeHtml(rt)}</span>` : ''}</div>
-            ${m.watchedWhere ? `<div class="text-[10px] text-slate-400 truncate">${m.watchedWhere === 'theater' ? '🎟 Theater' : '🏠 ' + escapeHtml(m.watchedOn || 'Home')}</div>` : (streamLineHTML(m) || (m.providers?.length ? `<div class="text-[10px] text-slate-500 truncate">📺 ${escapeHtml(m.providers.slice(0, 2).join(', '))}</div>` : ''))}
+            ${movieWhereLabel(m) ? `<div class="text-[10px] text-slate-400 truncate">${escapeHtml(movieWhereLabel(m))}</div>` : (streamLineHTML(m) || (m.providers?.length ? `<div class="text-[10px] text-slate-500 truncate">📺 ${escapeHtml(m.providers.slice(0, 2).join(', '))}</div>` : ''))}
           </div></button>`;
       }).join('') : `<div class="col-span-full p-8 text-center text-sm text-slate-400 bg-obsidian/70 rounded-2xl border border-white/10">${all.length ? 'No movies in this view.' : 'Search above to add your first movie.'}</div>`;
       renderMovieRecs();
@@ -4440,10 +4594,7 @@ function renderSyncStats() {
           ${m.tmdbId ? streamBoxHTML(m) : (m.providers?.length ? `<div class="text-xs text-slate-300"><b class="text-neonyellow">Where to watch (US):</b> ${escapeHtml(m.providers.join(', '))}</div>` : '')}
           <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-white mr-1">Who watched it</span>
             ${tog('together', '💑 Together', w.together, 'border-neonlime bg-neonlime/20 text-neonlime')}${tog('me', `👤 ${escapeHtml(meName)}`, w.me, 'border-neoncyan bg-neoncyan/20 text-neoncyan')}${tog('wife', `💖 ${escapeHtml(wifeName)}`, w.wife, 'border-neonmagenta bg-neonmagenta/20 text-neonmagenta')}</div>
-          <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-white mr-1">Where</span>
-            <button onclick="setMovieWhere(${jsArg(id)},'home')" class="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${m.watchedWhere === 'home' ? 'border-neoncyan bg-neoncyan/20 text-neoncyan' : 'border-white/15 text-slate-400 hover:text-white'}">🏠 At home</button>
-            <button onclick="setMovieWhere(${jsArg(id)},'theater')" class="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${m.watchedWhere === 'theater' ? 'border-neonyellow bg-neonyellow/20 text-neonyellow' : 'border-white/15 text-slate-400 hover:text-white'}">🎟 In theater</button>
-            ${m.watchedWhere !== 'theater' ? `<select onchange="setMovieOn(${jsArg(id)},this.value)" class="px-2 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white"><option value="">Which channel?</option>${[...new Set([...(m.providers || []), ...CHANNEL_CHOICES, m.watchedOn].filter(Boolean))].map(o => `<option ${o === m.watchedOn ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select>` : ''}</div>
+          ${movieWhereBlockHTML(m, id)}
           <div class="flex flex-wrap items-center gap-4"><label class="flex items-center gap-2 text-xs text-slate-300">${escapeHtml(meName)} ${sel('me')}</label><label class="flex items-center gap-2 text-xs text-slate-300">${escapeHtml(wifeName)} ${sel('wife')}</label></div>
           ${m.cast?.length ? `<div><div class="text-xs font-bold text-white mb-2">Cast</div><div class="flex gap-3 overflow-x-auto pb-2">${m.cast.slice(0, 10).map(c => `<div class="w-16 shrink-0 text-center cursor-pointer hover:opacity-80" title="See more movies with ${escapeHtml(c.name)}" onclick="openActorFilms(${jsArg(c.name)}, ${c.tmdbPersonId || 'null'})">${c.image ? `<img src="${escapeHtml(c.image)}" class="w-14 h-14 rounded-full object-cover mx-auto border border-white/10" loading="lazy" />` : `<div class="w-14 h-14 rounded-full bg-white/10 mx-auto flex items-center justify-center font-black text-slate-300">${escapeHtml(c.name.charAt(0))}</div>`}<div class="text-[10px] text-white font-bold mt-1 leading-tight">${escapeHtml(c.name)}</div><div class="text-[9px] text-slate-500 leading-tight line-clamp-2">${escapeHtml(c.character || '')}</div></div>`).join('')}</div></div>` : ''}
           <div class="flex flex-wrap gap-2 pt-2 border-t border-white/10">
@@ -4473,8 +4624,19 @@ function renderSyncStats() {
       return `<div class="flex flex-wrap gap-1.5 mt-2">${b('together', 'bg-neonlime/15 border border-neonlime/40 text-neonlime', '💑 Together')}${b('me', 'bg-neoncyan/15 border border-neoncyan/40 text-neoncyan', '👤 ' + escapeHtml(meName))}${b('wife', 'bg-neonmagenta/15 border border-neonmagenta/40 text-neonmagenta', '💖 ' + escapeHtml(wifeName))}${b('watchlist', 'bg-neonpurple/15 border border-neonpurple/40 text-neonpurple', '🔮 Watchlist')}</div>`;
     }
 
-    window.setMovieWhere = function (id, where) { const m = state.movies[id]; if (!m) return; m.watchedWhere = where; if (where === 'theater') m.watchedOn = ''; m.updatedAt = Date.now(); persistMovies(id); };
-    window.setMovieOn = function (id, on) { const m = state.movies[id]; if (!m) return; m.watchedOn = on; if (on && !m.watchedWhere) m.watchedWhere = 'home'; m.updatedAt = Date.now(); persistMovies(id); };
+    // who = 'all' (one shared place) or 'me' / 'wife' (that person's own place)
+    window.setMovieWhere = function (id, where, who) {
+      const m = state.movies[id]; if (!m) return;
+      if (who === 'me' || who === 'wife') { m.seenWhere = m.seenWhere || {}; const o = who === 'me' ? 'wife' : 'me'; if (!m.seenWhere[o]) m.seenWhere[o] = { where: m.watchedWhere || '', on: m.watchedOn || '' }; const cur = movieSeen(m, who); m.seenWhere[who] = { where, on: where === 'theater' ? '' : cur.on }; syncMovieDefault(m); }
+      else { m.watchedWhere = where; if (where === 'theater') m.watchedOn = ''; }
+      touchActivity(m); persistMovies(id);
+    };
+    window.setMovieOn = function (id, on, who) {
+      const m = state.movies[id]; if (!m) return;
+      if (who === 'me' || who === 'wife') { m.seenWhere = m.seenWhere || {}; const o = who === 'me' ? 'wife' : 'me'; if (!m.seenWhere[o]) m.seenWhere[o] = { where: m.watchedWhere || '', on: m.watchedOn || '' }; const cur = movieSeen(m, who); m.seenWhere[who] = { where: on && !cur.where ? 'home' : cur.where, on }; syncMovieDefault(m); }
+      else { m.watchedOn = on; if (on && !m.watchedWhere) m.watchedWhere = 'home'; }
+      touchActivity(m); persistMovies(id);
+    };
 
     // =====================================================================
     // ROTTEN TOMATOES (via OMDb), MOVIE PICKS FROM YOUR TV TASTE, CHANNEL STATS
@@ -4698,9 +4860,11 @@ function renderSyncStats() {
       if (content !== 'movies') computeVaultAnalytics('all', 'tv').entries.forEach(x => { const c = canonChannel(x.show.network); tv[c] = (tv[c] || 0) + x.prog.watchedMinutes; });
       if (content !== 'tv') Object.values(state.movies || {}).forEach(m => {
         if (watchCategory(m) === 'none') return;
-        if (m.watchedWhere === 'theater') { theater++; theaterMin += m.runtime; mv['🎟 Theater'] = (mv['🎟 Theater'] || 0) + m.runtime; return; }
-        if (m.watchedWhere === 'home') home++; else unknownWhere++;
-        const c = canonChannel(m.watchedOn || 'Not specified'); mv[c] = (mv[c] || 0) + m.runtime;
+        movieVisits(m).forEach(v => {
+          if (v.where === 'theater') { theater++; theaterMin += m.runtime; mv['🎟 Theater'] = (mv['🎟 Theater'] || 0) + m.runtime; return; }
+          if (v.where === 'home') home++; else unknownWhere++;
+          const c = canonChannel(v.on || 'Not specified'); mv[c] = (mv[c] || 0) + m.runtime;
+        });
       });
       const keys = [...new Set([...Object.keys(tv), ...Object.keys(mv)])].map(k => [k, (tv[k] || 0) + (mv[k] || 0)]).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]);
       mkChart('chart-channels', { type: 'bar', data: { labels: keys, datasets: [
@@ -4894,7 +5058,7 @@ function renderSyncStats() {
     const tvPPShort = (x) => x.state === 'done' ? '✓' : x.state === 'partial' ? x.label : x.state === 'seen' ? 'seen' : '–';
     function tvSplit(s) { if (s.status === 'watchlist') return null; const pp = personProgress(s); return pp.split ? pp : null; }
     const tvShowSub = (s) => { const p = effectiveProgress(s); const sp = tvSplit(s); if (sp) { const nm = tvNames(); return `${tvIni(nm.me)} ${tvPPShort(sp.me)} · ${tvIni(nm.wife)} ${tvPPShort(sp.wife)}`; } return s.status === 'watchlist' ? `${s.year || ''} • Watchlist` : `${p.watched}/${p.total} eps${s.status === 'completed' ? ' • Done' : ''}`; };
-    const tvMovieSub = (m) => `${m.year || ''}${m.watchedWhere === 'theater' ? ' • 🎟 Theater' : m.watchedOn ? ' • ' + m.watchedOn : ''}`;
+    const tvMovieSub = (m) => `${m.year || ''}${movieWhereLabel(m) ? ' • ' + movieWhereLabel(m) : ''}`;
     const tvRT = (o) => /\d/.test(o.rtTomatometer || '') ? `🍅 ${parseInt(o.rtTomatometer, 10)}%` : '';
 
     // ---------------------------------------------------------------- render
@@ -4928,7 +5092,7 @@ function renderSyncStats() {
     function tvHome() {
       const shows = Object.values(state.shows), movies = Object.values(state.movies || {});
       const A = computeVaultAnalytics('all', 'all'); const chem = computeChemistry(A);
-      const cont = shows.filter(s => s.status === 'watching' && watchCategory(s) !== 'none').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const cont = shows.filter(s => s.status === 'watching' && watchCategory(s) !== 'none').sort((a, b) => activityStamp(b) - activityStamp(a));
       const fresh = shows.filter(isFollowedShow).map(s => ({ s, c: classifyShow(s) }));
       const newSeasons = fresh.filter(x => x.c.lane === 'new'), soon = fresh.filter(x => x.c.lane === 'soon' || x.c.lane === 'airing');
       const hero = cont[0];
@@ -4950,7 +5114,7 @@ function renderSyncStats() {
         tvRowOf('🍿 Next up together', nextUp) +
         tvRowOf('📅 Coming soon & airing', soon.slice(0, 16).map(x => tvCard('show', x.s, x.c.headline))) +
         tvRowOf('🔮 Watchlist', [...shows.filter(s => s.status === 'watchlist').map(s => tvCard('show', s, tvShowSub(s), null)), ...movies.filter(m => m.status === 'watchlist').map(m => tvCard('movie', m, m.year, null, '🎬'))].slice(0, 24)) +
-        tvRowOf('🎬 Recently watched movies', movies.filter(m => m.status !== 'watchlist').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 16).map(m => tvCard('movie', m, tvMovieSub(m), null, tvRT(m)))) +
+        tvRowOf('🎬 Recently watched movies', movies.filter(m => m.status !== 'watchlist').sort((a, b) => activityStamp(b) - activityStamp(a)).slice(0, 16).map(m => tvCard('movie', m, tvMovieSub(m), null, tvRT(m)))) +
         tvRowOf('✨ Movie picks from your TV taste', picksM, 'Open Taste & Picks to refresh these');
     }
 
@@ -4961,15 +5125,15 @@ function renderSyncStats() {
       const nm = tvNames(); const f = tv.showFilter;
       const all = Object.values(state.shows);
       const pred = { all: () => true, together: s => watchCategory(s) === 'together', me: s => showWatchers(s).me, wife: s => showWatchers(s).wife, watching: s => s.status === 'watching', completed: s => s.status === 'completed', watchlist: s => s.status === 'watchlist', dropped: s => s.status === 'dropped', split: s => !!tvSplit(s) }[f] || (() => true);
-      const list = all.filter(pred).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const list = all.filter(pred).sort((a, b) => activityStamp(b) - activityStamp(a));
       return tvChips([['all', `All ${all.length}`], ['together', '💑 Together'], ['me', '👤 ' + escapeHtml(nm.me)], ['wife', '💖 ' + escapeHtml(nm.wife)], ['watching', 'Watching'], ['completed', 'Completed'], ['watchlist', '🔮 Watchlist'], ['dropped', 'Dropped'], ['split', `🔀 Out of sync ${all.filter(tvSplit).length}`]], f, 'tvSetShowFilter') +
         (list.length ? `<div class="tv-grid">${list.map(s => tvCard('show', s, tvShowSub(s), s.status === 'watchlist' ? null : effectiveProgress(s).percent, tvSplit(s) ? '🔀 Out of sync' : '')).join('')}</div>` : `<div class="tv-empty">Nothing here yet.</div>`);
     }
     function tvMovies() {
       const nm = tvNames(); const f = tv.movieFilter;
       const all = Object.values(state.movies || {});
-      const pred = { all: () => true, together: m => m.watchedBy.together, me: m => m.watchedBy.me, wife: m => m.watchedBy.wife, watchlist: m => m.status === 'watchlist', theater: m => m.watchedWhere === 'theater', home: m => m.watchedWhere === 'home' }[f] || (() => true);
-      const list = all.filter(pred).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const pred = { all: () => true, together: m => m.watchedBy.together, me: m => m.watchedBy.me, wife: m => m.watchedBy.wife, watchlist: m => m.status === 'watchlist', theater: m => movieAnyTheater(m), home: m => m.watchedWhere === 'home' }[f] || (() => true);
+      const list = all.filter(pred).sort((a, b) => activityStamp(b) - activityStamp(a));
       return tvChips([['all', `All ${all.length}`], ['together', '💑 Together'], ['me', '👤 ' + escapeHtml(nm.me)], ['wife', '💖 ' + escapeHtml(nm.wife)], ['watchlist', '🔮 Watchlist'], ['theater', '🎟 Theater'], ['home', '🏠 At home']], f, 'tvSetMovieFilter') +
         (list.length ? `<div class="tv-grid">${list.map(m => tvCard('movie', m, tvMovieSub(m), null, tvRT(m))).join('')}</div>` : `<div class="tv-empty">No movies here yet. Use Search & Add or the picks in Taste & Picks.</div>`);
     }
@@ -5174,8 +5338,18 @@ function renderSyncStats() {
         ${season ? `<div class="tv-h">Episodes</div><div class="tv-chips">${s.seasons.map((x, i) => `<button class="tvf tv-pill ${i === si ? 'act' : ''}" data-key="se:${i}" onclick="tvSeason(${i})">Season ${x.seasonNumber ?? i + 1}</button>`).join('')}</div>
           ${(season.episodes || []).map((ep, ei) => { const b = ep.watchedBy || {}; const seen = state.activeLogger === 'together' ? (b.together) : b[state.activeLogger]; return `<button class="tvf tv-ep ${seen ? 'done' : ''}" data-key="ep:${si}:${ei}" onclick="toggleSingleEpisode(${tvJs(id)},${si},${ei})"><span class="ck">${seen ? '✓' : ''}</span><span>${ep.number ?? ei + 1}. ${escapeHtml(ep.name || 'Episode')}</span><small>${escapeHtml(ep.airdate || '')} ${dot(ep)}</small></button>`; }).join('')}` : ''}`;
     }
-    window.tvMovieWhere = (id, v) => setMovieWhere(id, v);
-    window.tvMovieOn = (id, v) => setMovieOn(id, state.movies[id]?.watchedOn === v ? '' : v);
+    window.tvMovieWhere = (id, v, who) => setMovieWhere(id, v, who || 'all');
+    window.tvMovieOn = (id, v, who) => { const m = state.movies[id]; const cur = !who || who === 'all' ? m?.watchedOn : movieSeen(m, who).on; setMovieOn(id, cur === v ? '' : v, who || 'all'); };
+    function tvWhereRows(m, id, who, label) {
+      const cur = who === 'all' ? { where: m.watchedWhere || '', on: m.watchedOn || '' } : movieSeen(m, who);
+      return `<div class="tv-sub" style="margin:1em 0 .1em">${label}</div><div class="tv-chips" style="padding:0"><button class="tvf tv-pill ${cur.where === 'home' ? 'act' : ''}" data-key="mw:${who}:home" onclick="tvMovieWhere(${tvJs(id)},'home','${who}')">🏠 At home</button><button class="tvf tv-pill ${cur.where === 'theater' ? 'act' : ''}" data-key="mw:${who}:theater" onclick="tvMovieWhere(${tvJs(id)},'theater','${who}')">🎟 In theater</button></div>
+        ${cur.where !== 'theater' ? `<div class="tv-chips" style="padding:0;margin-top:.4em">${[...new Set([...(m.providers || []).slice(0, 3), ...CHANNEL_CHOICES])].map(c => `<button class="tvf tv-pill ${cur.on === c ? 'act' : ''}" data-key="mo:${who}:${escapeHtml(c)}" onclick="tvMovieOn(${tvJs(id)},${tvJs(c)},'${who}')">${escapeHtml(c)}</button>`).join('')}</div>` : ''}`;
+    }
+    function tvWhereBlock(m, id) {
+      const nm = tvNames(), w = m.watchedBy || {};
+      if (m.seenWhere) return ['me', 'wife'].filter(p => w[p]).map(p => tvWhereRows(m, id, p, `Where did ${escapeHtml(nm[p])} watch it?`)).join('') + (w.me && w.wife ? `<div class="tv-chips" style="padding:0;margin-top:.6em"><button class="tvf tv-pill" data-key="mw:merge" onclick="mergeMovieWhere(${tvJs(id)})">Same place for both</button></div>` : '');
+      return tvWhereRows(m, id, 'all', 'Where did you watch it?') + (w.me && w.wife ? `<div class="tv-chips" style="padding:0;margin-top:.6em"><button class="tvf tv-pill" data-key="mw:split" onclick="splitMovieWhere(${tvJs(id)})">We saw it in different places</button></div>` : '');
+    }
     function tvMovieDetail(id) {
       const m = state.movies[id]; if (!m) return ''; const nm = tvNames();
       return `<button class="tvf tv-btn" data-key="back" onclick="tvCloseDetail()">← Back</button>
@@ -5187,8 +5361,7 @@ function renderSyncStats() {
           ${m.providers && m.providers.length ? `<div class="tv-meta">Streaming on: ${escapeHtml(m.providers.join(', '))}</div>` : ''}
           ${m.cast && m.cast.length ? `<div class="tv-meta" style="margin-top:.3em">Cast: ${escapeHtml(m.cast.slice(0, 6).map(c => c.name).join(', '))}</div>` : ''}
           <div class="tv-sub" style="margin:1em 0 .1em">Watched by</div><div class="tv-chips" style="padding:0">${[['together', '💑 Together'], ['me', '👤 ' + escapeHtml(nm.me)], ['wife', '💖 ' + escapeHtml(nm.wife)]].map(([k, l]) => `<button class="tvf tv-pill ${m.watchedBy[k] ? 'act' : ''}" data-key="wb:${k}" onclick="toggleMovieWatcher(${tvJs(id)},'${k}')">${l}</button>`).join('')}</div>
-          <div class="tv-sub" style="margin:1em 0 .1em">Where did you watch it?</div><div class="tv-chips" style="padding:0"><button class="tvf tv-pill ${m.watchedWhere === 'home' ? 'act' : ''}" data-key="mw:home" onclick="tvMovieWhere(${tvJs(id)},'home')">🏠 At home</button><button class="tvf tv-pill ${m.watchedWhere === 'theater' ? 'act' : ''}" data-key="mw:theater" onclick="tvMovieWhere(${tvJs(id)},'theater')">🎟 In theater</button></div>
-          ${m.watchedWhere !== 'theater' ? `<div class="tv-sub" style="margin:.8em 0 .1em">On which channel?</div><div class="tv-chips" style="padding:0">${[...new Set([...(m.providers || []).slice(0, 3), ...CHANNEL_CHOICES])].map(c => `<button class="tvf tv-pill ${m.watchedOn === c ? 'act' : ''}" data-key="mo:${escapeHtml(c)}" onclick="tvMovieOn(${tvJs(id)},${tvJs(c)})">${escapeHtml(c)}</button>`).join('')}</div>` : ''}
+          ${tvWhereBlock(m, id)}
           <div class="tv-sub" style="margin:1em 0 .1em">Ratings</div>${tvRateRows('movie', m)}
         </div></div>`;
     }
@@ -5404,6 +5577,75 @@ function renderGuide() {
     <div class="space-y-4">${body}</div>
     <p class="text-[10px] text-slate-500">Data comes from TMDB (JustWatch) for the US. It shows what is available now and tells you when something has left since the last check. It can’t see future “leaving soon” dates, and limited free promotions aren’t listed.</p></div></div>`;
 }
+
+// ============ This device = who? ============
+// The logger (who a tap marks) used to reset to "Together" on every load, so a tap on the wife's iPad could tick both of you.
+// Now each device remembers who it belongs to. Changing the logger button later is only for the current session.
+const DEVICE_KEY = 'neonstream_v2_device_who';
+function getDeviceWho() { try { const v = localStorage.getItem(DEVICE_KEY); return ['me', 'wife', 'together'].includes(v) ? v : ''; } catch (e) { return ''; } }
+window.setDeviceWho = function (who) {
+  try { localStorage.setItem(DEVICE_KEY, who); } catch (e) {}
+  setActiveLogger(who);
+  document.getElementById('device-chooser')?.remove();
+  paintDeviceBox();
+  const nm = who === 'me' ? state.settings.meName : who === 'wife' ? state.settings.wifeName : 'Both of us';
+  showToast(`This device marks things as: ${nm}`, 'success');
+};
+function deviceChoiceHTML(cls) {
+  const me = escapeHtml(state.settings.meName || 'Rashid'), wf = escapeHtml(state.settings.wifeName || 'Farah');
+  const cur = getDeviceWho();
+  const b = (w, label, sub, c) => `<button onclick="setDeviceWho('${w}')" class="${cls} ${cur === w ? 'ring-2 ring-' + c : ''} rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 text-left cursor-pointer transition"><div class="font-extrabold text-white">${label}</div><div class="text-[11px] text-slate-400">${sub}</div></button>`;
+  return b('me', `🙋‍♂️ ${me}`, 'My own phone / iPad', 'neoncyan') + b('wife', `🙋‍♀️ ${wf}`, 'My own phone / iPad', 'neonmagenta') + b('together', '👫 Both of us', 'Shared device or TV', 'neonlime');
+}
+function paintDeviceBox() { const el = document.getElementById('dev-who-choices'); if (el) el.innerHTML = deviceChoiceHTML('px-3 py-2.5'); }
+function showDeviceChooser() {
+  if (document.getElementById('device-chooser')) return;
+  const d = document.createElement('div');
+  d.id = 'device-chooser';
+  d.className = 'fixed inset-0 z-[500] bg-black/90 backdrop-blur-md flex items-center justify-center p-5';
+  d.innerHTML = `<div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-neoncyan/40 space-y-4">
+    <div class="text-2xl font-display font-black text-white">Who is using this device?</div>
+    <p class="text-sm text-slate-300">So every tap on this ${/iPad|iPhone/.test(navigator.userAgent) ? 'device' : 'screen'} is saved under the right person, and never ticks the other one by accident. You can change it any time in Setup.</p>
+    <div class="grid gap-2.5">${deviceChoiceHTML('px-4 py-3.5')}</div></div>`;
+  document.body.appendChild(d);
+}
+function ensureDeviceIdentity() {
+  if (getDeviceWho()) return;
+  if (location.hash === '#tv') { try { localStorage.setItem(DEVICE_KEY, 'together'); } catch (e) {} return; }   // TV = shared screen
+  showDeviceChooser();
+}
+// Setup modal: add the "This device is" selector (once)
+(function () {
+  const prev = window.openSetupModal;
+  window.openSetupModal = function () {
+    prev.apply(this, arguments);
+    const host = document.querySelector('#setup-modal .glass-panel');
+    if (host && !document.getElementById('dev-who-box')) {
+      const box = document.createElement('div');
+      box.id = 'dev-who-box';
+      box.className = 'rounded-2xl border border-neoncyan/30 bg-neoncyan/5 p-4 space-y-2';
+      box.innerHTML = `<div class="text-sm font-extrabold text-neoncyan">📱 This device belongs to…</div>
+        <div class="text-[11px] text-slate-400">Taps here are saved for this person. The Me / Wife / Together buttons at the top still work, but only until you reload.</div>
+        <div id="dev-who-choices" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>`;
+      host.children[0].insertAdjacentElement('afterend', box);
+    }
+    paintDeviceBox();
+  };
+})();
+
+// ============ Keep your place when a detail window redraws ============
+// A tick (yours or a sync from the other device) redraws the whole window; that used to jump it back to the top.
+function keepScroll(fn, bodyId) {
+  return function () {
+    const body = document.getElementById(bodyId); const saved = [];
+    for (let el = body; el && el !== document.documentElement; el = el.parentElement) if (el.scrollTop > 0) saved.push([el, el.scrollTop]);
+    const r = fn.apply(this, arguments);
+    saved.forEach(([el, t]) => { el.scrollTop = t; });
+    return r;
+  };
+}
+renderShowDetailModal = keepScroll(renderShowDetailModal, 'show-detail-body');
+renderMovieModal = keepScroll(renderMovieModal, 'movie-modal-body');
 
 
     function getPlaceholderPoster(title) {
